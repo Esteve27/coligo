@@ -1,9 +1,12 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../lib/useLanguage';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+
+const INITIAL_GREETING_KEY = '__initial_greeting__';
 
 type ChatMessage = {
   role: 'user' | 'assistant';
@@ -41,6 +44,71 @@ type PageContext = {
   visibleHeadings: string[];
   detectedIds: string[];
 };
+
+const floatingText = {
+  fr: {
+    title: 'Assistant support',
+    subtitle: 'Posez votre question, je vous guide.',
+    context: 'Contexte',
+    loginRequired: "Vous devez être connecté pour utiliser l'assistance.",
+    initialGreeting:
+      "Bonjour, je suis l'assistant support ColiGo. Je peux vous aider avec vos colis, trajets, réservations, paiements, litiges et règles de sécurité.",
+    fallbackError:
+      'Je ne peux pas répondre pour le moment. Vérifiez que vous êtes connecté, puis réessayez.',
+    connectionError: "Impossible de contacter l'assistance ColiGo.",
+    you: 'Vous',
+    answering: 'Réponse en cours...',
+    ticketCreated: 'Ticket support créé',
+    viewTicket: 'Voir mon ticket',
+    placeholder: 'Écrivez votre question...',
+    send: 'Envoyer',
+    contextLabels: {
+      home: 'Accueil',
+      account: 'Mon espace',
+      bookings: 'Réservations',
+      messages: 'Messages',
+      trips: 'Trajets',
+      parcels: 'Colis',
+      wallet: 'Wallet',
+      disputes: 'Litiges',
+      support: 'Support',
+      'ai-support': 'Assistance',
+      unknown: 'Page actuelle',
+    } as Record<string, string>,
+  },
+  en: {
+    title: 'Support assistant',
+    subtitle: 'Ask your question, I will guide you.',
+    context: 'Context',
+    loginRequired: 'You must be logged in to use support assistance.',
+    initialGreeting:
+      'Hello, I am the ColiGo support assistant. I can help you with parcels, trips, bookings, payments, disputes and safety rules.',
+    fallbackError:
+      'I cannot answer right now. Make sure you are logged in, then try again.',
+    connectionError: 'Unable to contact ColiGo assistance.',
+    you: 'You',
+    answering: 'Answering...',
+    ticketCreated: 'Support ticket created',
+    viewTicket: 'View my ticket',
+    placeholder: 'Write your question...',
+    send: 'Send',
+    contextLabels: {
+      home: 'Home',
+      account: 'My space',
+      bookings: 'Bookings',
+      messages: 'Messages',
+      trips: 'Trips',
+      parcels: 'Parcels',
+      wallet: 'Wallet',
+      disputes: 'Disputes',
+      support: 'Support',
+      'ai-support': 'Assistance',
+      unknown: 'Current page',
+    } as Record<string, string>,
+  },
+};
+
+type FloatingT = (typeof floatingText)['fr'];
 
 function normalizeToken(token: string) {
   return token.replace(/^Bearer\s+/i, '').trim();
@@ -234,22 +302,8 @@ function buildPageContext(): PageContext {
   };
 }
 
-function getContextLabel(context: PageContext) {
-  const labels: Record<string, string> = {
-    home: 'Accueil',
-    account: 'My space',
-    bookings: 'Bookings',
-    messages: 'Messages',
-    trips: 'Trips',
-    parcels: 'Parcel',
-    wallet: 'Wallet',
-    disputes: 'Disputes',
-    support: 'Support',
-    'ai-support': 'Assistance',
-    unknown: 'Page actuelle',
-  };
-
-  return labels[context.routeGroup] ?? 'Page actuelle';
+function getContextLabel(context: PageContext, t: FloatingT) {
+  return t.contextLabels[context.routeGroup] ?? t.contextLabels['unknown'];
 }
 
 function getTicketStatusLabel(status: string) {
@@ -279,6 +333,9 @@ function getTicketCategoryLabel(category: string) {
 }
 
 export function AiSupportFloatingButton() {
+  const { language } = useLanguage();
+  const t = floatingText[language];
+
   const [isOpen, setIsOpen] = useState(false);
   const [token, setToken] = useState('');
   const [input, setInput] = useState('');
@@ -299,8 +356,7 @@ export function AiSupportFloatingButton() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content:
-        'Bonjour, je suis ColiGo Assistance. Je peux vous aider avec les parcel, trips, bookings, payments, disputes and safety rules.',
+      content: INITIAL_GREETING_KEY,
     },
   ]);
 
@@ -389,7 +445,7 @@ export function AiSupportFloatingButton() {
         const apiMessage =
           data && typeof data === 'object' && 'message' in data
             ? String(data.message)
-            : `Erreur API ${response.status}`;
+            : t.connectionError;
 
         throw new Error(apiMessage);
       }
@@ -411,15 +467,14 @@ export function AiSupportFloatingButton() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to contacter ColiGo Assistance.',
+          : t.connectionError,
       );
 
       setMessages((current) => [
         ...current,
         {
           role: 'assistant',
-          content:
-            'I cannot answer right now. Make sure you are logged in and that the ColiGo service is available.',
+          content: t.fallbackError,
         },
       ]);
     } finally {
@@ -434,8 +489,8 @@ export function AiSupportFloatingButton() {
           <header className="coligo-assistance-widget-header">
             <div>
               <span>ColiGo Assistance</span>
-              <strong>Assistant support</strong>
-              <p>Posez votre question, je vous guide.</p>
+              <strong>{t.title}</strong>
+              <p>{t.subtitle}</p>
             </div>
 
             <button
@@ -448,13 +503,13 @@ export function AiSupportFloatingButton() {
           </header>
 
           <div className="coligo-assistance-context">
-            <span>Contexte</span>
-            <strong>{getContextLabel(pageContext)}</strong>
+            <span>{t.context}</span>
+            <strong>{getContextLabel(pageContext, t)}</strong>
           </div>
 
           {!token ? (
             <div className="coligo-assistance-widget-warning">
-              You must be logged in pour utiliser assistance.
+              {t.loginRequired}
             </div>
           ) : null}
 
@@ -473,10 +528,14 @@ export function AiSupportFloatingButton() {
                 key={`${message.role}-${index}`}
               >
                 <strong>
-                  {message.role === 'user' ? 'Vous' : 'ColiGo Assistance'}
+                  {message.role === 'user' ? t.you : 'ColiGo Assistance'}
                 </strong>
 
-                <p>{message.content}</p>
+                <p>
+                  {message.content === INITIAL_GREETING_KEY
+                    ? t.initialGreeting
+                    : message.content}
+                </p>
               </article>
             ))}
 
@@ -490,7 +549,7 @@ export function AiSupportFloatingButton() {
                     <i />
                     <i />
                   </span>
-                  Answering...
+                  {t.answering}
                 </p>
               </article>
             ) : null}
@@ -501,7 +560,7 @@ export function AiSupportFloatingButton() {
           {createdSupportTicket ? (
             <div className="coligo-assistance-ticket-card">
               <div>
-                <span>Ticket support created</span>
+                <span>{t.ticketCreated}</span>
                 <strong>{createdSupportTicket.subject}</strong>
                 <p>
                   {getTicketCategoryLabel(createdSupportTicket.category)} ·{' '}
@@ -510,7 +569,7 @@ export function AiSupportFloatingButton() {
               </div>
 
               <button type="button" onClick={goToCreatedTicket}>
-                Voir mon ticket
+                {t.viewTicket}
               </button>
             </div>
           ) : null}
@@ -519,12 +578,12 @@ export function AiSupportFloatingButton() {
             <textarea
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Écrivez votre question..."
+              placeholder={t.placeholder}
               rows={2}
             />
 
             <button type="submit" disabled={!canSend}>
-              Send
+              {t.send}
             </button>
           </form>
         </section>
