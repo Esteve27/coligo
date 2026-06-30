@@ -30,10 +30,8 @@ import { NotificationType } from '../../database/entities/notifications.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailsService } from '../emails/emails.service';
 import { AccountAccessService } from '../account-access/account-access.service';
+import { COLIGO_PRICING } from '../../common/constants/pricing.constants';
 
-const COLIGO_PRICE_PER_KG_USD = 20;
-const PLATFORM_FIXED_FEE_USD = 10;
-const PLATFORM_COMMISSION_RATE = 0.25;
 const BOOKING_CURRENCY = 'USD';
 
 type BookingEmailActor = {
@@ -445,10 +443,10 @@ export class BookingsService {
   private computeBookingAmounts(parcel: ParcelEntity) {
     const weightKg = Number(parcel.weightKg ?? 0);
 
-    const transportPriceUsd = weightKg * COLIGO_PRICE_PER_KG_USD;
-    const platformFixedFeeUsd = PLATFORM_FIXED_FEE_USD;
+    const transportPriceUsd = weightKg * COLIGO_PRICING.PRICE_PER_KG_USD;
+    const platformFixedFeeUsd = COLIGO_PRICING.PLATFORM_FIXED_FEE_USD;
     const platformCommissionUsd =
-      transportPriceUsd * PLATFORM_COMMISSION_RATE;
+      transportPriceUsd * COLIGO_PRICING.PLATFORM_COMMISSION_RATE;
 
     const platformFeeUsd = platformCommissionUsd + platformFixedFeeUsd;
     const senderTotalUsd = transportPriceUsd + platformFixedFeeUsd;
@@ -458,7 +456,7 @@ export class BookingsService {
       transportPriceUsd: Number(transportPriceUsd.toFixed(2)),
       platformFixedFeeUsd: Number(platformFixedFeeUsd.toFixed(2)),
       platformCommissionUsd: Number(platformCommissionUsd.toFixed(2)),
-      platformCommissionRate: PLATFORM_COMMISSION_RATE,
+      platformCommissionRate: COLIGO_PRICING.PLATFORM_COMMISSION_RATE,
       platformFeeUsd: Number(platformFeeUsd.toFixed(2)),
       senderTotalUsd: Number(senderTotalUsd.toFixed(2)),
       travelerPayoutUsd: Number(travelerPayoutUsd.toFixed(2)),

@@ -10,9 +10,9 @@
 Auth, Users, KYC, Trips, Parcels, Matching, Bookings, Payments, Wallets, Messaging, Reviews, Disputes, Insurance, Notifications, Admin, Analytics, AI, SafeScan.
 
 ## Paiement MVP
-- Frais fixe: 4,99 USD
-- Commission plateforme: 15 %
-- Commission poids: 6,99 USD/kg
+- Frais fixe: supprimés
+- Commission plateforme: 20 %
+- Frais au kilo: 9,99 USD/kg
 - Escrow simulé: fonds bloqués jusqu'à livraison validée + délai anti-fraude de 24 h.
 
 ## Matching MVP

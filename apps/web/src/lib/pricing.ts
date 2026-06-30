@@ -1,6 +1,6 @@
-export const DEFAULT_PRICE_PER_KG_USD = 20;
-export const PLATFORM_FIXED_FEE_USD = 10;
-export const PLATFORM_COMMISSION_RATE = 0.25;
+export const DEFAULT_PRICE_PER_KG_USD = 9.99;
+export const PLATFORM_FIXED_FEE_USD = 0;
+export const PLATFORM_COMMISSION_RATE = 0.20;
 export const PRICING_CURRENCY = 'USD';
 
 export type ColigoPricingInput = {

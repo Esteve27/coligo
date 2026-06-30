@@ -1,7 +1,7 @@
 export const COLIGO_PRICING = {
-  PLATFORM_FIXED_FEE_USD: 4.99,
-  PRICE_PER_KG_USD: 6.99,
-  PLATFORM_COMMISSION_RATE: 0.15,
+  PLATFORM_FIXED_FEE_USD: 0,
+  PRICE_PER_KG_USD: 9.99,
+  PLATFORM_COMMISSION_RATE: 0.20,
 } as const;
 
 export function calculateColigoPrice(weightKg: number) {
