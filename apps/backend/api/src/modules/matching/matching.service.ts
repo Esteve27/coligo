@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { MoreThanOrEqual, Repository } from 'typeorm';
 import { MatchEntity } from '../../database/entities/matches.entity';
 import { CreateMatchDto } from './dto/create-match.dto';
 import {
@@ -46,6 +46,12 @@ export class MatchingService {
     await this.validateNoDuplicateMatch(trip.id, parcel.id);
 
     const { score, reasons } = this.calculateScore(trip, parcel);
+
+    if (score < 30) {
+      throw new BadRequestException(
+        'This trip and parcel are not compatible enough to create a match.',
+      );
+    }
 
     const match = this.matchesRepository.create({
       tripId: trip.id,
@@ -92,9 +98,15 @@ export class MatchingService {
       );
     }
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     const trips = await this.tripsRepository.find({
       where: {
         status: TripStatus.PUBLISHED,
+        departureCountry: parcel.departureCountry,
+        arrivalCountry: parcel.arrivalCountry,
+        departureDate: MoreThanOrEqual(today),
       },
     });
 
@@ -110,38 +122,71 @@ export class MatchingService {
           reasons,
         };
       })
-      .filter((result) => result.score >= 50)
+      .filter((result) => result.score >= 60)
       .sort((a, b) => b.score - a.score);
   }
 
   private calculateScore(trip: TripEntity, parcel: ParcelEntity) {
     let score = 0;
 
+    const normalize = (value?: string | null) => value?.trim().toLowerCase() ?? '';
+
+    const tripDepartureCountry = normalize(trip.departureCountry);
+    const parcelDepartureCountry = normalize(parcel.departureCountry);
+    const tripArrivalCountry = normalize(trip.arrivalCountry);
+    const parcelArrivalCountry = normalize(parcel.arrivalCountry);
+    const tripDepartureCity = normalize(trip.departureCity);
+    const parcelDepartureCity = normalize(parcel.departureCity);
+    const tripArrivalCity = normalize(trip.arrivalCity);
+    const parcelArrivalCity = normalize(parcel.arrivalCity);
+
     const reasons = {
       sameDepartureCountry: false,
       sameArrivalCountry: false,
+      sameDepartureCity: false,
+      sameArrivalCity: false,
       enoughWeight: false,
       acceptedCategory: false,
     };
 
     if (
-      trip.departureCountry.toLowerCase() ===
-      (parcel.departureCountry ?? '').toLowerCase()
+      tripDepartureCountry &&
+      parcelDepartureCountry &&
+      tripDepartureCountry === parcelDepartureCountry
     ) {
-      score += 40;
+      score += 30;
       reasons.sameDepartureCountry = true;
     }
 
     if (
-      trip.arrivalCountry.toLowerCase() ===
-      (parcel.arrivalCountry ?? '').toLowerCase()
+      tripArrivalCountry &&
+      parcelArrivalCountry &&
+      tripArrivalCountry === parcelArrivalCountry
     ) {
-      score += 40;
+      score += 30;
       reasons.sameArrivalCountry = true;
     }
 
-    if (Number(trip.availableWeightKg) >= Number(parcel.weightKg)) {
+    if (
+      tripDepartureCity &&
+      parcelDepartureCity &&
+      tripDepartureCity === parcelDepartureCity
+    ) {
       score += 15;
+      reasons.sameDepartureCity = true;
+    }
+
+    if (
+      tripArrivalCity &&
+      parcelArrivalCity &&
+      tripArrivalCity === parcelArrivalCity
+    ) {
+      score += 15;
+      reasons.sameArrivalCity = true;
+    }
+
+    if (Number(trip.availableWeightKg) >= Number(parcel.weightKg)) {
+      score += 5;
       reasons.enoughWeight = true;
     }
 
