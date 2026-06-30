@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
-@Entity('{table}')
+@Entity('safescan_records')
 export class SafeScanRecordEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
-@Entity('{table}')
+@Entity('insurance_claims')
 export class InsuranceClaimEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
