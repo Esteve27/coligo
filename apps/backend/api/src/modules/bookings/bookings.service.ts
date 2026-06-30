@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -85,6 +85,8 @@ export class BookingsService {
     private readonly emailsService: EmailsService,
 
     private readonly accountAccessService: AccountAccessService,
+
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(dto: CreateBookingDto, user: AuthenticatedUser) {
@@ -117,112 +119,121 @@ export class BookingsService {
       );
     }
 
-    const parcel = await this.parcelsRepository.findOne({
-      where: { id: parcelId },
-      relations: {
-        sender: true,
-      },
-    });
-
-    if (!parcel) {
-      throw new NotFoundException('Colis introuvable');
-    }
-
-    const trip = await this.tripsRepository.findOne({
-      where: { id: tripId },
-      relations: {
-        traveler: true,
-      },
-    });
-
-    if (!trip) {
-      throw new NotFoundException('Trajet introuvable');
-    }
-
-    this.validateBookingCreator(user, parcel);
-    this.validateBookingCreation(trip, parcel);
-    await this.accountAccessService.assertCanCreateBooking(user);
-    await this.accountAccessService.assertTravelerCanReceiveBooking(
-      trip.travelerId,
-    );
-
-    const existingBooking = await this.bookingsRepository.findOne({
-      where: {
-        parcelId: parcel.id,
-        tripId: trip.id,
-      },
-    });
-
-    if (existingBooking && existingBooking.status !== BookingStatus.CANCELLED) {
-      throw new BadRequestException(
-        'Une réservation existe déjà pour ce colis et ce trajet',
-      );
-    }
-
-    const computed = this.computeBookingAmounts(parcel);
-
-    const booking = this.bookingsRepository.create({
-      matchId,
-      parcelId: parcel.id,
-      tripId: trip.id,
-      senderId: parcel.senderId ?? dto.senderId,
-      travelerId: trip.travelerId ?? dto.travelerId,
-
-      status: BookingStatus.PENDING,
-      paymentStatus: BookingPaymentStatus.UNPAID,
-
-      pickupCode: this.generateBookingCode(),
-      deliveryCode: this.generateBookingCode(),
-
-      currency: BOOKING_CURRENCY,
-
-      priceLocal: computed.senderTotalUsd,
-      transportPriceLocal: computed.transportPriceUsd,
-      platformFeeLocal: computed.platformFeeUsd,
-      platformFixedFeeLocal: computed.platformFixedFeeUsd,
-      platformCommissionLocal: computed.platformCommissionUsd,
-      platformCommissionRate: computed.platformCommissionRate,
-      travelerPayoutLocal: computed.travelerPayoutUsd,
-      weightFeeLocal: 0,
-
-      priceUsd: computed.senderTotalUsd,
-      transportPriceUsd: computed.transportPriceUsd,
-      platformFeeUsd: computed.platformFeeUsd,
-      platformFixedFeeUsd: computed.platformFixedFeeUsd,
-      platformCommissionUsd: computed.platformCommissionUsd,
-      travelerPayoutUsd: computed.travelerPayoutUsd,
-      weightFeeUsd: 0,
-    });
-
-    const parcelWeightKg = Number(parcel.weightKg ?? 0);
-    const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
-    const nextAvailableWeightKg = Math.max(
-      0,
-      currentAvailableWeightKg - parcelWeightKg,
-    );
-
-    trip.availableWeightKg = nextAvailableWeightKg;
-    trip.status =
-      nextAvailableWeightKg <= 0 ? TripStatus.BOOKED : TripStatus.PUBLISHED;
-
-    parcel.status = ParcelStatus.BOOKED;
-
-    if (matchId) {
-      const match = await this.matchesRepository.findOne({
-        where: { id: matchId },
+    const bookingId = await this.dataSource.transaction(async (manager) => {
+      const parcel = await manager.findOne(ParcelEntity, {
+        where: { id: parcelId },
+        relations: {
+          sender: true,
+        },
       });
 
-      if (match) {
-        match.status = MatchStatus.ACCEPTED;
-        await this.matchesRepository.save(match);
+      if (!parcel) {
+        throw new NotFoundException('Colis introuvable');
       }
-    }
 
-    await this.parcelsRepository.save(parcel);
-    await this.tripsRepository.save(trip);
+      const trip = await manager.findOne(TripEntity, {
+        where: { id: tripId },
+        relations: {
+          traveler: true,
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    const savedBooking = await this.bookingsRepository.save(booking);
-    const refreshedBooking = await this.findOne(savedBooking.id);
+      if (!trip) {
+        throw new NotFoundException('Trajet introuvable');
+      }
+
+      this.validateBookingCreator(user, parcel);
+      this.validateBookingCreation(trip, parcel);
+      await this.accountAccessService.assertCanCreateBooking(user);
+      await this.accountAccessService.assertTravelerCanReceiveBooking(
+        trip.travelerId,
+      );
+
+      const existingBooking = await manager.findOne(BookingEntity, {
+        where: {
+          parcelId: parcel.id,
+          tripId: trip.id,
+        },
+      });
+
+      if (
+        existingBooking &&
+        existingBooking.status !== BookingStatus.CANCELLED
+      ) {
+        throw new BadRequestException(
+          'Une réservation existe déjà pour ce colis et ce trajet',
+        );
+      }
+
+      const computed = this.computeBookingAmounts(parcel);
+
+      const booking = manager.create(BookingEntity, {
+        matchId,
+        parcelId: parcel.id,
+        tripId: trip.id,
+        senderId: parcel.senderId ?? dto.senderId,
+        travelerId: trip.travelerId ?? dto.travelerId,
+
+        status: BookingStatus.PENDING,
+        paymentStatus: BookingPaymentStatus.UNPAID,
+
+        pickupCode: this.generateBookingCode(),
+        deliveryCode: this.generateBookingCode(),
+
+        currency: BOOKING_CURRENCY,
+
+        priceLocal: computed.senderTotalUsd,
+        transportPriceLocal: computed.transportPriceUsd,
+        platformFeeLocal: computed.platformFeeUsd,
+        platformFixedFeeLocal: computed.platformFixedFeeUsd,
+        platformCommissionLocal: computed.platformCommissionUsd,
+        platformCommissionRate: computed.platformCommissionRate,
+        travelerPayoutLocal: computed.travelerPayoutUsd,
+        weightFeeLocal: 0,
+
+        priceUsd: computed.senderTotalUsd,
+        transportPriceUsd: computed.transportPriceUsd,
+        platformFeeUsd: computed.platformFeeUsd,
+        platformFixedFeeUsd: computed.platformFixedFeeUsd,
+        platformCommissionUsd: computed.platformCommissionUsd,
+        travelerPayoutUsd: computed.travelerPayoutUsd,
+        weightFeeUsd: 0,
+      });
+
+      const parcelWeightKg = Number(parcel.weightKg ?? 0);
+      const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
+      const nextAvailableWeightKg = Math.max(
+        0,
+        currentAvailableWeightKg - parcelWeightKg,
+      );
+
+      trip.availableWeightKg = nextAvailableWeightKg;
+      trip.status =
+        nextAvailableWeightKg <= 0 ? TripStatus.BOOKED : TripStatus.PUBLISHED;
+
+      parcel.status = ParcelStatus.BOOKED;
+
+      if (matchId) {
+        const match = await manager.findOne(MatchEntity, {
+          where: { id: matchId },
+        });
+
+        if (match) {
+          match.status = MatchStatus.ACCEPTED;
+          await manager.save(match);
+        }
+      }
+
+      await manager.save(parcel);
+      await manager.save(trip);
+
+      const savedBooking = await manager.save(booking);
+
+      return savedBooking.id;
+    });
+
+    const refreshedBooking = await this.findOne(bookingId);
 
     await this.notifyBookingCreated(refreshedBooking);
     await this.sendBookingCreatedEmails(refreshedBooking);
