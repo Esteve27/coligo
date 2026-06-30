@@ -1391,8 +1391,6 @@ export class PaymentsService {
       paidBy: options.paidBy,
     };
 
-    await this.deductTripCapacityAfterPayment(payment, booking);
-
     booking.paymentStatus = BookingPaymentStatus.PAID;
 
     await this.bookingsRepository.save(booking);

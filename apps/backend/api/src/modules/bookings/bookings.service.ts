@@ -194,8 +194,18 @@ export class BookingsService {
       weightFeeUsd: 0,
     });
 
+    const parcelWeightKg = Number(parcel.weightKg ?? 0);
+    const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
+    const nextAvailableWeightKg = Math.max(
+      0,
+      currentAvailableWeightKg - parcelWeightKg,
+    );
+
+    trip.availableWeightKg = nextAvailableWeightKg;
+    trip.status =
+      nextAvailableWeightKg <= 0 ? TripStatus.BOOKED : TripStatus.PUBLISHED;
+
     parcel.status = ParcelStatus.BOOKED;
-    trip.status = TripStatus.BOOKED;
 
     if (matchId) {
       const match = await this.matchesRepository.findOne({
@@ -786,12 +796,13 @@ export class BookingsService {
     }
 
     if (trip) {
-      const availableWeightKg = Number(trip.availableWeightKg ?? 0);
+      const parcelWeightKg = Number(parcel?.weightKg ?? 0);
+      const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
+      const nextAvailableWeightKg = currentAvailableWeightKg + parcelWeightKg;
 
+      trip.availableWeightKg = nextAvailableWeightKg;
       trip.status =
-        Number.isFinite(availableWeightKg) && availableWeightKg > 0
-          ? TripStatus.PUBLISHED
-          : TripStatus.BOOKED;
+        nextAvailableWeightKg > 0 ? TripStatus.PUBLISHED : TripStatus.BOOKED;
 
       await this.tripsRepository.save(trip);
     }
