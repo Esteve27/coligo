@@ -1,0 +1,1806 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import Stripe = require('stripe');
+import { In, Repository } from 'typeorm';
+import {
+  BookingEntity,
+  BookingPaymentStatus,
+  BookingStatus,
+} from '../../database/entities/bookings.entity';
+import { NotificationType } from '../../database/entities/notifications.entity';
+import {
+  PaymentStatus,
+  PaymentTransactionEntity,
+} from '../../database/entities/payment-transactions.entity';
+import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
+import { NotificationsService } from '../notifications/notifications.service';
+import { MarkPaymentPaidDto } from './dto/mark-payment-paid.dto';
+import {
+  ParcelEntity,
+  ParcelStatus,
+} from '../../database/entities/parcels.entity';
+import {
+  TripEntity,
+  TripStatus,
+} from '../../database/entities/trips.entity';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { UserEntity } from '../../database/entities/users.entity';
+import { EmailsService } from '../emails/emails.service';
+import { AccountAccessService } from '../account-access/account-access.service';
+
+type PaymentMetadata = Record<string, unknown>;
+type PaymentEmailUser = {
+  id: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+};
+
+type PaymentEmailBookingDetails = BookingEntity & {
+  parcel?: {
+    title?: string;
+    departureCountry?: string;
+    departureCity?: string;
+    arrivalCountry?: string;
+    arrivalCity?: string;
+  };
+  trip?: {
+    departureCountry?: string;
+    departureCity?: string;
+    arrivalCountry?: string;
+    arrivalCity?: string;
+  };
+  sender?: PaymentEmailUser;
+  traveler?: PaymentEmailUser;
+};
+
+@Injectable()
+export class PaymentsService {
+  private readonly stripe: Stripe;
+  private readonly webAppUrl: string;
+
+  constructor(
+    @InjectRepository(PaymentTransactionEntity)
+    private readonly paymentsRepository: Repository<PaymentTransactionEntity>,
+
+    @InjectRepository(BookingEntity)
+    private readonly bookingsRepository: Repository<BookingEntity>,
+
+    @InjectRepository(TripEntity)
+    private readonly tripsRepository: Repository<TripEntity>,
+
+    @InjectRepository(ParcelEntity)
+    private readonly parcelsRepository: Repository<ParcelEntity>,
+
+    @InjectRepository(UserEntity)
+    private readonly usersRepository: Repository<UserEntity>,
+
+    private readonly notificationsService: NotificationsService,
+
+    private readonly emailsService: EmailsService,
+
+    private readonly auditLogsService: AuditLogsService,
+
+    private readonly accountAccessService: AccountAccessService,
+  ) {
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+
+    if (!stripeSecretKey) {
+      throw new Error(
+        'STRIPE_SECRET_KEY est manquant dans le fichier .env du backend.',
+      );
+    }
+
+    if (!stripeSecretKey.startsWith('sk_test_')) {
+      throw new Error(
+        'Pour le développement, utilise une clé Stripe de test qui commence par sk_test_.',
+      );
+    }
+
+    this.stripe = new Stripe(stripeSecretKey);
+    this.webAppUrl = process.env.STRIPE_WEB_APP_URL ?? 'http://localhost:3000';
+  }
+
+  async handleStripeWebhook(rawBody: Buffer, signature: string) {
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!webhookSecret || webhookSecret === 'whsec_change_me') {
+      throw new BadRequestException(
+        'STRIPE_WEBHOOK_SECRET est manquant ou non configuré dans .env.',
+      );
+    }
+
+    let event: Stripe.Event;
+
+    try {
+      event = this.stripe.webhooks.constructEvent(
+        rawBody,
+        signature,
+        webhookSecret,
+      );
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error
+          ? `Signature Stripe invalide : ${error.message}`
+          : 'Signature Stripe invalide.',
+      );
+    }
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+
+      return this.handleCheckoutSessionCompleted(session);
+    }
+
+    return {
+      received: true,
+      ignored: true,
+      type: event.type,
+    };
+  }
+
+  async initiateBookingPayment(bookingId: string, user: AuthenticatedUser) {
+    if (!bookingId) {
+      throw new BadRequestException('bookingId est obligatoire');
+    }
+
+    const booking = await this.bookingsRepository.findOne({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking introuvable');
+    }
+
+    this.validateBookingPaymentAccess(booking, user);
+    this.validateBookingPayable(booking);
+
+    await this.accountAccessService.assertCanPay(user);
+    await this.accountAccessService.assertTravelerCanReceivePayment(
+      booking.travelerId,
+    );
+
+    const existingPayment = await this.paymentsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: In([
+          PaymentStatus.PENDING,
+          PaymentStatus.REQUIRES_ACTION,
+          PaymentStatus.PAID,
+        ]),
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    if (existingPayment?.status === PaymentStatus.PAID) {
+      return {
+        payment: existingPayment,
+        checkout: null,
+        paid: true,
+        message: 'Ce booking est déjà payé.',
+      };
+    }
+
+    const payment =
+      existingPayment ??
+      this.paymentsRepository.create({
+        bookingId: booking.id,
+        payerId: booking.senderId,
+        travelerId: booking.travelerId,
+        parcelId: booking.parcelId,
+        tripId: booking.tripId,
+        platformFixedFeeUsd: Number(booking.platformFixedFeeUsd),
+        weightFeeUsd: Number(booking.weightFeeUsd),
+        platformCommissionUsd: Number(booking.platformCommissionUsd),
+        amountUsd: Number(booking.priceUsd),
+        platformFeeUsd: Number(booking.platformFeeUsd),
+        travelerPayoutUsd: Number(booking.travelerPayoutUsd),
+        status: PaymentStatus.PENDING,
+        metadata: {
+          mode: 'stripe_test',
+          stripeReady: true,
+          note: 'Paiement Stripe Checkout en mode test.',
+        },
+      });
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+    const checkout = await this.createStripeCheckoutSession(
+      savedPayment,
+      booking,
+    );
+
+    savedPayment.status = PaymentStatus.REQUIRES_ACTION;
+    savedPayment.metadata = {
+      ...this.toMetadata(savedPayment.metadata),
+      stripeCheckoutSessionId: checkout.sessionId,
+      stripeCheckoutUrl: checkout.url,
+      checkoutCreatedAt: new Date().toISOString(),
+    };
+
+    const updatedPayment = await this.paymentsRepository.save(savedPayment);
+
+    booking.paymentStatus = BookingPaymentStatus.PENDING;
+    await this.bookingsRepository.save(booking);
+
+    return {
+      payment: updatedPayment,
+      checkout,
+      paid: false,
+      message: 'Session Stripe Checkout créée.',
+    };
+  }
+
+  async confirmCheckoutSession(sessionId: string, user: AuthenticatedUser) {
+    if (!sessionId) {
+      throw new BadRequestException('sessionId est obligatoire');
+    }
+
+    const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+
+    const bookingId =
+      session.metadata?.bookingId ?? session.client_reference_id ?? '';
+
+    const paymentId = session.metadata?.paymentId ?? '';
+
+    if (!bookingId) {
+      throw new BadRequestException(
+        'Aucun booking ColiGo associé à cette session Stripe.',
+      );
+    }
+
+    const booking = await this.bookingsRepository.findOne({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking introuvable');
+    }
+
+    this.validateBookingPaymentAccess(booking, user);
+
+    const payment = await this.findStripeLinkedPayment(booking.id, paymentId);
+
+    if (!payment) {
+      throw new NotFoundException('Transaction de paiement introuvable');
+    }
+
+    if (session.payment_status !== 'paid') {
+      payment.metadata = {
+        ...this.toMetadata(payment.metadata),
+        stripeCheckoutSessionId: session.id,
+        stripePaymentStatus: session.payment_status,
+        lastCheckedAt: new Date().toISOString(),
+      };
+
+      const savedPayment = await this.paymentsRepository.save(payment);
+
+      return {
+        paid: false,
+        payment: savedPayment,
+        booking,
+        stripePaymentStatus: session.payment_status,
+        message: 'Le paiement Stripe n’est pas encore confirmé.',
+      };
+    }
+
+    const savedPayment = await this.completePaidPayment(payment, booking, {
+      providerPaymentIntentId: this.getPaymentIntentId(session),
+      metadata: {
+        stripeCheckoutSessionId: session.id,
+        stripePaymentStatus: session.payment_status,
+        stripeMode: 'test',
+        simulation: false,
+        confirmedBy: 'success_return',
+      },
+      paidBy: user.id,
+    });
+
+    return {
+      paid: true,
+      payment: savedPayment,
+      bookingId: booking.id,
+      paymentStatus: BookingPaymentStatus.PAID,
+      message: 'Paiement Stripe confirmé avec succès.',
+    };
+  }
+
+  async markAsPaid(
+    id: string,
+    user: AuthenticatedUser,
+    dto?: MarkPaymentPaidDto,
+  ) {
+    const payment = await this.paymentsRepository.findOne({
+      where: { id },
+    });
+
+    if (!payment) {
+      throw new NotFoundException('Transaction de paiement introuvable');
+    }
+
+    const booking = await this.bookingsRepository.findOne({
+      where: { id: payment.bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking introuvable');
+    }
+
+    this.validateBookingPaymentAccess(booking, user);
+
+    await this.accountAccessService.assertCanPay(user);
+    await this.accountAccessService.assertTravelerCanReceivePayment(
+      booking.travelerId,
+    );
+
+    if (payment.status === PaymentStatus.PAID) {
+      return payment;
+    }
+
+    if (
+      [
+        PaymentStatus.CANCELLED,
+        PaymentStatus.FAILED,
+        PaymentStatus.REFUNDED,
+      ].includes(payment.status)
+    ) {
+      throw new BadRequestException(
+        `Cette transaction ne peut plus être marquée payée. Statut actuel : ${payment.status}`,
+      );
+    }
+
+    return this.completePaidPayment(payment, booking, {
+      providerPaymentIntentId:
+        dto?.providerPaymentIntentId ?? payment.providerPaymentIntentId,
+      metadata: {
+        simulation: true,
+        mode: 'manual_test',
+      },
+      paidBy: user.id,
+    });
+  }
+
+  async findAll(user: AuthenticatedUser) {
+    if (user.role === 'admin') {
+      return this.paymentsRepository.find({
+        order: { createdAt: 'DESC' },
+      });
+    }
+
+    return this.paymentsRepository.find({
+      where: [{ payerId: user.id }, { travelerId: user.id }],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async findOne(id: string, user: AuthenticatedUser) {
+    const payment = await this.paymentsRepository.findOne({
+      where: { id },
+    });
+
+    if (!payment) {
+      throw new NotFoundException('Transaction de paiement introuvable');
+    }
+
+    if (
+      user.role !== 'admin' &&
+      payment.payerId !== user.id &&
+      payment.travelerId !== user.id
+    ) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas consulter cette transaction',
+      );
+    }
+
+    return payment;
+  }
+
+  async getMyWallet(user: AuthenticatedUser) {
+    const payments = await this.paymentsRepository.find({
+      where: {
+        travelerId: user.id,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    const totals = payments.reduce(
+      (accumulator, payment) => {
+        const travelerPayoutUsd = Number(payment.travelerPayoutUsd ?? 0);
+        const amountUsd = Number(payment.amountUsd ?? 0);
+
+        accumulator.totalTransactions += 1;
+        accumulator.totalGrossUsd += Number.isFinite(amountUsd) ? amountUsd : 0;
+
+        if (payment.status === PaymentStatus.RELEASED) {
+          accumulator.releasedUsd += Number.isFinite(travelerPayoutUsd)
+            ? travelerPayoutUsd
+            : 0;
+        }
+
+        if (payment.status === PaymentStatus.PAID) {
+          accumulator.pendingUsd += Number.isFinite(travelerPayoutUsd)
+            ? travelerPayoutUsd
+            : 0;
+        }
+
+        if (payment.status === PaymentStatus.REFUNDED) {
+          accumulator.refundedUsd += Number.isFinite(travelerPayoutUsd)
+            ? travelerPayoutUsd
+            : 0;
+        }
+
+        if (
+          [
+            PaymentStatus.PENDING,
+            PaymentStatus.REQUIRES_ACTION,
+            PaymentStatus.FAILED,
+            PaymentStatus.CANCELLED,
+          ].includes(payment.status)
+        ) {
+          accumulator.inactiveUsd += Number.isFinite(travelerPayoutUsd)
+            ? travelerPayoutUsd
+            : 0;
+        }
+
+        return accumulator;
+      },
+      {
+        totalTransactions: 0,
+        totalGrossUsd: 0,
+        releasedUsd: 0,
+        pendingUsd: 0,
+        refundedUsd: 0,
+        inactiveUsd: 0,
+      },
+    );
+
+    return {
+      currency: 'USD',
+      summary: {
+        ...totals,
+        availableUsd: Number(totals.releasedUsd.toFixed(2)),
+        pendingUsd: Number(totals.pendingUsd.toFixed(2)),
+        releasedUsd: Number(totals.releasedUsd.toFixed(2)),
+        refundedUsd: Number(totals.refundedUsd.toFixed(2)),
+        inactiveUsd: Number(totals.inactiveUsd.toFixed(2)),
+        totalGrossUsd: Number(totals.totalGrossUsd.toFixed(2)),
+      },
+      transactions: payments.map((payment) => ({
+        id: payment.id,
+        bookingId: payment.bookingId,
+        parcelId: payment.parcelId,
+        tripId: payment.tripId,
+        payerId: payment.payerId,
+        travelerId: payment.travelerId,
+        amountUsd: Number(payment.amountUsd ?? 0),
+        platformFeeUsd: Number(payment.platformFeeUsd ?? 0),
+        platformCommissionUsd: Number(payment.platformCommissionUsd ?? 0),
+        travelerPayoutUsd: Number(payment.travelerPayoutUsd ?? 0),
+        currency: payment.currency,
+        provider: payment.provider,
+        status: payment.status,
+        metadata: payment.metadata,
+        createdAt: payment.createdAt,
+        updatedAt: payment.updatedAt,
+      })),
+    };
+  }
+
+  async refundPaidBookingByBookingId(
+    bookingId: string,
+    user: AuthenticatedUser,
+  ) {
+    const booking = await this.bookingsRepository.findOne({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking introuvable');
+    }
+
+    return this.refundPaidBooking(booking, user);
+  }
+
+  async refundPaidBooking(booking: BookingEntity, user: AuthenticatedUser) {
+    this.validateBookingRefundAccess(booking, user);
+
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        'Cette réservation n’est pas payée. Aucun remboursement Stripe n’est nécessaire.',
+      );
+    }
+
+    if (
+      [
+        BookingStatus.PICKED_UP,
+        BookingStatus.IN_TRANSIT,
+        BookingStatus.DELIVERED,
+        BookingStatus.DISPUTED,
+      ].includes(booking.status)
+    ) {
+      throw new BadRequestException(
+        `Impossible de rembourser automatiquement cette réservation car son statut est : ${booking.status}`,
+      );
+    }
+
+    const payment = await this.paymentsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: PaymentStatus.PAID,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(
+        'Transaction payée introuvable pour cette réservation.',
+      );
+    }
+
+    if (payment.status === PaymentStatus.REFUNDED) {
+      booking.status = BookingStatus.CANCELLED;
+      booking.paymentStatus = BookingPaymentStatus.REFUNDED;
+
+      await this.bookingsRepository.save(booking);
+
+      return {
+        refunded: true,
+        alreadyRefunded: true,
+        booking,
+        payment,
+      };
+    }
+
+    if (!payment.providerPaymentIntentId) {
+      throw new BadRequestException(
+        'Aucun PaymentIntent Stripe n’est lié à cette transaction. Remboursement automatique impossible.',
+      );
+    }
+
+    const refund = await this.stripe.refunds.create({
+      payment_intent: payment.providerPaymentIntentId,
+      reason: 'requested_by_customer',
+      metadata: {
+        source: 'coligo',
+        bookingId: booking.id,
+        paymentId: payment.id,
+      },
+    });
+
+    payment.status = PaymentStatus.REFUNDED;
+    payment.metadata = {
+      ...this.toMetadata(payment.metadata),
+      stripeRefundId: refund.id,
+      stripeRefundStatus: refund.status,
+      refundedAt: new Date().toISOString(),
+      refundedBy: user.id,
+    };
+
+    await this.restoreTripCapacityAfterRefund(payment, booking);
+
+    booking.status = BookingStatus.CANCELLED;
+    booking.paymentStatus = BookingPaymentStatus.REFUNDED;
+
+    await this.bookingsRepository.save(booking);
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    await Promise.all([
+      this.notificationsService.createForUser({
+        userId: savedPayment.payerId,
+        title: 'Remboursement confirmé',
+        message: `Votre remboursement de ${Number(savedPayment.amountUsd).toFixed(
+          2,
+        )} USD a été initié.`,
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+        },
+      }),
+
+      this.notificationsService.createForUser({
+        userId: savedPayment.travelerId,
+        title: 'Réservation annulée et remboursée',
+        message:
+          'Une réservation payée a été annulée avant le début de la livraison. La capacité du trajet a été restaurée.',
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+        },
+      }),
+    ]);
+
+    await this.auditLogsService.logPaymentAction({
+      actor: user,
+      action: 'refunded',
+      paymentId: savedPayment.id,
+      bookingId: booking.id,
+      payerId: savedPayment.payerId,
+      travelerId: savedPayment.travelerId,
+      amountUsd: Number(savedPayment.amountUsd),
+      reason: 'Remboursement complet de réservation.',
+      metadata: {
+        stripeRefundId: refund.id,
+        stripeRefundStatus: refund.status,
+        source: 'booking_refund',
+      },
+    });
+
+    await this.sendPaymentRefundedEmails(savedPayment, booking);
+
+    return {
+      refunded: true,
+      refund,
+      payment: savedPayment,
+      booking,
+    };
+  }
+
+    async releasePaidBookingByBookingId(
+      bookingId: string,
+      user: AuthenticatedUser,
+    ) {
+      const booking = await this.bookingsRepository.findOne({
+        where: { id: bookingId },
+      });
+
+      if (!booking) {
+        throw new NotFoundException('Booking introuvable');
+      }
+
+      return this.releasePaidBooking(booking, user);
+    }
+
+    async releasePaidBooking(booking: BookingEntity, user: AuthenticatedUser) {
+      this.validateBookingReleaseAccess(user);
+
+      await this.accountAccessService.assertTravelerCanReceivePayment(
+        booking.travelerId,
+      );
+
+      if (booking.status !== BookingStatus.DELIVERED) {
+        throw new BadRequestException(
+          `Le paiement ne peut être libéré qu’après livraison confirmée. Statut actuel : ${booking.status}`,
+        );
+      }
+
+      if (booking.paymentStatus === BookingPaymentStatus.RELEASED) {
+        const alreadyReleasedPayment = await this.paymentsRepository.findOne({
+          where: {
+            bookingId: booking.id,
+            status: PaymentStatus.RELEASED,
+          },
+          order: {
+            createdAt: 'DESC',
+          },
+        });
+
+        return {
+          released: true,
+          alreadyReleased: true,
+          booking,
+          payment: alreadyReleasedPayment,
+        };
+      }
+
+      if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+        throw new BadRequestException(
+          `Le paiement doit être payé avant d’être libéré. Statut paiement actuel : ${booking.paymentStatus}`,
+        );
+      }
+
+      const payment = await this.paymentsRepository.findOne({
+        where: {
+          bookingId: booking.id,
+          status: PaymentStatus.PAID,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+
+      if (!payment) {
+        throw new NotFoundException(
+          'Transaction payée introuvable pour cette réservation.',
+        );
+      }
+
+      payment.status = PaymentStatus.RELEASED;
+      payment.metadata = {
+        ...this.toMetadata(payment.metadata),
+        releasedAt: new Date().toISOString(),
+        releasedBy: user.id,
+        releaseMode: 'internal_mvp',
+        note: 'Libération interne MVP. Le virement Stripe Connect réel sera ajouté plus tard.',
+      };
+
+      booking.paymentStatus = BookingPaymentStatus.RELEASED;
+
+      await this.bookingsRepository.save(booking);
+
+      const savedPayment = await this.paymentsRepository.save(payment);
+
+      await Promise.all([
+        this.notificationsService.createForUser({
+          userId: savedPayment.travelerId,
+          title: 'Paiement libéré',
+          message: `Votre paiement voyageur de ${Number(
+            savedPayment.travelerPayoutUsd,
+          ).toFixed(2)} USD a été libéré.`,
+          type: NotificationType.PAYOUT,
+          data: {
+            paymentId: savedPayment.id,
+            bookingId: savedPayment.bookingId,
+            amountUsd: Number(savedPayment.travelerPayoutUsd),
+            status: savedPayment.status,
+          },
+        }),
+
+        this.notificationsService.createForUser({
+          userId: savedPayment.payerId,
+          title: 'Livraison finalisée',
+          message:
+            'La livraison est terminée et le paiement du voyageur a été libéré.',
+          type: NotificationType.PAYMENT,
+          data: {
+            paymentId: savedPayment.id,
+            bookingId: savedPayment.bookingId,
+            amountUsd: Number(savedPayment.amountUsd),
+            status: savedPayment.status,
+          },
+        }),
+      ]);
+
+      await this.auditLogsService.logPaymentAction({
+        actor: user,
+        action: 'released',
+        paymentId: savedPayment.id,
+        bookingId: booking.id,
+        payerId: savedPayment.payerId,
+        travelerId: savedPayment.travelerId,
+        amountUsd: Number(savedPayment.travelerPayoutUsd),
+        reason: 'Paiement voyageur libéré après livraison.',
+        metadata: {
+          releaseMode: 'internal_mvp',
+          source: 'booking_release',
+        },
+      });
+
+      await this.sendPaymentReleasedEmails(savedPayment, booking);
+
+      return {
+        released: true,
+        booking,
+        payment: savedPayment,
+      };
+    }
+
+  async refundPaidBookingFromDispute(
+    booking: BookingEntity,
+    user: AuthenticatedUser,
+  ) {
+    this.validateBookingReleaseAccess(user);
+
+    if (booking.paymentStatus === BookingPaymentStatus.REFUNDED) {
+      const alreadyRefundedPayment = await this.paymentsRepository.findOne({
+        where: {
+          bookingId: booking.id,
+          status: PaymentStatus.REFUNDED,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+
+      return {
+        refunded: true,
+        alreadyRefunded: true,
+        booking,
+        payment: alreadyRefundedPayment,
+      };
+    }
+
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        `Le litige ne peut pas déclencher un remboursement complet car le paiement n’est pas au statut paid. Statut actuel : ${booking.paymentStatus}`,
+      );
+    }
+
+    const payment = await this.paymentsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: PaymentStatus.PAID,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(
+        'Transaction payée introuvable pour cette réservation.',
+      );
+    }
+
+    if (!payment.providerPaymentIntentId) {
+      throw new BadRequestException(
+        'Aucun PaymentIntent Stripe n’est lié à cette transaction. Remboursement automatique impossible.',
+      );
+    }
+
+    const refund = await this.stripe.refunds.create({
+      payment_intent: payment.providerPaymentIntentId,
+      reason: 'requested_by_customer',
+      metadata: {
+        source: 'coligo_dispute',
+        bookingId: booking.id,
+        paymentId: payment.id,
+        resolvedBy: user.id,
+        resolution: 'refund_sender',
+      },
+    });
+
+    payment.status = PaymentStatus.REFUNDED;
+    payment.metadata = {
+      ...this.toMetadata(payment.metadata),
+      stripeRefundId: refund.id,
+      stripeRefundStatus: refund.status,
+      disputeRefundedAt: new Date().toISOString(),
+      disputeRefundedBy: user.id,
+      disputeResolution: 'refund_sender',
+    };
+
+    if (!booking.pickupConfirmedAt && !booking.deliveryConfirmedAt) {
+      await this.restoreTripCapacityAfterRefund(payment, booking);
+    }
+
+    booking.paymentStatus = BookingPaymentStatus.REFUNDED;
+
+    await this.bookingsRepository.save(booking);
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    await Promise.all([
+      this.notificationsService.createForUser({
+        userId: savedPayment.payerId,
+        title: 'Litige résolu : remboursement',
+        message: `Le litige a été résolu en votre faveur. Un remboursement de ${Number(
+          savedPayment.amountUsd,
+        ).toFixed(2)} USD a été initié.`,
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+          source: 'dispute',
+        },
+      }),
+
+      this.notificationsService.createForUser({
+        userId: savedPayment.travelerId,
+        title: 'Litige résolu : remboursement expéditeur',
+        message:
+          'Le litige a été résolu avec un remboursement complet de l’expéditeur.',
+        type: NotificationType.DISPUTE,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+          source: 'dispute',
+        },
+      }),
+    ]);
+
+    await this.auditLogsService.logPaymentAction({
+      actor: user,
+      action: 'refunded',
+      paymentId: savedPayment.id,
+      bookingId: booking.id,
+      payerId: savedPayment.payerId,
+      travelerId: savedPayment.travelerId,
+      amountUsd: Number(savedPayment.amountUsd),
+      reason: 'Remboursement complet après résolution de litige.',
+      metadata: {
+        stripeRefundId: refund.id,
+        stripeRefundStatus: refund.status,
+        source: 'dispute_refund',
+        disputeResolution: 'refund_sender',
+      },
+    });
+
+    await this.sendPaymentRefundedEmails(savedPayment, booking);
+
+    return {
+      refunded: true,
+      refund,
+      booking,
+      payment: savedPayment,
+    };
+  }
+
+  async releasePaidBookingFromDispute(
+    booking: BookingEntity,
+    user: AuthenticatedUser,
+  ) {
+    this.validateBookingReleaseAccess(user);
+
+    await this.accountAccessService.assertTravelerCanReceivePayment(
+      booking.travelerId,
+    );
+
+    if (booking.paymentStatus === BookingPaymentStatus.RELEASED) {
+      const alreadyReleasedPayment = await this.paymentsRepository.findOne({
+        where: {
+          bookingId: booking.id,
+          status: PaymentStatus.RELEASED,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+
+      return {
+        released: true,
+        alreadyReleased: true,
+        booking,
+        payment: alreadyReleasedPayment,
+      };
+    }
+
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        `Le litige ne peut pas libérer le paiement voyageur car le paiement n’est pas au statut paid. Statut actuel : ${booking.paymentStatus}`,
+      );
+    }
+
+    const payment = await this.paymentsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: PaymentStatus.PAID,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(
+        'Transaction payée introuvable pour cette réservation.',
+      );
+    }
+
+    payment.status = PaymentStatus.RELEASED;
+    payment.metadata = {
+      ...this.toMetadata(payment.metadata),
+      releasedAt: new Date().toISOString(),
+      releasedBy: user.id,
+      releaseMode: 'internal_mvp_dispute',
+      disputeResolution: 'release_traveler_payment',
+      note: 'Libération interne MVP après résolution de litige.',
+    };
+
+    booking.paymentStatus = BookingPaymentStatus.RELEASED;
+
+    await this.bookingsRepository.save(booking);
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    await Promise.all([
+      this.notificationsService.createForUser({
+        userId: savedPayment.travelerId,
+        title: 'Litige résolu : paiement libéré',
+        message: `Le litige a été résolu. Votre paiement voyageur de ${Number(
+          savedPayment.travelerPayoutUsd,
+        ).toFixed(2)} USD a été libéré.`,
+        type: NotificationType.PAYOUT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.travelerPayoutUsd),
+          status: savedPayment.status,
+          source: 'dispute',
+        },
+      }),
+
+      this.notificationsService.createForUser({
+        userId: savedPayment.payerId,
+        title: 'Litige résolu : paiement voyageur libéré',
+        message:
+          'Le litige a été résolu avec libération du paiement au voyageur.',
+        type: NotificationType.DISPUTE,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+          source: 'dispute',
+        },
+      }),
+    ]);
+
+    await this.auditLogsService.logPaymentAction({
+      actor: user,
+      action: 'released',
+      paymentId: savedPayment.id,
+      bookingId: booking.id,
+      payerId: savedPayment.payerId,
+      travelerId: savedPayment.travelerId,
+      amountUsd: Number(savedPayment.travelerPayoutUsd),
+      reason: 'Paiement voyageur libéré après résolution de litige.',
+      metadata: {
+        releaseMode: 'internal_mvp_dispute',
+        source: 'dispute_release',
+        disputeResolution: 'release_traveler_payment',
+      },
+    });
+
+    await this.sendPaymentReleasedEmails(savedPayment, booking);
+
+    return {
+      released: true,
+      booking,
+      payment: savedPayment,
+    };
+  }
+
+  async refundPaidBookingPartiallyFromDispute(
+    booking: BookingEntity,
+    user: AuthenticatedUser,
+    amountUsd: number,
+  ) {
+    this.validateBookingReleaseAccess(user);
+
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        `Le remboursement partiel nécessite un paiement au statut paid. Statut actuel : ${booking.paymentStatus}`,
+      );
+    }
+
+    const payment = await this.paymentsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: PaymentStatus.PAID,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(
+        'Transaction payée introuvable pour cette réservation.',
+      );
+    }
+
+    const amount = Number(amountUsd);
+    const maxAmount = Number(payment.amountUsd);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new BadRequestException(
+        'Le montant du remboursement partiel est invalide.',
+      );
+    }
+
+    if (amount >= maxAmount) {
+      throw new BadRequestException(
+        'Le remboursement partiel doit être inférieur au montant total. Utilisez la décision remboursement complet.',
+      );
+    }
+
+    if (!payment.providerPaymentIntentId) {
+      throw new BadRequestException(
+        'Aucun PaymentIntent Stripe n’est lié à cette transaction. Remboursement partiel automatique impossible.',
+      );
+    }
+
+    const refund = await this.stripe.refunds.create({
+      payment_intent: payment.providerPaymentIntentId,
+      amount: Math.round(amount * 100),
+      reason: 'requested_by_customer',
+      metadata: {
+        source: 'coligo_dispute',
+        bookingId: booking.id,
+        paymentId: payment.id,
+        resolvedBy: user.id,
+        resolution: 'partial_refund',
+        partialRefundUsd: String(amount),
+      },
+    });
+
+    const metadata = this.toMetadata(payment.metadata);
+    const partialRefunds = Array.isArray(metadata.partialRefunds)
+      ? metadata.partialRefunds
+      : [];
+
+    payment.metadata = {
+      ...metadata,
+      partialRefundedAt: new Date().toISOString(),
+      partialRefundedBy: user.id,
+      disputeResolution: 'partial_refund',
+      partialRefunds: [
+        ...partialRefunds,
+        {
+          amountUsd: amount,
+          stripeRefundId: refund.id,
+          stripeRefundStatus: refund.status,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    await Promise.all([
+      this.notificationsService.createForUser({
+        userId: savedPayment.payerId,
+        title: 'Litige résolu : remboursement partiel',
+        message: `Le litige a été résolu avec un remboursement partiel de ${amount.toFixed(
+          2,
+        )} USD.`,
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: amount,
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+          source: 'dispute',
+        },
+      }),
+
+      this.notificationsService.createForUser({
+        userId: savedPayment.travelerId,
+        title: 'Litige résolu : remboursement partiel',
+        message:
+          'Le litige a été résolu avec un remboursement partiel accordé à l’expéditeur.',
+        type: NotificationType.DISPUTE,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: amount,
+          status: savedPayment.status,
+          stripeRefundId: refund.id,
+          source: 'dispute',
+        },
+      }),
+    ]);
+
+    await this.auditLogsService.logPaymentAction({
+      actor: user,
+      action: 'partially_refunded',
+      paymentId: savedPayment.id,
+      bookingId: booking.id,
+      payerId: savedPayment.payerId,
+      travelerId: savedPayment.travelerId,
+      amountUsd: amount,
+      reason: 'Remboursement partiel après résolution de litige.',
+      metadata: {
+        stripeRefundId: refund.id,
+        stripeRefundStatus: refund.status,
+        source: 'dispute_partial_refund',
+        disputeResolution: 'partial_refund',
+      },
+    });
+
+    await this.sendPaymentPartiallyRefundedEmails(savedPayment, booking, amount);
+
+    return {
+      partiallyRefunded: true,
+      refund,
+      booking,
+      payment: savedPayment,
+    };
+  }
+
+  private async handleCheckoutSessionCompleted(
+    session: Stripe.Checkout.Session,
+  ) {
+    const bookingId =
+      session.metadata?.bookingId ?? session.client_reference_id ?? '';
+
+    const paymentId = session.metadata?.paymentId ?? '';
+
+    if (!bookingId) {
+      throw new BadRequestException(
+        'Aucun booking ColiGo associé à cette session Stripe.',
+      );
+    }
+
+    const booking = await this.bookingsRepository.findOne({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking introuvable');
+    }
+
+    const payment = await this.findStripeLinkedPayment(booking.id, paymentId);
+
+    if (!payment) {
+      throw new NotFoundException('Transaction de paiement introuvable');
+    }
+
+    if (session.payment_status !== 'paid') {
+      payment.metadata = {
+        ...this.toMetadata(payment.metadata),
+        stripeCheckoutSessionId: session.id,
+        stripePaymentStatus: session.payment_status,
+        lastWebhookAt: new Date().toISOString(),
+      };
+
+      const savedPayment = await this.paymentsRepository.save(payment);
+
+      return {
+        received: true,
+        paid: false,
+        paymentId: savedPayment.id,
+        bookingId: booking.id,
+        stripePaymentStatus: session.payment_status,
+      };
+    }
+
+    const savedPayment = await this.completePaidPayment(payment, booking, {
+      providerPaymentIntentId: this.getPaymentIntentId(session),
+      metadata: {
+        stripeCheckoutSessionId: session.id,
+        stripePaymentStatus: session.payment_status,
+        stripeMode: 'test',
+        simulation: false,
+        confirmedBy: 'stripe_webhook',
+      },
+      paidBy: booking.senderId,
+    });
+
+    return {
+      received: true,
+      paid: true,
+      paymentId: savedPayment.id,
+      bookingId: booking.id,
+      paymentStatus: BookingPaymentStatus.PAID,
+    };
+  }
+
+  private async findStripeLinkedPayment(bookingId: string, paymentId?: string) {
+    if (paymentId) {
+      const payment = await this.paymentsRepository.findOne({
+        where: { id: paymentId },
+      });
+
+      if (payment) {
+        return payment;
+      }
+    }
+
+    return this.paymentsRepository.findOne({
+      where: {
+        bookingId,
+        status: In([
+          PaymentStatus.PENDING,
+          PaymentStatus.REQUIRES_ACTION,
+          PaymentStatus.PAID,
+        ]),
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+  }
+
+  private async createStripeCheckoutSession(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    const amountUsd = Number(payment.amountUsd);
+
+    if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+      throw new BadRequestException(
+        'Cette transaction ne contient aucun montant payable.',
+      );
+    }
+
+    const amountInCents = Math.round(amountUsd * 100);
+
+    if (amountInCents < 50) {
+      throw new BadRequestException(
+        'Le montant de paiement est trop faible pour Stripe.',
+      );
+    }
+
+    const session = await this.stripe.checkout.sessions.create({
+      mode: 'payment',
+      payment_method_types: ['card'],
+      client_reference_id: booking.id,
+      metadata: {
+        source: 'coligo',
+        bookingId: booking.id,
+        paymentId: payment.id,
+        senderId: booking.senderId,
+        travelerId: booking.travelerId,
+      },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: amountInCents,
+            product_data: {
+              name: 'Livraison ColiGo',
+              description: `Réservation ${booking.id}`,
+            },
+          },
+        },
+      ],
+      success_url: `${this.webAppUrl}/bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${this.webAppUrl}/bookings?payment=cancelled`,
+    });
+
+    if (!session.url) {
+      throw new BadRequestException(
+        'Stripe n’a pas retourné d’URL de paiement.',
+      );
+    }
+
+    return {
+      sessionId: session.id,
+      url: session.url,
+    };
+  }
+
+  private async completePaidPayment(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+    options: {
+      providerPaymentIntentId?: string;
+      metadata?: PaymentMetadata;
+      paidBy: string;
+    },
+  ) {
+    if (payment.status === PaymentStatus.PAID) {
+      return payment;
+    }
+
+    payment.status = PaymentStatus.PAID;
+    payment.providerPaymentIntentId =
+      options.providerPaymentIntentId ?? payment.providerPaymentIntentId;
+
+    payment.metadata = {
+      ...this.toMetadata(payment.metadata),
+      ...options.metadata,
+      paidAt: new Date().toISOString(),
+      paidBy: options.paidBy,
+    };
+
+    await this.deductTripCapacityAfterPayment(payment, booking);
+
+    booking.paymentStatus = BookingPaymentStatus.PAID;
+
+    await this.bookingsRepository.save(booking);
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    await Promise.all([
+      this.notificationsService.createForUser({
+        userId: savedPayment.payerId,
+        title: 'Paiement confirmé',
+        message: `Votre paiement de ${Number(savedPayment.amountUsd).toFixed(
+          2,
+        )} USD a été confirmé.`,
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+        },
+      }),
+
+      this.notificationsService.createForUser({
+        userId: savedPayment.travelerId,
+        title: 'Paiement reçu pour une livraison',
+        message:
+          'Le paiement de l’expéditeur est confirmé. Vous pouvez poursuivre la livraison.',
+        type: NotificationType.PAYMENT,
+        data: {
+          paymentId: savedPayment.id,
+          bookingId: savedPayment.bookingId,
+          amountUsd: Number(savedPayment.amountUsd),
+          status: savedPayment.status,
+        },
+      }),
+    ]);
+
+    await this.sendPaymentConfirmedEmails(savedPayment, booking);
+
+    return savedPayment;
+  }
+
+  private async deductTripCapacityAfterPayment(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    const metadata = this.toMetadata(payment.metadata);
+
+    if (metadata.capacityDeductedAt) {
+      return;
+    }
+
+    const [trip, parcel] = await Promise.all([
+      this.tripsRepository.findOne({
+        where: { id: booking.tripId },
+      }),
+      this.parcelsRepository.findOne({
+        where: { id: booking.parcelId },
+      }),
+    ]);
+
+    if (!trip) {
+      throw new NotFoundException('Trajet introuvable pour cette réservation');
+    }
+
+    if (!parcel) {
+      throw new NotFoundException('Colis introuvable pour cette réservation');
+    }
+
+    const parcelWeightKg = Number(parcel.weightKg ?? 0);
+
+    if (!Number.isFinite(parcelWeightKg) || parcelWeightKg <= 0) {
+      throw new BadRequestException(
+        'Le poids du colis est invalide. Impossible de réduire la capacité du trajet.',
+      );
+    }
+
+    const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
+    const nextAvailableWeightKg = Math.max(
+      0,
+      Number((currentAvailableWeightKg - parcelWeightKg).toFixed(2)),
+    );
+
+    trip.availableWeightKg = nextAvailableWeightKg;
+
+    if (nextAvailableWeightKg > 0) {
+      trip.status = TripStatus.PUBLISHED;
+    } else {
+      trip.status = TripStatus.BOOKED;
+    }
+
+    payment.metadata = {
+      ...metadata,
+      capacityDeductedAt: new Date().toISOString(),
+      capacityDeductionBookingId: booking.id,
+      deductedWeightKg: parcelWeightKg,
+      tripCapacityBeforeKg: currentAvailableWeightKg,
+      tripCapacityAfterKg: nextAvailableWeightKg,
+    };
+
+    await this.tripsRepository.save(trip);
+  }
+
+  private async restoreTripCapacityAfterRefund(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    const metadata = this.toMetadata(payment.metadata);
+
+    if (metadata.capacityRestoredAt) {
+      return;
+    }
+
+    const [trip, parcel] = await Promise.all([
+      this.tripsRepository.findOne({
+        where: { id: booking.tripId },
+      }),
+      this.parcelsRepository.findOne({
+        where: { id: booking.parcelId },
+      }),
+    ]);
+
+    if (!trip) {
+      throw new NotFoundException('Trajet introuvable pour cette réservation');
+    }
+
+    if (!parcel) {
+      throw new NotFoundException('Colis introuvable pour cette réservation');
+    }
+
+    const deductedWeightKg = Number(
+      metadata.deductedWeightKg ?? parcel.weightKg ?? 0,
+    );
+
+    if (!Number.isFinite(deductedWeightKg) || deductedWeightKg <= 0) {
+      throw new BadRequestException(
+        'Impossible de restaurer la capacité du trajet : poids remboursé invalide.',
+      );
+    }
+
+    const currentAvailableWeightKg = Number(trip.availableWeightKg ?? 0);
+    const nextAvailableWeightKg = Number(
+      (currentAvailableWeightKg + deductedWeightKg).toFixed(2),
+    );
+
+    trip.availableWeightKg = nextAvailableWeightKg;
+    trip.status =
+      nextAvailableWeightKg > 0 ? TripStatus.PUBLISHED : TripStatus.BOOKED;
+
+    parcel.status = ParcelStatus.PUBLISHED;
+
+    payment.metadata = {
+      ...metadata,
+      capacityRestoredAt: new Date().toISOString(),
+      restoredWeightKg: deductedWeightKg,
+      tripCapacityBeforeRefundKg: currentAvailableWeightKg,
+      tripCapacityAfterRefundKg: nextAvailableWeightKg,
+    };
+
+    await Promise.all([
+      this.tripsRepository.save(trip),
+      this.parcelsRepository.save(parcel),
+    ]);
+  }
+
+  private async sendPaymentPartiallyRefundedEmails(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+    amountUsd: number,
+  ) {
+    await this.sendPaymentEmailToParticipants(payment, booking, (input) =>
+      this.emailsService.sendPaymentRefundedEmail({
+        ...input,
+        amountUsd,
+        status: 'partially_refunded',
+      }),
+    );
+  }
+
+  private async sendPaymentConfirmedEmails(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    await this.sendPaymentEmailToParticipants(payment, booking, (input) =>
+      this.emailsService.sendPaymentConfirmedEmail(input),
+    );
+  }
+
+  private async sendPaymentRefundedEmails(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    await this.sendPaymentEmailToParticipants(payment, booking, (input) =>
+      this.emailsService.sendPaymentRefundedEmail(input),
+    );
+  }
+
+  private async sendPaymentReleasedEmails(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    await this.sendPaymentEmailToParticipants(payment, booking, (input) =>
+      this.emailsService.sendPaymentReleasedEmail(input),
+    );
+  }
+
+  private async sendPaymentEmailToParticipants(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+    send: (input: {
+      to: string;
+      toUserId: string;
+      userFirstName?: string;
+      paymentId: string;
+      bookingId: string;
+      paymentUrl: string;
+      amountUsd?: number;
+      currency?: string;
+      status?: string;
+    }) => Promise<unknown>,
+  ) {
+    try {
+      const participants = await this.getPaymentEmailParticipants(payment, booking);
+
+      if (participants.length === 0) {
+        return;
+      }
+
+      const amountUsd =
+        payment.status === PaymentStatus.RELEASED
+          ? this.toNumber(payment.travelerPayoutUsd)
+          : this.toNumber(payment.amountUsd);
+
+      await Promise.all(
+        participants.map((participant) =>
+          send({
+            to: participant.email,
+            toUserId: participant.id,
+            userFirstName: participant.firstName,
+            paymentId: payment.id,
+            bookingId: booking.id,
+            paymentUrl: this.buildPaymentUrl(payment.id, booking.id),
+            amountUsd,
+            currency: 'USD',
+            status: payment.status,
+          }),
+        ),
+      );
+    } catch {
+      return;
+    }
+  }
+
+  private async getPaymentEmailParticipants(
+    payment: PaymentTransactionEntity,
+    booking: BookingEntity,
+  ) {
+    const bookingDetails = await this.findBookingDetailsForEmail(booking.id);
+
+    const userIds = Array.from(
+      new Set(
+        [
+          payment.payerId,
+          payment.travelerId,
+          booking.senderId,
+          booking.travelerId,
+          bookingDetails?.sender?.id,
+          bookingDetails?.traveler?.id,
+        ].filter(Boolean),
+      ),
+    ) as string[];
+
+    if (userIds.length === 0) {
+      return [];
+    }
+
+    const users = await this.usersRepository.findBy({
+      id: In(userIds),
+    });
+
+    const unique = new Map<string, PaymentEmailUser & { email: string }>();
+
+    users.forEach((user) => {
+      const email = user.email?.trim();
+
+      if (!email) {
+        return;
+      }
+
+      unique.set(email.toLowerCase(), {
+        id: user.id,
+        email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
+    });
+
+    return Array.from(unique.values());
+  }
+
+  private async findBookingDetailsForEmail(bookingId: string) {
+    return this.bookingsRepository.findOne({
+      where: {
+        id: bookingId,
+      },
+      relations: {
+        parcel: true,
+        trip: true,
+        sender: true,
+        traveler: true,
+      },
+    }) as Promise<PaymentEmailBookingDetails | null>;
+  }
+
+  private buildPaymentUrl(paymentId: string, bookingId: string) {
+    const baseUrl =
+      process.env.PUBLIC_WEB_APP_URL?.trim() ||
+      process.env.STRIPE_WEB_APP_URL?.trim() ||
+      'http://localhost:3000';
+
+    return `${baseUrl.replace(
+      /\/$/,
+      '',
+    )}/bookings?bookingId=${bookingId}&paymentId=${paymentId}`;
+  }
+
+  private toNumber(value: unknown) {
+    const numberValue = Number(value ?? 0);
+
+    if (!Number.isFinite(numberValue)) {
+      return 0;
+    }
+
+    return numberValue;
+  }
+
+  private validateBookingRefundAccess(
+    booking: BookingEntity,
+    user: AuthenticatedUser,
+  ) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    if (booking.senderId !== user.id && booking.travelerId !== user.id) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas rembourser cette réservation',
+      );
+    }
+  }
+
+  private validateBookingReleaseAccess(user: AuthenticatedUser) {
+    if (user.role !== 'admin') {
+      throw new BadRequestException(
+        'Seul un administrateur peut libérer le paiement voyageur.',
+      );
+    }
+  }
+
+  private validateBookingPaymentAccess(
+    booking: BookingEntity,
+    user: AuthenticatedUser,
+  ) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    if (booking.senderId !== user.id) {
+      throw new BadRequestException(
+        'Seul l’expéditeur du colis peut initier ce paiement',
+      );
+    }
+  }
+
+  private validateBookingPayable(booking: BookingEntity) {
+    if (
+      [
+        BookingPaymentStatus.PAID,
+        BookingPaymentStatus.RELEASED,
+        BookingPaymentStatus.REFUNDED,
+        BookingPaymentStatus.FAILED,
+      ].includes(booking.paymentStatus)
+    ) {
+      throw new BadRequestException(
+        `Cette réservation ne peut pas être payée. Statut paiement actuel : ${booking.paymentStatus}`,
+      );
+    }
+
+    if (booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(
+        `Le paiement est autorisé seulement après acceptation du booking. Statut actuel : ${booking.status}`,
+      );
+    }
+  }
+
+  private getPaymentIntentId(session: Stripe.Checkout.Session) {
+    if (typeof session.payment_intent === 'string') {
+      return session.payment_intent;
+    }
+
+    return undefined;
+  }
+
+  private toMetadata(metadata: unknown): PaymentMetadata {
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      return {};
+    }
+
+    return metadata as PaymentMetadata;
+  }
+}

@@ -1,0 +1,36 @@
+﻿node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+*.zip
+*.log
+.DS_Store
+
+_backup*/
+_backups/
+backup/
+backups/
+
+LOT25*_NOTES.md
+README_LOT22.txt
+install-lot22.ps1
+
+.apps/
+
+# Local backup files
+*.backup*
+*.bak
+*.tsbuildinfo
+
+# Local generated/cache folders
+.turbo/
+.cache/
+
+/src/

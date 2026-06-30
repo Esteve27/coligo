@@ -1,0 +1,8 @@
+{
+  "name": "@coligo/admin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {"dev":"next dev -p 3001","build":"next build","start":"next start","lint":"next lint"},
+  "dependencies": {"@coligo/shared":"workspace:*","@coligo/ui":"workspace:*","lucide-react":"^0.468.0","next":"^15.0.3","react":"^18.3.1","react-dom":"^18.3.1"},
+  "devDependencies": {"@types/node":"^22.9.0","@types/react":"^18.3.12","@types/react-dom":"^18.3.1","typescript":"^5.6.3"}
+}

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: coligo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: coligo
+      POSTGRES_PASSWORD: coligo_password
+      POSTGRES_DB: coligo
+    ports:
+      - "5432:5432"
+    volumes:
+      - coligo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coligo -d coligo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  coligo_pg_data:

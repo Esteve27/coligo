@@ -1,0 +1,1170 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import {
+  BookingEntity,
+  BookingPaymentStatus,
+  BookingStatus,
+} from '../../database/entities/bookings.entity';
+import {
+  MatchEntity,
+  MatchStatus,
+} from '../../database/entities/matches.entity';
+import {
+  ParcelEntity,
+  ParcelStatus,
+} from '../../database/entities/parcels.entity';
+import {
+  TripEntity,
+  TripStatus,
+} from '../../database/entities/trips.entity';
+import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
+import { PaymentsService } from '../payments/payments.service';
+import { CreateBookingDto } from './dto/create-booking.dto';
+import { UpdateBookingDto } from './dto/update-booking.dto';
+import { NotificationType } from '../../database/entities/notifications.entity';
+import { NotificationsService } from '../notifications/notifications.service';
+import { EmailsService } from '../emails/emails.service';
+import { AccountAccessService } from '../account-access/account-access.service';
+
+const COLIGO_PRICE_PER_KG_USD = 20;
+const PLATFORM_FIXED_FEE_USD = 10;
+const PLATFORM_COMMISSION_RATE = 0.25;
+const BOOKING_CURRENCY = 'USD';
+
+type BookingEmailActor = {
+  id?: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+};
+
+type BookingEmailParcel = {
+  title?: string;
+  departureCountry?: string;
+  departureCity?: string;
+  arrivalCountry?: string;
+  arrivalCity?: string;
+};
+
+type BookingEmailTrip = {
+  departureCountry?: string;
+  departureCity?: string;
+  arrivalCountry?: string;
+  arrivalCity?: string;
+};
+
+type BookingWithEmailRelations = BookingEntity & {
+  sender?: BookingEmailActor;
+  traveler?: BookingEmailActor;
+  parcel?: BookingEmailParcel;
+  trip?: BookingEmailTrip;
+};
+
+@Injectable()
+export class BookingsService {
+  constructor(
+    @InjectRepository(BookingEntity)
+    private readonly bookingsRepository: Repository<BookingEntity>,
+
+    @InjectRepository(MatchEntity)
+    private readonly matchesRepository: Repository<MatchEntity>,
+
+    @InjectRepository(TripEntity)
+    private readonly tripsRepository: Repository<TripEntity>,
+
+    @InjectRepository(ParcelEntity)
+    private readonly parcelsRepository: Repository<ParcelEntity>,
+
+    private readonly paymentsService: PaymentsService,
+
+    private readonly notificationsService: NotificationsService,
+
+    private readonly emailsService: EmailsService,
+
+    private readonly accountAccessService: AccountAccessService,
+  ) {}
+
+  async create(dto: CreateBookingDto, user: AuthenticatedUser) {
+    let parcelId = dto.parcelId;
+    let tripId = dto.tripId;
+    const matchId = dto.matchId;
+
+    if (matchId) {
+      const match = await this.matchesRepository.findOne({
+        where: { id: matchId },
+      });
+
+      if (!match) {
+        throw new NotFoundException('Match introuvable');
+      }
+
+      parcelId = match.parcelId;
+      tripId = match.tripId;
+
+      if (match.status && match.status !== MatchStatus.RECOMMENDED) {
+        throw new BadRequestException(
+          'Ce match ne peut plus être converti en réservation',
+        );
+      }
+    }
+
+    if (!parcelId || !tripId) {
+      throw new BadRequestException(
+        'La réservation doit contenir un colis et un trajet',
+      );
+    }
+
+    const parcel = await this.parcelsRepository.findOne({
+      where: { id: parcelId },
+      relations: {
+        sender: true,
+      },
+    });
+
+    if (!parcel) {
+      throw new NotFoundException('Colis introuvable');
+    }
+
+    const trip = await this.tripsRepository.findOne({
+      where: { id: tripId },
+      relations: {
+        traveler: true,
+      },
+    });
+
+    if (!trip) {
+      throw new NotFoundException('Trajet introuvable');
+    }
+
+    this.validateBookingCreator(user, parcel);
+    this.validateBookingCreation(trip, parcel);
+    await this.accountAccessService.assertCanCreateBooking(user);
+    await this.accountAccessService.assertTravelerCanReceiveBooking(
+      trip.travelerId,
+    );
+
+    const existingBooking = await this.bookingsRepository.findOne({
+      where: {
+        parcelId: parcel.id,
+        tripId: trip.id,
+      },
+    });
+
+    if (existingBooking && existingBooking.status !== BookingStatus.CANCELLED) {
+      throw new BadRequestException(
+        'Une réservation existe déjà pour ce colis et ce trajet',
+      );
+    }
+
+    const computed = this.computeBookingAmounts(parcel);
+
+    const booking = this.bookingsRepository.create({
+      matchId,
+      parcelId: parcel.id,
+      tripId: trip.id,
+      senderId: parcel.senderId ?? dto.senderId,
+      travelerId: trip.travelerId ?? dto.travelerId,
+
+      status: BookingStatus.PENDING,
+      paymentStatus: BookingPaymentStatus.UNPAID,
+
+      pickupCode: this.generateBookingCode(),
+      deliveryCode: this.generateBookingCode(),
+
+      currency: BOOKING_CURRENCY,
+
+      priceLocal: computed.senderTotalUsd,
+      transportPriceLocal: computed.transportPriceUsd,
+      platformFeeLocal: computed.platformFeeUsd,
+      platformFixedFeeLocal: computed.platformFixedFeeUsd,
+      platformCommissionLocal: computed.platformCommissionUsd,
+      platformCommissionRate: computed.platformCommissionRate,
+      travelerPayoutLocal: computed.travelerPayoutUsd,
+      weightFeeLocal: 0,
+
+      priceUsd: computed.senderTotalUsd,
+      transportPriceUsd: computed.transportPriceUsd,
+      platformFeeUsd: computed.platformFeeUsd,
+      platformFixedFeeUsd: computed.platformFixedFeeUsd,
+      platformCommissionUsd: computed.platformCommissionUsd,
+      travelerPayoutUsd: computed.travelerPayoutUsd,
+      weightFeeUsd: 0,
+    });
+
+    parcel.status = ParcelStatus.BOOKED;
+    trip.status = TripStatus.BOOKED;
+
+    if (matchId) {
+      const match = await this.matchesRepository.findOne({
+        where: { id: matchId },
+      });
+
+      if (match) {
+        match.status = MatchStatus.ACCEPTED;
+        await this.matchesRepository.save(match);
+      }
+    }
+
+    await this.parcelsRepository.save(parcel);
+    await this.tripsRepository.save(trip);
+
+    const savedBooking = await this.bookingsRepository.save(booking);
+    const refreshedBooking = await this.findOne(savedBooking.id);
+
+    await this.notifyBookingCreated(refreshedBooking);
+    await this.sendBookingCreatedEmails(refreshedBooking);
+
+    return refreshedBooking;
+  }
+
+  async findAll(user: AuthenticatedUser) {
+    if (user.role === 'admin') {
+      return this.bookingsRepository.find({
+        relations: {
+          parcel: true,
+          trip: true,
+          sender: true,
+          traveler: true,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+    }
+
+    return this.bookingsRepository.find({
+      where: [
+        {
+          senderId: user.id,
+        },
+        {
+          travelerId: user.id,
+        },
+      ],
+      relations: {
+        parcel: true,
+        trip: true,
+        sender: true,
+        traveler: true,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+  }
+
+  async findOne(id: string) {
+    const booking = await this.bookingsRepository.findOne({
+      where: { id },
+      relations: {
+        parcel: true,
+        trip: true,
+        sender: true,
+        traveler: true,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Réservation introuvable');
+    }
+
+    return booking;
+  }
+
+  async findOneForUser(id: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateBookingAccess(user, booking);
+
+    return booking;
+  }
+
+  async update(id: string, dto: UpdateBookingDto, user: AuthenticatedUser) {
+    if (dto.status === BookingStatus.CANCELLED) {
+      return this.cancel(id, user);
+    }
+
+    const booking = await this.findOne(id);
+    const previousStatus = booking.status;
+    const previousPaymentStatus = booking.paymentStatus;
+
+    if (dto.status) {
+      this.validateStatusActor(user, booking, dto.status);
+      this.validateStatusTransition(booking, dto.status);
+
+      if (dto.status === BookingStatus.ACCEPTED) {
+        await this.accountAccessService.assertTravelerCanAcceptBooking(user);
+      }
+
+      booking.status = dto.status;
+
+      await this.syncRelatedStatuses(booking, dto.status);
+    }
+
+    if (dto.paymentStatus) {
+      booking.paymentStatus = dto.paymentStatus;
+    }
+
+    await this.bookingsRepository.save(booking);
+
+    const refreshedBooking = await this.findOne(id);
+
+    if (dto.status && dto.status !== previousStatus) {
+      await this.notifyBookingStatusChanged(refreshedBooking, dto.status);
+      await this.sendBookingStatusEmail(refreshedBooking, dto.status);
+    }
+
+    if (
+      dto.paymentStatus &&
+      dto.paymentStatus !== previousPaymentStatus &&
+      dto.paymentStatus === BookingPaymentStatus.PAID
+    ) {
+      await this.sendBookingPaidEmails(refreshedBooking);
+    }
+
+    return refreshedBooking;
+  }
+
+  async cancel(id: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateCancellationActor(user, booking);
+
+    if (booking.status === BookingStatus.CANCELLED) {
+      return booking;
+    }
+
+    this.validateBookingCanBeCancelledWithoutRefund(booking);
+
+    booking.status = BookingStatus.CANCELLED;
+
+    if (
+      [BookingPaymentStatus.PENDING, BookingPaymentStatus.UNPAID].includes(
+        booking.paymentStatus,
+      )
+    ) {
+      booking.paymentStatus = BookingPaymentStatus.UNPAID;
+    }
+
+    await this.restoreRelatedEntitiesAfterCancellation(booking);
+
+    if (booking.matchId) {
+      await this.restoreMatchAfterCancellation(booking.matchId);
+    }
+
+    await this.bookingsRepository.save(booking);
+
+    const refreshedBooking = await this.findOne(id);
+
+    await this.sendBookingCancelledEmails(refreshedBooking);
+
+    return refreshedBooking;
+  }
+
+  async cancelWithRefund(id: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateCancellationActor(user, booking);
+    this.validateBookingCanBeCancelledWithRefund(booking);
+
+    await this.paymentsService.refundPaidBooking(booking, user);
+
+    if (booking.matchId) {
+      await this.restoreMatchAfterCancellation(booking.matchId);
+    }
+
+    return this.findOne(id);
+  }
+
+  async releasePayment(id: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateBookingAccess(user, booking);
+
+    await this.accountAccessService.assertTravelerCanReceivePayment(
+      booking.travelerId,
+    );
+
+    await this.paymentsService.releasePaidBooking(booking, user);
+
+    return this.findOne(id);
+  }
+
+  async confirmPickup(id: string, code: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateTravelerActionActor(user, booking);
+
+    await this.accountAccessService.assertTravelerCanConfirmDeliveryStep(user);
+
+    this.validatePickupCanBeConfirmed(booking);
+    this.validateSubmittedCode(code, booking.pickupCode, 'remise');
+
+    booking.status = BookingStatus.PICKED_UP;
+    booking.pickupConfirmedAt = new Date();
+
+    await this.syncRelatedStatuses(booking, BookingStatus.PICKED_UP);
+    await this.bookingsRepository.save(booking);
+
+    const refreshedBooking = await this.findOne(id);
+
+    await this.notifyPickupConfirmed(refreshedBooking);
+
+    return refreshedBooking;
+  }
+
+  async confirmDelivery(id: string, code: string, user: AuthenticatedUser) {
+    const booking = await this.findOne(id);
+
+    this.validateTravelerActionActor(user, booking);
+
+    await this.accountAccessService.assertTravelerCanConfirmDeliveryStep(user);
+
+    this.validateDeliveryCanBeConfirmed(booking);
+    this.validateSubmittedCode(code, booking.deliveryCode, 'livraison');
+
+    booking.status = BookingStatus.DELIVERED;
+    booking.deliveryConfirmedAt = new Date();
+
+    await this.syncRelatedStatuses(booking, BookingStatus.DELIVERED);
+    await this.bookingsRepository.save(booking);
+
+    const refreshedBooking = await this.findOne(id);
+
+    await this.notifyDeliveryConfirmed(refreshedBooking);
+    await this.sendBookingDeliveredEmails(refreshedBooking);
+
+    return refreshedBooking;
+  }
+
+  private computeBookingAmounts(parcel: ParcelEntity) {
+    const weightKg = Number(parcel.weightKg ?? 0);
+
+    const transportPriceUsd = weightKg * COLIGO_PRICE_PER_KG_USD;
+    const platformFixedFeeUsd = PLATFORM_FIXED_FEE_USD;
+    const platformCommissionUsd =
+      transportPriceUsd * PLATFORM_COMMISSION_RATE;
+
+    const platformFeeUsd = platformCommissionUsd + platformFixedFeeUsd;
+    const senderTotalUsd = transportPriceUsd + platformFixedFeeUsd;
+    const travelerPayoutUsd = transportPriceUsd - platformCommissionUsd;
+
+    return {
+      transportPriceUsd: Number(transportPriceUsd.toFixed(2)),
+      platformFixedFeeUsd: Number(platformFixedFeeUsd.toFixed(2)),
+      platformCommissionUsd: Number(platformCommissionUsd.toFixed(2)),
+      platformCommissionRate: PLATFORM_COMMISSION_RATE,
+      platformFeeUsd: Number(platformFeeUsd.toFixed(2)),
+      senderTotalUsd: Number(senderTotalUsd.toFixed(2)),
+      travelerPayoutUsd: Number(travelerPayoutUsd.toFixed(2)),
+    };
+  }
+
+  private validateBookingCreation(trip: TripEntity, parcel: ParcelEntity) {
+    if (
+      trip.travelerId &&
+      parcel.senderId &&
+      trip.travelerId === parcel.senderId
+    ) {
+      throw new BadRequestException(
+        'Un utilisateur ne peut pas transporter son propre colis',
+      );
+    }
+
+    if (parcel.status && parcel.status !== ParcelStatus.PUBLISHED) {
+      throw new BadRequestException(
+        `Ce colis ne peut pas être réservé. Statut actuel : ${parcel.status}`,
+      );
+    }
+
+    if (trip.status && trip.status !== TripStatus.PUBLISHED) {
+      throw new BadRequestException(
+        `Ce trajet ne peut pas être réservé. Statut actuel : ${trip.status}`,
+      );
+    }
+
+    const parcelWeight = Number(parcel.weightKg ?? 0);
+    const tripCapacity = Number(trip.availableWeightKg ?? 0);
+
+    if (tripCapacity < parcelWeight) {
+      throw new BadRequestException(
+        'Le poids disponible du trajet est insuffisant pour ce colis',
+      );
+    }
+  }
+
+  private validateBookingCreator(user: AuthenticatedUser, parcel: ParcelEntity) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    if (user.id !== parcel.senderId) {
+      throw new BadRequestException(
+        'Seul l’expéditeur du colis peut créer cette réservation',
+      );
+    }
+  }
+
+  private validateBookingAccess(user: AuthenticatedUser, booking: BookingEntity) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    if (booking.senderId !== user.id && booking.travelerId !== user.id) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas consulter cette réservation',
+      );
+    }
+  }
+
+  private validateStatusActor(
+    user: AuthenticatedUser,
+    booking: BookingEntity,
+    nextStatus: BookingStatus,
+  ) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    const isSender = user.id === booking.senderId;
+    const isTraveler = user.id === booking.travelerId;
+
+    if (!isSender && !isTraveler) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas modifier cette réservation',
+      );
+    }
+
+    const travelerOnlyStatuses = [
+      BookingStatus.ACCEPTED,
+      BookingStatus.PICKED_UP,
+      BookingStatus.IN_TRANSIT,
+      BookingStatus.DELIVERED,
+    ];
+
+    if (travelerOnlyStatuses.includes(nextStatus) && !isTraveler) {
+      throw new BadRequestException(
+        'Seul le voyageur peut avancer ce statut de livraison',
+      );
+    }
+  }
+
+  private validateStatusTransition(
+    booking: BookingEntity,
+    nextStatus: BookingStatus,
+  ) {
+    if (nextStatus === booking.status) {
+      return;
+    }
+
+    if (
+      [
+        BookingStatus.CANCELLED,
+        BookingStatus.DELIVERED,
+        BookingStatus.DISPUTED,
+      ].includes(booking.status)
+    ) {
+      throw new BadRequestException(
+        `Cette réservation ne peut plus être modifiée. Statut actuel : ${booking.status}`,
+      );
+    }
+
+    if (nextStatus === BookingStatus.PICKED_UP) {
+      throw new BadRequestException(
+        'La récupération du colis doit être confirmée avec le code de remise.',
+      );
+    }
+
+    if (nextStatus === BookingStatus.DELIVERED) {
+      throw new BadRequestException(
+        'La livraison doit être confirmée avec le code de livraison.',
+      );
+    }
+
+    if (nextStatus === BookingStatus.ACCEPTED) {
+      if (booking.status !== BookingStatus.PENDING) {
+        throw new BadRequestException(
+          `La réservation ne peut être acceptée que depuis le statut pending. Statut actuel : ${booking.status}`,
+        );
+      }
+
+      return;
+    }
+
+    if (nextStatus === BookingStatus.IN_TRANSIT) {
+      if (booking.status !== BookingStatus.PICKED_UP) {
+        throw new BadRequestException(
+          'Le colis doit être récupéré avant de passer en transit.',
+        );
+      }
+
+      if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+        throw new BadRequestException(
+          'La livraison ne peut pas commencer tant que le paiement n’est pas confirmé.',
+        );
+      }
+
+      return;
+    }
+
+    if (nextStatus === BookingStatus.DISPUTED) {
+      return;
+    }
+
+    throw new BadRequestException(
+      `Transition de réservation non supportée : ${booking.status} → ${nextStatus}`,
+    );
+  }
+
+  private validateCancellationActor(
+    user: AuthenticatedUser,
+    booking: BookingEntity,
+  ) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    const isSender = user.id === booking.senderId;
+    const isTraveler = user.id === booking.travelerId;
+
+    if (!isSender && !isTraveler) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas annuler cette réservation',
+      );
+    }
+  }
+
+  private validateTravelerActionActor(
+    user: AuthenticatedUser,
+    booking: BookingEntity,
+  ) {
+    if (user.role === 'admin') {
+      return;
+    }
+
+    if (booking.travelerId !== user.id) {
+      throw new BadRequestException(
+        'Seul le voyageur peut confirmer cette étape.',
+      );
+    }
+  }
+
+  private validatePickupCanBeConfirmed(booking: BookingEntity) {
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        'La remise du colis ne peut pas être confirmée tant que le paiement n’est pas validé.',
+      );
+    }
+
+    if (booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(
+        `Le code de remise peut être utilisé seulement quand la réservation est acceptée. Statut actuel : ${booking.status}`,
+      );
+    }
+
+    if (booking.pickupConfirmedAt) {
+      throw new BadRequestException('La remise du colis est déjà confirmée.');
+    }
+  }
+
+  private validateDeliveryCanBeConfirmed(booking: BookingEntity) {
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        'La livraison ne peut pas être confirmée tant que le paiement n’est pas validé.',
+      );
+    }
+
+    if (booking.status !== BookingStatus.IN_TRANSIT) {
+      throw new BadRequestException(
+        `Le code de livraison peut être utilisé seulement quand le colis est en transit. Statut actuel : ${booking.status}`,
+      );
+    }
+
+    if (booking.deliveryConfirmedAt) {
+      throw new BadRequestException('La livraison est déjà confirmée.');
+    }
+  }
+
+  private validateSubmittedCode(
+    submittedCode: string,
+    expectedCode: string | undefined,
+    codeType: string,
+  ) {
+    const normalizedSubmittedCode = submittedCode.trim();
+    const normalizedExpectedCode = expectedCode?.trim() ?? '';
+
+    if (!normalizedSubmittedCode) {
+      throw new BadRequestException(`Le code de ${codeType} est obligatoire.`);
+    }
+
+    if (!normalizedExpectedCode) {
+      throw new BadRequestException(
+        `Aucun code de ${codeType} n’est associé à cette réservation.`,
+      );
+    }
+
+    if (normalizedSubmittedCode !== normalizedExpectedCode) {
+      throw new BadRequestException(`Code de ${codeType} invalide.`);
+    }
+  }
+
+  private validateBookingCanBeCancelledWithoutRefund(booking: BookingEntity) {
+    if (
+      [BookingPaymentStatus.PAID, BookingPaymentStatus.RELEASED].includes(
+        booking.paymentStatus,
+      )
+    ) {
+      throw new BadRequestException(
+        'Cette réservation est déjà payée. Utilisez l’annulation avec remboursement.',
+      );
+    }
+
+    if (
+      [
+        BookingStatus.PICKED_UP,
+        BookingStatus.IN_TRANSIT,
+        BookingStatus.DELIVERED,
+        BookingStatus.DISPUTED,
+      ].includes(booking.status)
+    ) {
+      throw new BadRequestException(
+        `Impossible d’annuler cette réservation car son statut est : ${booking.status}`,
+      );
+    }
+  }
+
+  private validateBookingCanBeCancelledWithRefund(booking: BookingEntity) {
+    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+      throw new BadRequestException(
+        'Cette réservation n’est pas payée. Utilisez l’annulation simple.',
+      );
+    }
+
+    if (
+      [
+        BookingStatus.PICKED_UP,
+        BookingStatus.IN_TRANSIT,
+        BookingStatus.DELIVERED,
+        BookingStatus.DISPUTED,
+      ].includes(booking.status)
+    ) {
+      throw new BadRequestException(
+        `Impossible de rembourser automatiquement cette réservation car son statut est : ${booking.status}`,
+      );
+    }
+
+    if (
+      ![BookingStatus.PENDING, BookingStatus.ACCEPTED].includes(booking.status)
+    ) {
+      throw new BadRequestException(
+        `Cette réservation ne peut pas être annulée avec remboursement. Statut actuel : ${booking.status}`,
+      );
+    }
+  }
+
+  private async restoreRelatedEntitiesAfterCancellation(
+    booking: BookingEntity,
+  ) {
+    const parcel = booking.parcelId
+      ? await this.parcelsRepository.findOne({
+          where: { id: booking.parcelId },
+        })
+      : null;
+
+    const trip = booking.tripId
+      ? await this.tripsRepository.findOne({
+          where: { id: booking.tripId },
+        })
+      : null;
+
+    if (parcel) {
+      parcel.status = ParcelStatus.PUBLISHED;
+      await this.parcelsRepository.save(parcel);
+    }
+
+    if (trip) {
+      const availableWeightKg = Number(trip.availableWeightKg ?? 0);
+
+      trip.status =
+        Number.isFinite(availableWeightKg) && availableWeightKg > 0
+          ? TripStatus.PUBLISHED
+          : TripStatus.BOOKED;
+
+      await this.tripsRepository.save(trip);
+    }
+  }
+
+  private async restoreMatchAfterCancellation(matchId: string) {
+    const match = await this.matchesRepository.findOne({
+      where: { id: matchId },
+    });
+
+    if (!match) {
+      return;
+    }
+
+    match.status = MatchStatus.RECOMMENDED;
+
+    await this.matchesRepository.save(match);
+  }
+
+  private async syncRelatedStatuses(
+    booking: BookingEntity,
+    status: BookingStatus,
+  ) {
+    const parcel = booking.parcelId
+      ? await this.parcelsRepository.findOne({
+          where: { id: booking.parcelId },
+        })
+      : null;
+
+    const trip = booking.tripId
+      ? await this.tripsRepository.findOne({
+          where: { id: booking.tripId },
+        })
+      : null;
+
+    if (!parcel || !trip) {
+      return;
+    }
+
+    switch (status) {
+      case BookingStatus.PENDING:
+      case BookingStatus.ACCEPTED:
+        parcel.status = ParcelStatus.BOOKED;
+        trip.status = TripStatus.BOOKED;
+        break;
+
+      case BookingStatus.PICKED_UP:
+        parcel.status = ParcelStatus.PICKED_UP;
+        trip.status = TripStatus.IN_PROGRESS;
+        break;
+
+      case BookingStatus.IN_TRANSIT:
+        parcel.status = ParcelStatus.IN_TRANSIT;
+        trip.status = TripStatus.IN_PROGRESS;
+        break;
+
+      case BookingStatus.DELIVERED:
+        parcel.status = ParcelStatus.DELIVERED;
+        trip.status = TripStatus.COMPLETED;
+        break;
+
+      case BookingStatus.CANCELLED:
+        parcel.status = ParcelStatus.PUBLISHED;
+        trip.status = TripStatus.PUBLISHED;
+        break;
+
+      case BookingStatus.DISPUTED:
+        parcel.status = ParcelStatus.DISPUTED;
+        trip.status = TripStatus.IN_PROGRESS;
+        break;
+
+      default:
+        break;
+    }
+
+    await this.parcelsRepository.save(parcel);
+    await this.tripsRepository.save(trip);
+  }
+
+  private async notifyBookingCreated(booking: BookingEntity) {
+    if (!booking.travelerId) return;
+
+    await this.notificationsService.createForUser({
+      userId: booking.travelerId,
+      title: 'Nouvelle réservation',
+      message:
+        'Un expéditeur a réservé votre trajet. Vous pouvez accepter ou refuser la réservation.',
+      type: NotificationType.BOOKING,
+      data: {
+        bookingId: booking.id,
+        parcelId: booking.parcelId,
+        tripId: booking.tripId,
+      },
+    });
+  }
+
+  private async notifyBookingStatusChanged(
+    booking: BookingEntity,
+    nextStatus: BookingStatus,
+  ) {
+    if (nextStatus === BookingStatus.ACCEPTED && booking.senderId) {
+      await this.notificationsService.createForUser({
+        userId: booking.senderId,
+        title: 'Réservation acceptée',
+        message:
+          'Le voyageur a accepté votre réservation. Vous pouvez maintenant procéder au paiement.',
+        type: NotificationType.BOOKING,
+        data: {
+          bookingId: booking.id,
+          parcelId: booking.parcelId,
+          tripId: booking.tripId,
+          status: nextStatus,
+        },
+      });
+    }
+
+    if (nextStatus === BookingStatus.IN_TRANSIT && booking.senderId) {
+      await this.notificationsService.createForUser({
+        userId: booking.senderId,
+        title: 'Colis en transit',
+        message:
+          'Votre colis est maintenant en transit vers sa destination.',
+        type: NotificationType.BOOKING,
+        data: {
+          bookingId: booking.id,
+          parcelId: booking.parcelId,
+          tripId: booking.tripId,
+          status: nextStatus,
+        },
+      });
+    }
+
+    if (nextStatus === BookingStatus.DISPUTED) {
+      await this.notifyBothBookingActors(booking, {
+        title: 'Litige signalé',
+        message:
+          'Un litige a été signalé sur cette réservation. Une intervention sera nécessaire.',
+        type: NotificationType.DISPUTE,
+        status: nextStatus,
+      });
+    }
+  }
+
+  private async notifyPickupConfirmed(booking: BookingEntity) {
+    if (!booking.senderId) return;
+
+    await this.notificationsService.createForUser({
+      userId: booking.senderId,
+      title: 'Colis remis au voyageur',
+      message:
+        'Le code de remise a été validé. Le voyageur a confirmé la récupération du colis.',
+      type: NotificationType.BOOKING,
+      data: {
+        bookingId: booking.id,
+        parcelId: booking.parcelId,
+        tripId: booking.tripId,
+        status: BookingStatus.PICKED_UP,
+      },
+    });
+  }
+
+  private async notifyDeliveryConfirmed(booking: BookingEntity) {
+    await this.notifyBothBookingActors(booking, {
+      title: 'Livraison confirmée',
+      message:
+        'Le code de livraison a été validé. La réservation est maintenant marquée comme livrée.',
+      type: NotificationType.BOOKING,
+      status: BookingStatus.DELIVERED,
+    });
+  }
+
+  private async notifyBothBookingActors(
+    booking: BookingEntity,
+    payload: {
+      title: string;
+      message: string;
+      type: NotificationType;
+      status: BookingStatus;
+    },
+  ) {
+    const userIds = Array.from(
+      new Set([booking.senderId, booking.travelerId].filter(Boolean)),
+    ) as string[];
+
+    await Promise.all(
+      userIds.map((userId) =>
+        this.notificationsService.createForUser({
+          userId,
+          title: payload.title,
+          message: payload.message,
+          type: payload.type,
+          data: {
+            bookingId: booking.id,
+            parcelId: booking.parcelId,
+            tripId: booking.tripId,
+            status: payload.status,
+          },
+        }),
+      ),
+    );
+  }
+
+  private async sendBookingCreatedEmails(booking: BookingEntity) {
+    await this.sendBookingEmailToParticipants(booking, (input) =>
+      this.emailsService.sendBookingCreatedEmail(input),
+    );
+  }
+
+  private async sendBookingAcceptedEmails(booking: BookingEntity) {
+    await this.sendBookingEmailToParticipants(booking, (input) =>
+      this.emailsService.sendBookingAcceptedEmail(input),
+    );
+  }
+
+  private async sendBookingPaidEmails(booking: BookingEntity) {
+    await this.sendBookingEmailToParticipants(booking, (input) =>
+      this.emailsService.sendBookingPaidEmail(input),
+    );
+  }
+
+  private async sendBookingDeliveredEmails(booking: BookingEntity) {
+    await this.sendBookingEmailToParticipants(booking, (input) =>
+      this.emailsService.sendBookingDeliveredEmail(input),
+    );
+  }
+
+  private async sendBookingCancelledEmails(booking: BookingEntity) {
+    await this.sendBookingEmailToParticipants(booking, (input) =>
+      this.emailsService.sendBookingCancelledEmail(input),
+    );
+  }
+
+  private async sendBookingStatusEmail(
+    booking: BookingEntity,
+    nextStatus: BookingStatus,
+  ) {
+    if (nextStatus === BookingStatus.ACCEPTED) {
+      await this.sendBookingAcceptedEmails(booking);
+      return;
+    }
+
+    if (nextStatus === BookingStatus.DELIVERED) {
+      await this.sendBookingDeliveredEmails(booking);
+      return;
+    }
+
+    if (nextStatus === BookingStatus.CANCELLED) {
+      await this.sendBookingCancelledEmails(booking);
+    }
+  }
+
+  private async sendBookingEmailToParticipants(
+    booking: BookingEntity,
+    send: (input: {
+      to: string;
+      toUserId: string;
+      userFirstName?: string;
+      bookingId: string;
+      bookingUrl: string;
+      parcelTitle?: string;
+      tripRoute?: string;
+      amountUsd?: number;
+      currency?: string;
+      status?: string;
+      paymentStatus?: string;
+    }) => Promise<unknown>,
+  ) {
+    try {
+      const bookingWithRelations = booking as BookingWithEmailRelations;
+
+      const participants = this.getUniqueEmailParticipants([
+        bookingWithRelations.sender,
+        bookingWithRelations.traveler,
+      ]);
+
+      if (participants.length === 0) {
+        return;
+      }
+
+      const emailBase = {
+        bookingId: booking.id,
+        bookingUrl: this.buildBookingUrl(booking.id),
+        parcelTitle: this.getBookingParcelTitle(bookingWithRelations),
+        tripRoute: this.getBookingTripRoute(bookingWithRelations),
+        amountUsd: this.toNumber(booking.priceUsd ?? booking.priceLocal),
+        currency: booking.currency ?? BOOKING_CURRENCY,
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+      };
+
+      await Promise.all(
+        participants.map((participant) =>
+          send({
+            ...emailBase,
+            to: participant.email,
+            toUserId: participant.id,
+            userFirstName: participant.firstName,
+          }),
+        ),
+      );
+    } catch {
+      return;
+    }
+  }
+
+  private getUniqueEmailParticipants(participants: Array<BookingEmailActor | undefined>) {
+    const unique = new Map<string, Required<Pick<BookingEmailActor, 'id' | 'email'>> & BookingEmailActor>();
+
+    participants.forEach((participant) => {
+      const id = participant?.id?.trim();
+      const email = participant?.email?.trim();
+
+      if (!id || !email) {
+        return;
+      }
+
+      unique.set(email.toLowerCase(), {
+        ...participant,
+        id,
+        email,
+      });
+    });
+
+    return Array.from(unique.values());
+  }
+
+  private buildBookingUrl(bookingId: string) {
+    const baseUrl =
+      process.env.PUBLIC_WEB_APP_URL?.trim() ||
+      process.env.STRIPE_WEB_APP_URL?.trim() ||
+      'http://localhost:3000';
+
+    return `${baseUrl.replace(/\/$/, '')}/bookings?bookingId=${bookingId}`;
+  }
+
+  private getBookingParcelTitle(booking: BookingWithEmailRelations) {
+    return booking.parcel?.title ?? 'Colis ColiGo';
+  }
+
+  private getBookingTripRoute(booking: BookingWithEmailRelations) {
+    const parcel = booking.parcel;
+    const trip = booking.trip;
+
+    const departure =
+      trip?.departureCity ??
+      parcel?.departureCity ??
+      trip?.departureCountry ??
+      parcel?.departureCountry ??
+      'Départ';
+
+    const arrival =
+      trip?.arrivalCity ??
+      parcel?.arrivalCity ??
+      trip?.arrivalCountry ??
+      parcel?.arrivalCountry ??
+      'Arrivée';
+
+    return `${departure} → ${arrival}`;
+  }
+
+  private toNumber(value: unknown) {
+    const numberValue = Number(value ?? 0);
+
+    if (!Number.isFinite(numberValue)) {
+      return 0;
+    }
+
+    return numberValue;
+  }
+
+  private generateBookingCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+}

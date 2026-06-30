@@ -1,0 +1,186 @@
+'use client';
+
+import Link from 'next/link';
+import { FormEvent, useEffect, useState } from 'react';
+import {
+  apiJson,
+  isBlockedAccountStatus,
+  saveUserSession,
+  type AuthResponse,
+} from '../../lib/api';
+import { useLanguage } from '../../lib/useLanguage';
+
+const COPY = {
+  fr: {
+    brandSubtitle: 'Voyages et colis',
+    eyebrow: 'Connexion',
+    heroTitle: 'Ravi de vous revoir.',
+    heroText:
+      'Connectez-vous pour suivre vos réservations, publier un colis ou proposer un trajet disponible.',
+    cardTitle: 'Connectez-vous à votre compte',
+    cardText: 'Entrez vos identifiants pour accéder à votre espace ColiGo.',
+    password: 'Mot de passe',
+    emailPlaceholder: 'votre@email.com',
+    passwordPlaceholder: 'Votre mot de passe',
+    submit: 'Connexion',
+    loading: 'Connexion...',
+    noAccount: 'Pas encore de compte ?',
+    createAccount: 'Créer un compte',
+    frontendOnly:
+      'La session active était un compte back-office. Connectez-vous ici avec un compte expéditeur ou voyageur.',
+    fallbackError: 'Connexion impossible.',
+  },
+  en: {
+    brandSubtitle: 'Trips and parcels',
+    eyebrow: 'Login',
+    heroTitle: 'Welcome back.',
+    heroText:
+      'Sign in to track your bookings, publish a parcel or offer an available trip.',
+    cardTitle: 'Log in to your account',
+    cardText: 'Enter your credentials to access your ColiGo space.',
+    password: 'Password',
+    emailPlaceholder: 'your@email.com',
+    passwordPlaceholder: 'Your password',
+    submit: 'Log in',
+    loading: 'Logging in...',
+    noAccount: 'No account yet?',
+    createAccount: 'Create an account',
+    frontendOnly:
+      'The active session was a back-office account. Log in here with a sender or traveler account.',
+    fallbackError: 'Unable to log in.',
+  },
+} as const;
+
+function translateApiError(message: string, language: 'fr' | 'en') {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes('invalid') || normalized.includes('unauthorized')) {
+    return language === 'fr'
+      ? 'Email ou mot de passe incorrect.'
+      : 'Incorrect email or password.';
+  }
+
+  if (normalized.includes('blocked') || normalized.includes('suspended')) {
+    return language === 'fr'
+      ? 'Votre compte est temporairement restreint. Contactez le support ColiGo.'
+      : 'Your account is temporarily restricted. Contact ColiGo support.';
+  }
+
+  return message;
+}
+
+export default function LoginPage() {
+  const { language } = useLanguage();
+  const t = COPY[language];
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('frontendOnly') === '1') {
+      setError(COPY[language].frontendOnly);
+    }
+  }, [language]);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await apiJson<AuthResponse>('/auth/login', {
+        method: 'POST',
+        body: {
+          email,
+          password,
+        },
+      });
+
+      saveUserSession(response);
+
+      if (isBlockedAccountStatus(response.user?.accountStatus)) {
+        window.location.href = '/account?blocked=1';
+        return;
+      }
+
+      window.location.href = '/account';
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? translateApiError(err.message, language)
+          : COPY[language].fallbackError,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="auth-page" data-coligo-no-translate>
+      <section className="auth-hero">
+        <Link href="/" className="auth-brand" aria-label="ColiGo">
+          <span className="brand-mark">C</span>
+          <span>
+            <strong>ColiGo</strong>
+            <small>{t.brandSubtitle}</small>
+          </span>
+        </Link>
+
+        <div>
+          <span className="eyebrow">{t.eyebrow}</span>
+          <h1>{t.heroTitle}</h1>
+          <p>{t.heroText}</p>
+        </div>
+      </section>
+
+      <section className="auth-card">
+        <div className="auth-card-header">
+          <h2>{t.cardTitle}</h2>
+          <p>{t.cardText}</p>
+        </div>
+
+        <form onSubmit={login} className="auth-form">
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder={t.emailPlaceholder}
+              autoComplete="email"
+              required
+            />
+          </label>
+
+          <label>
+            {t.password}
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder={t.passwordPlaceholder}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+
+          {error ? <p className="form-error">{error}</p> : null}
+
+          <button className="btn primary auth-submit" disabled={loading} type="submit">
+            {loading ? t.loading : t.submit}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          {t.noAccount}{' '}
+          <Link href="/register">{t.createAccount}</Link>
+        </p>
+      </section>
+    </main>
+  );
+}

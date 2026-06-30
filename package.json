@@ -1,0 +1,17 @@
+{
+  "name": "coligo",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @coligo/web dev",
+    "dev:admin": "pnpm --filter @coligo/admin dev",
+    "dev:api": "pnpm --filter @coligo/backend-api start:dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "prettier": "^3.3.3"
+  }
+}
