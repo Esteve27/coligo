@@ -99,14 +99,18 @@ export class MatchingService {
     }
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayDate = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
 
     const trips = await this.tripsRepository.find({
       where: {
         status: TripStatus.PUBLISHED,
         departureCountry: parcel.departureCountry,
         arrivalCountry: parcel.arrivalCountry,
-        departureDate: MoreThanOrEqual(today),
+        departureDate: MoreThanOrEqual(todayDate),
       },
     });
 
