@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiJson, getFriendlyApiErrorMessage, getUserToken } from '../../../lib/api';
 import AppNavbar from '../../components/AppNavbar';
@@ -200,7 +200,7 @@ function getBookingLabel(booking: BookingItem) {
   return `${title} · ${departure} → ${arrival}`;
 }
 
-export default function NewDisputePage() {
+function NewDisputePageContent() {
   const searchParams = useSearchParams();
   const bookingIdFromUrl = searchParams.get('bookingId') ?? '';
   const { language } = useLanguage();
@@ -427,5 +427,19 @@ export default function NewDisputePage() {
         </form>
       </section>
     </main>
+  );
+}
+
+export default function NewDisputePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="account-page disputes-page">
+          <div className="account-loading">Chargement...</div>
+        </main>
+      }
+    >
+      <NewDisputePageContent />
+    </Suspense>
   );
 }
