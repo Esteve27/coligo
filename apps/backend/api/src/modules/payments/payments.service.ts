@@ -338,7 +338,7 @@ export class PaymentsService {
       throw new NotFoundException('Booking introuvable');
     }
 
-    this.validateBookingPaymentAccess(booking, user);
+    this.validateManualPaymentMarkPaidAccess(user);
 
     await this.accountAccessService.assertCanPay(user);
     await this.accountAccessService.assertTravelerCanReceivePayment(
@@ -1793,6 +1793,14 @@ export class PaymentsService {
     if (user.role !== 'admin') {
       throw new BadRequestException(
         'Seul un administrateur peut libérer le paiement voyageur.',
+      );
+    }
+  }
+
+  private validateManualPaymentMarkPaidAccess(user: AuthenticatedUser) {
+    if (user.role !== 'admin') {
+      throw new BadRequestException(
+        'Seul un administrateur peut marquer manuellement un paiement comme payé.',
       );
     }
   }
