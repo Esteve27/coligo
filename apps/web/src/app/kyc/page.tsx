@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   apiJson,
@@ -325,7 +325,7 @@ function getFileName(file: File | null) {
   return file?.name ?? '';
 }
 
-export default function KycPage() {
+function KycPageContent() {
   const searchParams = useSearchParams();
   const mode = searchParams.get('mode');
   const { language } = useLanguage();
@@ -974,5 +974,19 @@ export default function KycPage() {
         </section>
       </section>
     </main>
+  );
+}
+
+export default function KycPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="kyc-page">
+          <div className="account-loading">Chargement...</div>
+        </main>
+      }
+    >
+      <KycPageContent />
+    </Suspense>
   );
 }
