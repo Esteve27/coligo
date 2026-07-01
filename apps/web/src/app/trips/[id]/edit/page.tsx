@@ -421,7 +421,7 @@ export default function EditTripPage() {
   }
 
   const isOwner =
-    user?.role === 'traveler' && Boolean(trip?.travelerId) && trip.travelerId === user?.id;
+    user?.role === 'traveler' && Boolean(trip?.travelerId) && trip?.travelerId === user?.id;
 
   return (
     <main className="parcel-page trip-create-page trip-edit-page">
