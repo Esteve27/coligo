@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   apiJson,
   getActionBlockedFromError,
@@ -325,7 +325,7 @@ function getReportLabel(message: MessageItem, language = 'fr') {
   return language === 'en' ? 'Report' : 'Signaler';
 }
 
-export default function MessagesPage() {
+function MessagesPageContent() {
   const searchParams = useSearchParams();
   const bookingIdFromUrl = searchParams.get('bookingId') ?? '';
   const { language } = useLanguage();
@@ -824,5 +824,19 @@ export default function MessagesPage() {
         </section>
       </section>
     </main>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="account-page messages-page">
+          <div className="account-loading">Chargement...</div>
+        </main>
+      }
+    >
+      <MessagesPageContent />
+    </Suspense>
   );
 }
