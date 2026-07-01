@@ -41,7 +41,13 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async findAll() {
+  async findAll(actor: AuthenticatedUser) {
+    if (actor.role !== 'admin') {
+      throw new BadRequestException(
+        'Seul un administrateur peut consulter la liste des utilisateurs.',
+      );
+    }
+
     const users = await this.usersRepository.find({
       order: { createdAt: 'DESC' },
     });
@@ -49,7 +55,9 @@ export class UsersService {
     return users.map((user) => this.toSafeUser(user));
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, actor: AuthenticatedUser) {
+    this.validateSelfOrAdmin(actor, id);
+
     const user = await this.usersRepository.findOne({
       where: { id },
     });
@@ -127,7 +135,9 @@ export class UsersService {
     };
   }
 
-  async update(id: string, dto: UpdateUserDto) {
+  async update(id: string, dto: UpdateUserDto, actor: AuthenticatedUser) {
+    this.validateSelfOrAdmin(actor, id);
+
     const user = await this.usersRepository.findOne({
       where: { id },
     });
@@ -136,7 +146,10 @@ export class UsersService {
       throw new NotFoundException('Utilisateur introuvable');
     }
 
-    Object.assign(user, dto);
+    const safeDto =
+      actor.role === 'admin' ? dto : this.sanitizeUpdateDtoForNonAdmin(dto);
+
+    Object.assign(user, safeDto);
 
     const updatedUser = await this.usersRepository.save(user);
 
@@ -199,6 +212,25 @@ export class UsersService {
     );
 
     return this.toSafeUser(updatedUser);
+  }
+
+  private sanitizeUpdateDtoForNonAdmin(dto: UpdateUserDto): UpdateUserDto {
+    const { role, email, trustScore, isEmailVerified, isKycVerified, ...allowedFields } =
+      dto;
+
+    return allowedFields;
+  }
+
+  private validateSelfOrAdmin(actor: AuthenticatedUser, targetId: string) {
+    if (actor.role === 'admin') {
+      return;
+    }
+
+    if (actor.id !== targetId) {
+      throw new BadRequestException(
+        'Vous ne pouvez pas accéder à ce compte utilisateur.',
+      );
+    }
   }
 
   private async sendAccountModerationEmailIfNeeded(

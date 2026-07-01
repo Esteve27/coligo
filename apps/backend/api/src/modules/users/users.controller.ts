@@ -13,8 +13,9 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  findAll() {
-    return this.usersService.findAll();
+  @UseGuards(JwtAuthGuard)
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.findAll(user);
   }
 
   @Get('public-profile/:id')
@@ -26,17 +27,23 @@ export class UsersController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   findMe(@CurrentUser() user: AuthenticatedUser) {
-    return this.usersService.findOne(user.id);
+    return this.usersService.findOne(user.id, user);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
+  @UseGuards(JwtAuthGuard)
+  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.usersService.findOne(id, user);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  @UseGuards(JwtAuthGuard)
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+  ) {
+    return this.usersService.update(id, dto, user);
   }
 
   @Patch(':id/moderation')
