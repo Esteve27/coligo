@@ -6,6 +6,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   SupportTicketCategory,
   SupportTicketPriority,
@@ -68,6 +69,7 @@ export class AiController {
   }
 
   @Post('moderation-test')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   moderationTest(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: ModerationTestBody,
@@ -106,6 +108,7 @@ export class AiController {
   }
 
   @Post('support-chat')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   async supportChat(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: SupportChatBody,
