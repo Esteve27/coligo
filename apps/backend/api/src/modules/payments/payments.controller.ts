@@ -11,6 +11,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import {
   AuthenticatedUser,
@@ -32,6 +33,7 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('webhook')
+  @SkipThrottle()
   handleStripeWebhook(
     @Req() request: RawBodyRequest<any>,
     @Headers('stripe-signature') signature: string,
