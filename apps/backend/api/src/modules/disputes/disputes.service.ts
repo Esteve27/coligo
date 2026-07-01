@@ -396,13 +396,6 @@ export class DisputesService {
   ) {
     if (dto.resolution === DisputeResolution.REFUND_SENDER) {
       booking.status = BookingStatus.CANCELLED;
-      booking.paymentStatus = BookingPaymentStatus.REFUNDED;
-    }
-
-    if (dto.resolution === DisputeResolution.RELEASE_TRAVELER_PAYMENT) {
-      booking.status = BookingStatus.DELIVERED;
-      booking.paymentStatus = BookingPaymentStatus.RELEASED;
-      booking.deliveryConfirmedAt = booking.deliveryConfirmedAt ?? new Date();
     }
 
     if (dto.resolution === DisputeResolution.PARTIAL_REFUND) {
