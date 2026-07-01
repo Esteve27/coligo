@@ -482,7 +482,7 @@ export default function EditParcelPage() {
   }
 
   const isOwner =
-    user?.role === 'sender' && Boolean(parcel?.senderId) && parcel.senderId === user?.id;
+    user?.role === 'sender' && Boolean(parcel?.senderId) && parcel?.senderId === user?.id;
 
   return (
     <main className="parcel-page parcel-create-page parcel-edit-page">
