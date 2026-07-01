@@ -3,6 +3,34 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
+const defaultDevCorsOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
+];
+
+function resolveAllowedCorsOrigins(): string[] {
+  const configuredCorsOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (process.env.NODE_ENV === 'production') {
+    if (configuredCorsOrigins.length === 0) {
+      throw new Error(
+        'CORS_ORIGINS environment variable is required in production',
+      );
+    }
+
+    return configuredCorsOrigins;
+  }
+
+  return configuredCorsOrigins.length > 0
+    ? configuredCorsOrigins
+    : defaultDevCorsOrigins;
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
@@ -10,8 +38,17 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
 
+  const allowedCorsOrigins = resolveAllowedCorsOrigins();
+
   app.enableCors({
-    origin: true,
+    origin: (origin, callback) => {
+      if (!origin || allowedCorsOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new Error(`Origin not allowed by CORS: ${origin}`));
+    },
     credentials: true,
   });
 
