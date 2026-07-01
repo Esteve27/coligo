@@ -34,7 +34,7 @@ export class AuthService {
       email: dto.email.toLowerCase(),
       phone: dto.phone,
       passwordHash,
-      role: dto.role ?? UserRole.SENDER,
+      role: UserRole.SENDER,
       country: dto.country ?? 'Canada',
       city: dto.city ?? 'Quebec',
     });

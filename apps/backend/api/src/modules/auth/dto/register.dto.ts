@@ -1,13 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
-  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
   MinLength,
 } from 'class-validator';
-import { UserRole } from '../../../database/entities/users.entity';
 
 export class RegisterDto {
   @ApiProperty({ example: 'Admin' })
@@ -33,14 +31,6 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   phone?: string;
-
-  @ApiPropertyOptional({
-    example: UserRole.ADMIN,
-    enum: UserRole,
-  })
-  @IsOptional()
-  @IsEnum(UserRole)
-  role?: UserRole;
 
   @ApiPropertyOptional({ example: 'Canada' })
   @IsOptional()
