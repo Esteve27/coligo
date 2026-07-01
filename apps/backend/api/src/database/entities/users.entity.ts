@@ -46,7 +46,7 @@ export class UserEntity {
   @Column({ nullable: true })
   phone?: string;
 
-  @Column()
+  @Column({ select: false })
   passwordHash!: string;
 
   @Column({ type: 'enum', enum: UserRole, default: UserRole.SENDER })

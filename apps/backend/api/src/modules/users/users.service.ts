@@ -36,6 +36,14 @@ export class UsersService {
     });
   }
 
+  async findByEmailWithPassword(email: string): Promise<UserEntity | null> {
+    return this.usersRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   async create(data: Partial<UserEntity>) {
     const user = this.usersRepository.create(data);
     return this.usersRepository.save(user);

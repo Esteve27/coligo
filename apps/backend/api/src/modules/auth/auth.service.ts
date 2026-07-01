@@ -48,7 +48,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const user = await this.usersService.findByEmail(dto.email.toLowerCase());
+    const user = await this.usersService.findByEmailWithPassword(
+      dto.email.toLowerCase(),
+    );
 
     if (!user) {
       throw new UnauthorizedException('Identifiants invalides');
