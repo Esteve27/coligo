@@ -16,6 +16,10 @@ import {
   PaymentStatus,
   PaymentTransactionEntity,
 } from '../../database/entities/payment-transactions.entity';
+import {
+  PayoutStatus,
+  PayoutTransactionEntity,
+} from '../../database/entities/payout-transactions.entity';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MarkPaymentPaidDto } from './dto/mark-payment-paid.dto';
@@ -78,6 +82,9 @@ export class PaymentsService {
 
     @InjectRepository(UserEntity)
     private readonly usersRepository: Repository<UserEntity>,
+
+    @InjectRepository(PayoutTransactionEntity)
+    private readonly payoutsRepository: Repository<PayoutTransactionEntity>,
 
     private readonly notificationsService: NotificationsService,
 
@@ -703,6 +710,23 @@ export class PaymentsService {
       if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
         throw new BadRequestException(
           `Le paiement doit être payé avant d’être libéré. Statut paiement actuel : ${booking.paymentStatus}`,
+        );
+      }
+
+      const existingPayout = await this.payoutsRepository.findOne({
+        where: {
+          bookingId: booking.id,
+          status: In([
+            PayoutStatus.PAYABLE,
+            PayoutStatus.PENDING,
+            PayoutStatus.PAID,
+          ]),
+        },
+      });
+
+      if (existingPayout) {
+        throw new BadRequestException(
+          'Un payout existe déjà pour ce booking. Impossible de libérer le paiement pour éviter un double versement.',
         );
       }
 

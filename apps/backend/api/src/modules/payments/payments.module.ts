@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookingEntity } from '../../database/entities/bookings.entity';
 import { ParcelEntity } from '../../database/entities/parcels.entity';
 import { PaymentTransactionEntity } from '../../database/entities/payment-transactions.entity';
+import { PayoutTransactionEntity } from '../../database/entities/payout-transactions.entity';
 import { TripEntity } from '../../database/entities/trips.entity';
 import { UserEntity } from '../../database/entities/users.entity';
 import { AccountAccessModule } from '../account-access/account-access.module';
@@ -16,6 +17,7 @@ import { PaymentsService } from './payments.service';
   imports: [
     TypeOrmModule.forFeature([
       PaymentTransactionEntity,
+      PayoutTransactionEntity,
       BookingEntity,
       TripEntity,
       ParcelEntity,
