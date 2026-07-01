@@ -973,6 +973,12 @@ export class PaymentsService {
       booking.travelerId,
     );
 
+    if (booking.status !== BookingStatus.DELIVERED) {
+      throw new BadRequestException(
+        `Le colis doit être livré avant de libérer le paiement. Statut actuel : ${booking.status}`,
+      );
+    }
+
     if (booking.paymentStatus === BookingPaymentStatus.RELEASED) {
       const alreadyReleasedPayment = await this.paymentsRepository.findOne({
         where: {
@@ -995,6 +1001,23 @@ export class PaymentsService {
     if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
       throw new BadRequestException(
         `Le litige ne peut pas libérer le paiement voyageur car le paiement n’est pas au statut paid. Statut actuel : ${booking.paymentStatus}`,
+      );
+    }
+
+    const existingPayout = await this.payoutsRepository.findOne({
+      where: {
+        bookingId: booking.id,
+        status: In([
+          PayoutStatus.PAYABLE,
+          PayoutStatus.PENDING,
+          PayoutStatus.PAID,
+        ]),
+      },
+    });
+
+    if (existingPayout) {
+      throw new BadRequestException(
+        'Un payout existe déjà pour ce booking. Impossible de libérer le paiement pour éviter un double versement.',
       );
     }
 
