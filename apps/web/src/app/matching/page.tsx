@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   apiJson,
   getUserProfile,
@@ -229,7 +229,7 @@ function isTripCompatible(parcel: ParcelItem, trip: TripItem) {
   );
 }
 
-export default function MatchingPage() {
+function MatchingPageContent() {
   const searchParams = useSearchParams();
   const parcelId = searchParams.get('parcelId');
 
@@ -635,5 +635,19 @@ export default function MatchingPage() {
         ) : null}
       </section>
     </main>
+  );
+}
+
+export default function MatchingPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="account-page">
+          <div className="account-loading">Chargement...</div>
+        </main>
+      }
+    >
+      <MatchingPageContent />
+    </Suspense>
   );
 }
