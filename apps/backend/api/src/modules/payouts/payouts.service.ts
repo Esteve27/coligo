@@ -189,9 +189,20 @@ export class PayoutsService {
   }
 
   private validateBookingPayable(booking: BookingEntity) {
-    if (booking.paymentStatus !== BookingPaymentStatus.PAID) {
+    const nonPayablePaymentStatuses = [
+      BookingPaymentStatus.RELEASED,
+      BookingPaymentStatus.REFUNDED,
+      BookingPaymentStatus.FAILED,
+      BookingPaymentStatus.UNPAID,
+      BookingPaymentStatus.PENDING,
+    ];
+
+    if (
+      nonPayablePaymentStatuses.includes(booking.paymentStatus) ||
+      booking.paymentStatus !== BookingPaymentStatus.PAID
+    ) {
       throw new BadRequestException(
-        'Le booking doit être payé avant de préparer un payout',
+        `Le payout ne peut être préparé que pour un paiement au statut PAID. Statut actuel : ${booking.paymentStatus}`,
       );
     }
 
