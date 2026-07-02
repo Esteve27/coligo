@@ -344,6 +344,13 @@ button { cursor: pointer; }
 .home-v2-bottom-actions { align-items: center; display: flex; gap: 28px; }
 
 /* ===== Auth pages ===== */
+.auth-screen {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
 .auth-page {
   align-items: stretch;
   background: #fff;
@@ -351,9 +358,8 @@ button { cursor: pointer; }
   box-shadow: var(--shadow-soft);
   display: grid;
   grid-template-columns: 420px minmax(0, 1fr);
-  margin: 48px auto;
   overflow: hidden;
-  width: min(1280px, calc(100% - 40px));
+  width: min(1280px, 100%);
 }
 .auth-hero, .parcel-side, .account-hero {
   background: linear-gradient(135deg, rgba(21,101,192,.97), rgba(0,184,212,.88)), #1565c0;
@@ -365,6 +371,7 @@ button { cursor: pointer; }
   display: flex;
   flex-direction: column;
   gap: 24px;
+  justify-content: center;
   overflow: hidden;
   padding: 36px 32px;
   position: relative;
@@ -380,22 +387,14 @@ button { cursor: pointer; }
   top: -100px;
   width: 260px;
 }
-.auth-hero-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 24px;
-  justify-content: center;
-}
 .auth-hero h1 {
   font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -.03em;
   line-height: 1.08;
-  margin: 12px 0 10px;
+  margin: 0;
 }
 .parcel-side h1, .account-hero h1 { font-size: clamp(44px,6vw,72px); letter-spacing: -.055em; line-height: .96; margin: 18px 0 16px; }
 .parcel-side p, .account-hero p { color: rgba(255,255,255,.9); font-size: 18px; line-height: 1.65; margin: 0; max-width: 720px; }
-.auth-hero p { color: rgba(255,255,255,.9); font-size: 15px; line-height: 1.6; margin: 0; max-width: 340px; }
 .auth-card, .parcel-form-card, .empty-state-card, .parcel-list-card, .matching-parcel-card, .matching-trip-card, .booking-card, .account-card, .account-action-card {
   background: #fff;
   border: 1px solid var(--border);
@@ -428,92 +427,9 @@ button { cursor: pointer; }
 .auth-submit { border: 0; cursor: pointer; margin-top: 4px; min-height: 54px; width: 100%; }
 .auth-switch { margin-top: 22px; text-align: center; }
 .auth-switch a { color: var(--primary); font-weight: 900; }
-.auth-hero .eyebrow {
-  align-items: center;
-  background: rgba(255,255,255,.16);
-  border: 1px solid rgba(255,255,255,.32);
-  border-radius: 999px;
-  color: #fff;
-  display: inline-flex;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: .06em;
-  line-height: 1;
-  padding: 8px 14px;
-  text-transform: uppercase;
+@media (max-width: 700px) {
+  .auth-screen { padding: 16px; }
 }
-
-.auth-hero-highlights {
-  display: grid;
-  gap: 14px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.auth-hero-highlight-item {
-  align-items: center;
-  color: rgba(255,255,255,.96);
-  display: flex;
-  font-size: 15px;
-  font-weight: 700;
-  gap: 12px;
-}
-.auth-hero-highlight-icon {
-  align-items: center;
-  background: rgba(255,255,255,.16);
-  border: 1px solid rgba(255,255,255,.32);
-  border-radius: 999px;
-  color: #fff;
-  display: inline-flex;
-  flex: 0 0 auto;
-  height: 30px;
-  justify-content: center;
-  width: 30px;
-}
-.auth-hero-highlight-icon svg { height: 16px; width: 16px; }
-
-.auth-hero-card {
-  background: rgba(255,255,255,.12);
-  border: 1px solid rgba(255,255,255,.26);
-  border-radius: 20px;
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-}
-.auth-route-row {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-}
-.auth-route-chip {
-  background: rgba(255,255,255,.18);
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 999px;
-  color: #fff;
-  display: inline-flex;
-  font-size: 13px;
-  font-weight: 900;
-  padding: 7px 14px;
-}
-.auth-route-arrow {
-  color: rgba(255,255,255,.7);
-  font-weight: 900;
-}
-.auth-hero-card-weight {
-  color: rgba(255,255,255,.88);
-  font-size: 14px;
-  font-weight: 800;
-  margin: 0;
-}
-.auth-trust-row {
-  align-items: center;
-  color: #fff;
-  display: flex;
-  font-size: 13px;
-  font-weight: 800;
-  gap: 8px;
-}
-.auth-trust-row svg { flex: 0 0 auto; height: 15px; width: 15px; }
 .password-field, .money-input-field { align-items: center; display: flex; position: relative; }
 .password-field input { padding-right: 112px; }
 .password-field button, .money-input-field span { position: absolute; right: 8px; }
