@@ -52,6 +52,20 @@ function TravelerRoleIcon() {
   );
 }
 
+function AuthHighlightIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 12.5 10 17 19 7"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 const countries = [
   'Canada',
   'France',
@@ -152,18 +166,63 @@ export default function RegisterPage() {
           </span>
         </Link>
 
-        <div>
-          <span className="eyebrow">
-            {tr(language, 'Création de compte', 'Account creation')}
-          </span>
-          <h1>{tr(language, 'Rejoignez ColiGo.', 'Join ColiGo.')}</h1>
-          <p>
-            {tr(
-              language,
-              'Envoyez un colis ou proposez un trajet disponible entre les pays desservis par ColiGo.',
-              'Send a parcel or offer an available trip between the countries served by ColiGo.',
-            )}
-          </p>
+        <div className="auth-hero-body">
+          <div>
+            <span className="eyebrow">
+              {tr(language, 'Création de compte', 'Account creation')}
+            </span>
+            <h1>{tr(language, 'Rejoignez ColiGo.', 'Join ColiGo.')}</h1>
+            <p>
+              {tr(
+                language,
+                'Envoyez un colis ou proposez un trajet disponible entre les pays desservis par ColiGo.',
+                'Send a parcel or offer an available trip between the countries served by ColiGo.',
+              )}
+            </p>
+          </div>
+
+          <div className="auth-hero-card">
+            <div className="auth-route-row">
+              <span className="auth-route-chip">Canada</span>
+              <span className="auth-route-arrow" aria-hidden="true">→</span>
+              <span className="auth-route-chip">France</span>
+            </div>
+
+            <p className="auth-hero-card-weight">
+              {tr(language, '2,4 kg', '2.4 kg')}
+            </p>
+
+            <div className="auth-trust-row">
+              <AuthHighlightIcon />
+              {tr(language, 'Voyageur vérifié', 'Verified traveler')}
+            </div>
+
+            <div className="auth-trust-row">
+              <AuthHighlightIcon />
+              {tr(language, 'Réservation sécurisée', 'Secure booking')}
+            </div>
+          </div>
+
+          <ul className="auth-hero-highlights">
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {tr(language, 'Envoi sécurisé', 'Secure sending')}
+            </li>
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {tr(language, 'Voyageurs vérifiés', 'Verified travelers')}
+            </li>
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {tr(language, 'Suivi des réservations', 'Booking tracking')}
+            </li>
+          </ul>
         </div>
       </section>
 

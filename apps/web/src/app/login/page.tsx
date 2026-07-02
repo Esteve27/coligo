@@ -28,6 +28,12 @@ const COPY = {
     createAccount: 'Créer un compte',
     showPassword: 'Afficher',
     hidePassword: 'Masquer',
+    highlightSecure: 'Envoi sécurisé',
+    highlightVerified: 'Voyageurs vérifiés',
+    highlightTracking: 'Suivi des réservations',
+    miniCardWeight: '2,4 kg',
+    miniCardVerified: 'Voyageur vérifié',
+    miniCardSecure: 'Réservation sécurisée',
     frontendOnly:
       'La session active était un compte back-office. Connectez-vous ici avec un compte expéditeur ou voyageur.',
     fallbackError: 'Connexion impossible.',
@@ -49,11 +55,31 @@ const COPY = {
     createAccount: 'Create an account',
     showPassword: 'Show',
     hidePassword: 'Hide',
+    highlightSecure: 'Secure sending',
+    highlightVerified: 'Verified travelers',
+    highlightTracking: 'Booking tracking',
+    miniCardWeight: '2.4 kg',
+    miniCardVerified: 'Verified traveler',
+    miniCardSecure: 'Secure booking',
     frontendOnly:
       'The active session was a back-office account. Log in here with a sender or traveler account.',
     fallbackError: 'Unable to log in.',
   },
 } as const;
+
+function AuthHighlightIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 12.5 10 17 19 7"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function translateApiError(message: string, language: 'fr' | 'en') {
   const normalized = message.toLowerCase();
@@ -130,16 +156,59 @@ export default function LoginPage() {
       <section className="auth-hero">
         <Link href="/" className="auth-brand" aria-label="ColiGo">
           <span className="brand-mark">C</span>
-          <span>
+          <span className="auth-brand-copy">
             <strong>ColiGo</strong>
             <small>{t.brandSubtitle}</small>
           </span>
         </Link>
 
-        <div>
-          <span className="eyebrow">{t.eyebrow}</span>
-          <h1>{t.heroTitle}</h1>
-          <p>{t.heroText}</p>
+        <div className="auth-hero-body">
+          <div>
+            <span className="eyebrow">{t.eyebrow}</span>
+            <h1>{t.heroTitle}</h1>
+            <p>{t.heroText}</p>
+          </div>
+
+          <div className="auth-hero-card">
+            <div className="auth-route-row">
+              <span className="auth-route-chip">Canada</span>
+              <span className="auth-route-arrow" aria-hidden="true">→</span>
+              <span className="auth-route-chip">France</span>
+            </div>
+
+            <p className="auth-hero-card-weight">{t.miniCardWeight}</p>
+
+            <div className="auth-trust-row">
+              <AuthHighlightIcon />
+              {t.miniCardVerified}
+            </div>
+
+            <div className="auth-trust-row">
+              <AuthHighlightIcon />
+              {t.miniCardSecure}
+            </div>
+          </div>
+
+          <ul className="auth-hero-highlights">
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {t.highlightSecure}
+            </li>
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {t.highlightVerified}
+            </li>
+            <li className="auth-hero-highlight-item">
+              <span className="auth-hero-highlight-icon">
+                <AuthHighlightIcon />
+              </span>
+              {t.highlightTracking}
+            </li>
+          </ul>
         </div>
       </section>
 
