@@ -87,7 +87,8 @@ type ReviewItem = {
 type RecentActivity = {
   id: string;
   title: string;
-  description: string;
+  route: string;
+  amount: string;
   time: string;
   href: string;
   icon: DashboardIconName;
@@ -570,7 +571,8 @@ function buildRecentActivities(bookings: BookingActivityItem[], user: AuthUser |
       return {
         id: booking.id,
         title: getBookingActivityTitle(booking, language),
-        description: `${getActivityRoute(booking, language)} • ${formatMoney(amount, currency)}`,
+        route: getActivityRoute(booking, language),
+        amount: formatMoney(amount, currency),
         time: formatRelativeTime(date, language),
         href: '/bookings',
         icon: 'calendar' as DashboardIconName,
@@ -914,6 +916,12 @@ export default function AccountPage() {
 
         <section className="dashboard-hero">
           <div className="dashboard-hero-text">
+            <span className="dashboard-hero-badge">
+              {isTravelerAccount
+                ? tr(language, 'Compte voyageur', 'Traveler account')
+                : tr(language, 'Compte expéditeur', 'Sender account')}
+            </span>
+
             <h1>
               {tr(language, 'Bonjour', 'Hello')}
               <br />
@@ -932,9 +940,16 @@ export default function AccountPage() {
               <DashboardIcon name="user" />
             </div>
 
-            <div>
+            <div className="dashboard-profile-info">
               <span>{roleLabel}</span>
               <strong data-coligo-no-translate>{user?.email ?? '—'}</strong>
+
+              {user?.isKycVerified ? (
+                <span className="dashboard-profile-verified">
+                  <DashboardIcon name="shield" />
+                  {tr(language, 'Identité vérifiée', 'Identity verified')}
+                </span>
+              ) : null}
             </div>
           </aside>
         </section>
@@ -943,7 +958,9 @@ export default function AccountPage() {
           <article className="dashboard-card identity-card">
             <div className="dashboard-card-heading">
               <div>
-                <DashboardIcon name="user" />
+                <span className="dashboard-card-icon-badge">
+                  <DashboardIcon name="user" />
+                </span>
                 <span>{tr(language, 'Identité', 'Identity')}</span>
               </div>
 
@@ -973,7 +990,9 @@ export default function AccountPage() {
           >
             <div className="dashboard-card-heading">
               <div>
-                <DashboardIcon name="shield" />
+                <span className="dashboard-card-icon-badge">
+                  <DashboardIcon name="shield" />
+                </span>
                 <span>{tr(language, 'Confiance', 'Trust')}</span>
               </div>
             </div>
@@ -1005,7 +1024,9 @@ export default function AccountPage() {
           <article className="dashboard-card verification-card">
             <div className="dashboard-card-heading">
               <div>
-                <DashboardIcon name="shield" />
+                <span className="dashboard-card-icon-badge">
+                  <DashboardIcon name="shield" />
+                </span>
                 <span>{tr(language, 'Vérification', 'Verification')}</span>
               </div>
             </div>
@@ -1076,9 +1097,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Proposer un trajet', 'Propose a trip')}</strong>
-                      <p>
-                        {tr(language, 'Ajouter un voyage prévu et préciser l’espace disponible pour les colis.', 'Add a planned trip and specify the available space for parcels.')}
-                      </p>
+                      <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Publier', 'Publish')}</span>
@@ -1091,9 +1110,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
-                      <p>
-                        {tr(language, 'Retrouver vos trajets publiés, leur statut et le tarif appliqué au kilo.', 'Find your published trips, their status and the rate applied per kilo.')}
-                      </p>
+                      <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Gérer', 'Manage')}</span>
@@ -1106,9 +1123,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                      <p>
-                        {tr(language, 'Suivre les réservations, les frais de livraison, les paiements et les statuts.', 'Track bookings, delivery fees, payments and statuses.')}
-                      </p>
+                      <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Suivre', 'Track')}</span>
@@ -1123,9 +1138,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
-                      <p>
-                        {tr(language, 'Publier un colis avec le pays d’arrivée, le poids et les informations utiles.', 'Publish a parcel with the arrival country, weight and useful information.')}
-                      </p>
+                      <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Publier', 'Publish')}</span>
@@ -1138,9 +1151,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
-                      <p>
-                        {tr(language, 'Retrouver vos colis publiés, chercher un trajet compatible ou gérer vos publications.', 'Find your published parcels, search for a compatible trip or manage your listings.')}
-                      </p>
+                      <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Gérer', 'Manage')}</span>
@@ -1153,9 +1164,7 @@ export default function AccountPage() {
 
                     <div>
                       <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                      <p>
-                        {tr(language, 'Suivre les réservations, les frais de livraison, les paiements et les statuts.', 'Track bookings, delivery fees, payments and statuses.')}
-                      </p>
+                      <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
                     </div>
 
                     <span className="role-quick-card-button">{tr(language, 'Suivre', 'Track')}</span>
@@ -1183,12 +1192,15 @@ export default function AccountPage() {
                         <DashboardIcon name={activity.icon} />
                         </span>
 
-                        <div>
+                        <div className="activity-item-body">
                         <strong>{activity.title}</strong>
-                        <p>{activity.description}</p>
+                        <span className="activity-item-route">{activity.route}</span>
                         </div>
 
-                        <small>{activity.time}</small>
+                        <div className="activity-item-meta">
+                          <span className="activity-item-amount">{activity.amount}</span>
+                          <small>{activity.time}</small>
+                        </div>
                         <DashboardIcon name="arrow" />
                     </Link>
                     ))
