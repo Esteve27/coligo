@@ -184,6 +184,21 @@ export default function HomePage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const t = translations[language];
 
+  const heroScene = {
+    cardLabel: language === 'fr' ? 'Trajet disponible' : 'Available trip',
+    route: 'Montréal · YUL → Cotonou · COO',
+    badge: language === 'fr' ? 'Voyageur vérifié' : 'Verified traveler',
+    parcelLabel: language === 'fr' ? 'Colis' : 'Parcel',
+    parcelValue:
+      language === 'fr'
+        ? '2,4 kg · Documents et vêtements'
+        : '2.4 kg · Documents and clothing',
+    points:
+      language === 'fr'
+        ? ['Paiement sécurisé', 'Suivi clair', 'Informations protégées']
+        : ['Secure payment', 'Clear tracking', 'Protected information'],
+  };
+
   const trustDescriptions = {
     fr: [
       'Les profils peuvent être vérifiés afin de renforcer la confiance avant chaque réservation.',
@@ -196,6 +211,21 @@ export default function HomePage() {
       'If an issue occurs, structured tracking keeps a record of exchanges.',
     ],
   };
+
+  const finalCta = isAuthenticated
+    ? {
+        title:
+          language === 'fr'
+            ? 'Continuez depuis votre espace ColiGo.'
+            : 'Continue from your ColiGo account.',
+        buttonLabel: language === 'fr' ? 'Accéder à mon espace' : 'Go to my account',
+        href: '/account',
+      }
+    : {
+        title: language === 'fr' ? 'Commencez avec ColiGo.' : 'Get started with ColiGo.',
+        buttonLabel: language === 'fr' ? 'Créer un compte' : 'Create an account',
+        href: '/register',
+      };
 
   useEffect(() => {
     const currentToken = getUserToken();
@@ -363,39 +393,37 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="home-v2-hero-visual">
-            <article className="home-v2-route-card">
-              <div>
-                <span>{t.hero.routeLabel}</span>
-                <strong>{t.hero.routeValue}</strong>
-              </div>
+          <div className="home-v2-hero-scene">
+            <article className="home-v2-scene-trip">
+              <span className="home-v2-scene-label">{heroScene.cardLabel}</span>
+              <strong className="home-v2-scene-route">{heroScene.route}</strong>
 
               <span className="home-v2-verified-badge">
-                {t.hero.verifiedTraveler}
+                {heroScene.badge}
                 <span aria-hidden="true">●</span>
               </span>
+
+              <article className="home-v2-scene-parcel">
+                <div className="home-v2-parcel-icon">
+                  <HomeIcon name="box" />
+                </div>
+
+                <div>
+                  <span>{heroScene.parcelLabel}</span>
+                  <strong>{heroScene.parcelValue}</strong>
+                </div>
+              </article>
             </article>
 
-            <article className="home-v2-parcel-card">
-              <div className="home-v2-parcel-icon">📦</div>
-
-              <div>
-                <span>{t.hero.parcelLabel}</span>
-                <strong>{t.hero.parcelValue}</strong>
-                <p>{t.hero.parcelNote}</p>
-              </div>
-            </article>
-
-            <div className="home-v2-mini-grid">
-              <article>
-                <span>{t.hero.firstHighlightTitle}</span>
-                <strong>{t.hero.firstHighlightText}</strong>
-              </article>
-
-              <article>
-                <span>{t.hero.secondHighlightTitle}</span>
-                <strong>{t.hero.secondHighlightText}</strong>
-              </article>
+            <div className="home-v2-scene-footer">
+              <ul className="home-v2-scene-points">
+                {heroScene.points.map((point) => (
+                  <li key={point}>
+                    <HomeCheckIcon />
+                    {point}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
@@ -464,12 +492,12 @@ export default function HomePage() {
 
         <section className="home-v2-bottom-cta">
           <div>
-            <h2>{t.cta.title}</h2>
+            <h2>{finalCta.title}</h2>
           </div>
 
           <div className="home-v2-bottom-actions">
-            <Link href="/account" className="home-v2-primary-cta white">
-              {language === 'fr' ? 'Accéder à mon espace' : 'Go to my account'}
+            <Link href={finalCta.href} className="home-v2-primary-cta white">
+              {finalCta.buttonLabel}
             </Link>
           </div>
         </section>
