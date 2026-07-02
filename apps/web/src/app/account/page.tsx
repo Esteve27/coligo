@@ -88,10 +88,11 @@ type RecentActivity = {
   id: string;
   title: string;
   route: string;
-  amount: string;
   time: string;
   href: string;
   icon: DashboardIconName;
+  statusLabel: string;
+  statusVariant: 'completed' | 'dispute' | 'cancelled' | 'default';
 };
 
 type TrustDashboardData = {
@@ -226,130 +227,6 @@ function isGenericProfileName(value: string) {
     'your space',
     'votre espace',
   ].includes(normalized);
-}
-
-function QuickActionTravelerIllustration() {
-  return (
-    <svg className="role-quick-illustration" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="quickBlueTraveler" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0b7ee8" />
-          <stop offset="100%" stopColor="#006fe6" />
-        </linearGradient>
-        <filter id="quickSoftTraveler" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="0.4" />
-        </filter>
-      </defs>
-
-      <rect x="0" y="0" width="1000" height="260" fill="#f4faff" />
-      <rect x="0" y="150" width="1000" height="110" fill="#ffffff" opacity="0.46" />
-
-      <g opacity="0.24" fill="#cde8ff">
-        <ellipse cx="140" cy="74" rx="34" ry="16" />
-        <ellipse cx="170" cy="66" rx="44" ry="22" />
-        <ellipse cx="205" cy="76" rx="40" ry="18" />
-        <rect x="128" y="74" width="110" height="12" rx="6" />
-
-        <ellipse cx="792" cy="62" rx="34" ry="16" />
-        <ellipse cx="822" cy="52" rx="42" ry="23" />
-        <ellipse cx="858" cy="66" rx="42" ry="18" />
-        <rect x="780" y="64" width="112" height="12" rx="6" />
-      </g>
-
-      <g opacity="0.11" fill="#0b7ee8">
-        <rect x="384" y="96" width="48" height="96" rx="7" />
-        <rect x="445" y="58" width="54" height="134" rx="7" />
-        <rect x="514" y="104" width="62" height="88" rx="8" />
-        <rect x="592" y="70" width="45" height="122" rx="7" />
-        <rect x="654" y="112" width="50" height="80" rx="7" />
-        <path d="M462 58 488 24l11 34Z" />
-        <path d="M592 70 618 38l19 32Z" />
-      </g>
-
-      <g opacity="0.34" stroke="#0877e8" strokeWidth="3" strokeDasharray="10 13" fill="none" strokeLinecap="round">
-        <path d="M98 120 C168 38, 252 42, 320 104 S438 166, 500 102 S660 24, 752 78 S864 156, 928 92" />
-      </g>
-
-      <g className="role-quick-bg-pin" transform="translate(78 105) scale(0.72)" opacity="0.46">
-        <path d="M0-46c-25 0-45 19-45 43 0 35 45 82 45 82S45 32 45-3C45-27 25-46 0-46Z" fill="url(#quickBlueTraveler)" />
-        <circle cx="0" cy="-4" r="13" fill="#fff" opacity="0.94" />
-      </g>
-
-      <g className="role-quick-bg-plane" transform="translate(895 78) rotate(-14) scale(0.58)" opacity="0.45">
-        <path d="M0 18 106 0c8-1 15 2 20 8L94 22l28 24-15 7-43-20-31 9 20 24-12 6L8 44l-40 10-8-10 40-26Z" fill="#0877e8" opacity="0.5" />
-      </g>
-
-      <g className="role-quick-bg-user" transform="translate(262 77) scale(0.68)" opacity="0.48">
-        <circle cx="0" cy="0" r="36" fill="url(#quickBlueTraveler)" opacity="0.92" />
-        <circle cx="0" cy="-9" r="10" fill="none" stroke="#fff" strokeWidth="6" />
-        <path d="M-20 20c5-15 18-22 20-22s15 7 20 22" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
-function QuickActionShipperIllustration() {
-  return (
-    <svg className="role-quick-illustration" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="quickBlueShipper" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#0b7ee8" />
-          <stop offset="100%" stopColor="#006fe6" />
-        </linearGradient>
-      </defs>
-
-      <rect x="0" y="0" width="1000" height="260" fill="#f4faff" />
-      <rect x="0" y="150" width="1000" height="110" fill="#ffffff" opacity="0.46" />
-
-      <g opacity="0.24" fill="#cde8ff">
-        <ellipse cx="152" cy="60" rx="30" ry="14" />
-        <ellipse cx="182" cy="50" rx="40" ry="22" />
-        <ellipse cx="220" cy="64" rx="38" ry="17" />
-        <rect x="142" y="62" width="105" height="11" rx="6" />
-
-        <ellipse cx="820" cy="62" rx="32" ry="15" />
-        <ellipse cx="854" cy="52" rx="44" ry="22" />
-        <ellipse cx="892" cy="66" rx="40" ry="17" />
-        <rect x="810" y="64" width="112" height="12" rx="6" />
-      </g>
-
-      <g opacity="0.11" fill="#0b7ee8">
-        <rect x="395" y="96" width="50" height="96" rx="7" />
-        <rect x="458" y="62" width="54" height="130" rx="7" />
-        <rect x="528" y="105" width="60" height="87" rx="8" />
-        <rect x="606" y="74" width="46" height="118" rx="7" />
-        <rect x="668" y="112" width="50" height="80" rx="7" />
-        <path d="M458 62 484 29l28 33Z" />
-        <path d="M606 74 632 44l20 30Z" />
-      </g>
-
-      <g opacity="0.34" stroke="#0877e8" strokeWidth="3" strokeDasharray="10 13" fill="none" strokeLinecap="round">
-        <path d="M92 132 C158 54, 250 50, 318 112 S432 170, 500 104 S650 40, 730 88 S852 150, 930 104" />
-      </g>
-
-      <g className="role-quick-bg-pin" transform="translate(80 115) scale(0.68)" opacity="0.46">
-        <path d="M0-40c-22 0-40 17-40 39 0 31 40 73 40 73S40 30 40-1C40-23 22-40 0-40Z" fill="url(#quickBlueShipper)" />
-        <circle cx="0" cy="-2" r="12" fill="#fff" opacity="0.94" />
-      </g>
-
-      <g className="role-quick-bg-pin" transform="translate(924 115) scale(0.68)" opacity="0.46">
-        <path d="M0-40c-22 0-40 17-40 39 0 31 40 73 40 73S40 30 40-1C40-23 22-40 0-40Z" fill="url(#quickBlueShipper)" />
-        <circle cx="0" cy="-2" r="12" fill="#fff" opacity="0.94" />
-      </g>
-
-      <g className="role-quick-bg-user" transform="translate(270 78) scale(0.66)" opacity="0.42">
-        <circle cx="0" cy="0" r="32" fill="url(#quickBlueShipper)" opacity="0.9" />
-        <circle cx="0" cy="-8" r="9" fill="none" stroke="#fff" strokeWidth="5" />
-        <path d="M-18 18c5-13 16-19 18-19s13 6 18 19" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      </g>
-
-      <g className="role-quick-bg-user" transform="translate(738 78) scale(0.66)" opacity="0.42">
-        <circle cx="0" cy="0" r="32" fill="url(#quickBlueShipper)" opacity="0.9" />
-        <circle cx="0" cy="-8" r="9" fill="none" stroke="#fff" strokeWidth="5" />
-        <path d="M-18 18c5-13 16-19 18-19s13 6 18 19" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
 }
 
 function getDisplayName(user: AuthUser | null, language: 'fr' | 'en' = 'fr') {
@@ -549,6 +426,24 @@ function getBookingActivityTitle(booking: BookingActivityItem, language: 'fr' | 
   return tr(language, 'Réservation créée', 'Booking created');
 }
 
+function getActivityStatusBadge(title: string, language: 'fr' | 'en') {
+  const normalized = title.toLowerCase();
+
+  if (normalized.includes('livraison terminée') || normalized.includes('delivery completed')) {
+    return { label: tr(language, 'Terminé', 'Completed'), variant: 'completed' as const };
+  }
+
+  if (normalized.includes('litige ouvert') || normalized.includes('dispute opened')) {
+    return { label: tr(language, 'À traiter', 'To review'), variant: 'dispute' as const };
+  }
+
+  if (normalized.includes('réservation annulée') || normalized.includes('booking cancelled')) {
+    return { label: tr(language, 'Annulée', 'Cancelled'), variant: 'cancelled' as const };
+  }
+
+  return { label: tr(language, 'Activité', 'Activity'), variant: 'default' as const };
+}
+
 function buildRecentActivities(bookings: BookingActivityItem[], user: AuthUser | null, language: 'fr' | 'en') {
   if (!user?.id) return [];
 
@@ -565,17 +460,18 @@ function buildRecentActivities(bookings: BookingActivityItem[], user: AuthUser |
     .slice(0, 4)
     .map((booking) => {
       const date = booking.updatedAt ?? booking.createdAt;
-      const amount = booking.priceLocal ?? booking.priceUsd;
-      const currency = booking.currency ?? 'USD';
+      const title = getBookingActivityTitle(booking, language);
+      const status = getActivityStatusBadge(title, language);
 
       return {
         id: booking.id,
-        title: getBookingActivityTitle(booking, language),
+        title,
         route: getActivityRoute(booking, language),
-        amount: formatMoney(amount, currency),
         time: formatRelativeTime(date, language),
         href: '/bookings',
         icon: 'calendar' as DashboardIconName,
+        statusLabel: status.label,
+        statusVariant: status.variant,
       };
     });
 }
@@ -1049,125 +945,87 @@ export default function AccountPage() {
         </section>
 
         <section className="dashboard-main-grid">
-          <article
-            className={`dashboard-panel quick-actions-panel role-quick-panel ${
-              isTravelerAccount ? 'traveler-mode' : 'sender-mode'
-            }`}
-          >
-            <div className="role-quick-section-heading" data-coligo-no-translate="true">
-              <span>{tr(language, 'Actions rapides', 'Quick actions')}</span>
+          <article className="dashboard-panel account-quick-panel">
+            <div className="activity-heading">
+              <div>
+                <DashboardIcon name="bolt" />
+                <span>{tr(language, 'Actions rapides', 'Quick actions')}</span>
+              </div>
             </div>
 
-            <div className="role-quick-hero-card" data-coligo-no-translate="true">
-              {isTravelerAccount ? <QuickActionShipperIllustration /> : <QuickActionTravelerIllustration />}
+            <div className="account-quick-hero">
+              <span className="account-quick-hero-icon">
+                <DashboardIcon name={isTravelerAccount ? 'box' : 'user'} />
+              </span>
 
-              <div className="role-quick-hero-content">
-                <span className="role-quick-main-icon">
-                  <DashboardIcon name={isTravelerAccount ? 'box' : 'user'} />
-                </span>
-
+              <div className="account-quick-hero-body">
                 <h3>
                   {isTravelerAccount
                     ? tr(language, 'Trouvez des expéditeurs', 'Find senders')
                     : tr(language, 'Trouvez un voyageur', 'Find a traveler')}
                 </h3>
-
                 <p>
                   {isTravelerAccount
-                    ? tr(language, 'Trouvez des expéditeurs ayant des colis à envoyer et développez votre activité.', 'Find senders with parcels to ship and grow your activity.')
-                    : tr(language, 'Trouvez un voyageur ayant de l’espace disponible pour transporter votre colis en toute confiance.', 'Find a traveler with available space to transport your parcel with confidence.')}
+                    ? tr(language, 'Consultez les colis à transporter sur vos trajets.', 'Browse parcels to carry on your trips.')
+                    : tr(language, 'Consultez les voyageurs disponibles pour votre colis.', 'Browse travelers available for your parcel.')}
                 </p>
-
-                <Link
-                  href={isTravelerAccount ? '/senders' : '/travelers'}
-                  className="role-quick-primary-btn"
-                >
-                  {isTravelerAccount ? tr(language, 'Voir les expéditeurs', 'View senders') : tr(language, 'Voir les voyageurs', 'View travelers')}
-                </Link>
               </div>
+
+              <Link
+                href={isTravelerAccount ? '/senders' : '/travelers'}
+                className="account-quick-hero-btn"
+              >
+                {isTravelerAccount
+                  ? tr(language, 'Voir les colis', 'View parcels')
+                  : tr(language, 'Voir les voyageurs', 'View travelers')}
+              </Link>
             </div>
 
-            <div className="role-quick-actions-grid">
+            <div className="account-quick-grid">
               {isTravelerAccount ? (
                 <>
-                  <Link href="/trips/new" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="route" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Proposer un trajet', 'Propose a trip')}</strong>
-                      <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Publier', 'Publish')}</span>
+                  <Link href="/trips/new" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
+                    <strong>{tr(language, 'Proposer un trajet', 'Propose a trip')}</strong>
+                    <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
                   </Link>
 
-                  <Link href="/trips" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="route" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
-                      <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Gérer', 'Manage')}</span>
+                  <Link href="/trips" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
+                    <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
+                    <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
                   </Link>
 
-                  <Link href="/bookings" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="calendar" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                      <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Suivre', 'Track')}</span>
+                  <Link href="/bookings" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
+                    <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
+                    <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link href="/parcels/new" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="box" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
-                      <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Publier', 'Publish')}</span>
+                  <Link href="/parcels/new" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
+                    <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
+                    <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
                   </Link>
 
-                  <Link href="/parcels" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="route" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
-                      <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Gérer', 'Manage')}</span>
+                  <Link href="/parcels" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
+                    <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
+                    <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
                   </Link>
 
-                  <Link href="/bookings" className="role-quick-action-card">
-                    <span className="action-icon">
-                      <DashboardIcon name="calendar" />
-                    </span>
-
-                    <div>
-                      <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                      <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
-                    </div>
-
-                    <span className="role-quick-card-button">{tr(language, 'Suivre', 'Track')}</span>
+                  <Link href="/bookings" className="account-quick-card">
+                    <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
+                    <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
+                    <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
+                    <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
                   </Link>
                 </>
               )}
@@ -1198,7 +1056,9 @@ export default function AccountPage() {
                         </div>
 
                         <div className="activity-item-meta">
-                          <span className="activity-item-amount">{activity.amount}</span>
+                          <span className={`activity-item-status activity-item-status-${activity.statusVariant}`}>
+                            {activity.statusLabel}
+                          </span>
                           <small>{activity.time}</small>
                         </div>
                         <DashboardIcon name="arrow" />

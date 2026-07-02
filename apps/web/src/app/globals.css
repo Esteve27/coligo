@@ -8111,7 +8111,17 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .account-dashboard-page .activity-item-body { display: grid; gap: 4px; min-width: 0; }
 .account-dashboard-page .activity-item-route { color: #64748b; font-size: 12.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-dashboard-page .activity-item-meta { align-items: flex-end; display: grid; gap: 4px; justify-items: end; }
-.account-dashboard-page .activity-item-amount { background: #eaf4ff; border-radius: 999px; color: #075db5; font-size: 12px; font-weight: 900; padding: 4px 10px; white-space: nowrap; }
+.account-dashboard-page .activity-item-status {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.account-dashboard-page .activity-item-status-default { background: #eaf4ff; color: #075db5; }
+.account-dashboard-page .activity-item-status-completed { background: #eafbf0; color: #16803d; }
+.account-dashboard-page .activity-item-status-dispute { background: #fff1e6; color: #c2410c; }
+.account-dashboard-page .activity-item-status-cancelled { background: #eef2f7; color: #47597a; }
 .account-dashboard-page .activity-item small { color: #94a3b8; font-size: 11.5px; }
 
 .account-dashboard-page .dashboard-security-strip { align-items: center; border-radius: 22px; gap: 24px; padding: 26px 28px; }
@@ -8131,5 +8141,52 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   .account-dashboard-page .dashboard-hero { padding: 32px 24px; }
   .account-dashboard-page .activity-item { grid-template-columns: 40px 1fr; }
   .account-dashboard-page .activity-item-meta { align-items: flex-start; justify-items: start; }
+}
+
+/* ===== LOT 32-E — Refonte premium Actions rapides ===== */
+.account-dashboard-page .account-quick-panel { display: grid; gap: 22px; }
+
+.account-dashboard-page .account-quick-hero {
+  align-items: center;
+  background: linear-gradient(135deg, rgba(21,101,192,.05), rgba(0,184,212,.05));
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 20px;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 56px 1fr auto;
+  padding: 24px;
+}
+.account-dashboard-page .account-quick-hero-icon {
+  align-items: center; background: var(--gradient-blue); border-radius: 14px; color: #fff;
+  display: inline-flex; height: 56px; justify-content: center; width: 56px;
+}
+.account-dashboard-page .account-quick-hero-body h3 { color: #071f4d; font-size: 18px; font-weight: 900; line-height: 1.2; margin: 0 0 6px; }
+.account-dashboard-page .account-quick-hero-body p { color: #536681; font-size: 13.5px; font-weight: 600; line-height: 1.5; margin: 0; max-width: 360px; }
+.account-dashboard-page .account-quick-hero-btn {
+  align-items: center; background: var(--gradient-blue); border-radius: 999px; color: #fff; display: inline-flex;
+  font-size: 13px; font-weight: 900; justify-content: center; min-height: 42px; padding: 0 20px;
+  text-decoration: none; transition: transform .16s ease, box-shadow .16s ease; white-space: nowrap;
+}
+.account-dashboard-page .account-quick-hero-btn:hover { box-shadow: 0 12px 26px rgba(21,101,192,.24); transform: translateY(-1px); }
+
+.account-dashboard-page .account-quick-grid { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.account-dashboard-page .account-quick-card {
+  background: #fff; border: 1px solid rgba(210,228,250,.95); border-radius: 16px; color: inherit;
+  display: grid; gap: 4px; padding: 18px; text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.account-dashboard-page .account-quick-card:hover { border-color: rgba(21,101,192,.3); box-shadow: 0 16px 34px rgba(15,23,42,.07); transform: translateY(-2px); }
+.account-dashboard-page .account-quick-card-icon {
+  align-items: center; background: #eaf4ff; border-radius: 10px; color: var(--primary);
+  display: inline-flex; height: 34px; justify-content: center; margin-bottom: 6px; width: 34px;
+}
+.account-dashboard-page .account-quick-card strong { color: #0a2b66; font-size: 14.5px; font-weight: 800; line-height: 1.2; }
+.account-dashboard-page .account-quick-card p { color: #64748b; font-size: 12px; font-weight: 600; line-height: 1.45; margin: 0 0 6px; }
+.account-dashboard-page .account-quick-card-cta { color: var(--primary); font-size: 12px; font-weight: 900; }
+
+@media (max-width: 900px) {
+  .account-dashboard-page .account-quick-hero { grid-template-columns: 48px 1fr; }
+  .account-dashboard-page .account-quick-hero-btn { grid-column: 1 / -1; justify-self: start; }
+  .account-dashboard-page .account-quick-grid { grid-template-columns: 1fr; }
 }
 
