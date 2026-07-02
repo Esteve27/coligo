@@ -560,7 +560,6 @@ button { cursor: pointer; }
 .booking-inline-reference strong, .booking-reference-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 900; white-space: nowrap; }
 
 /* ===== Account dashboard redesign ===== */
-.account-dashboard-shell { background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,251,255,.98)); border: 1px solid rgba(203,226,255,.95); border-radius: 26px; box-shadow: 0 34px 90px rgba(15,23,42,.10); margin: 0 auto; max-width: 1500px; min-height: calc(100vh - 36px); overflow: hidden; padding: 24px 26px 26px; }
 .dashboard-brand-mark { align-items: center; background: var(--gradient-blue); border-radius: 12px; box-shadow: 0 12px 24px rgba(2,132,199,.26); color: #fff; display: inline-flex; font-size: 16px; font-weight: 1000; height: 42px; justify-content: center; width: 42px; }
 .dashboard-brand strong { color: #071f4d; font-size: 21px; font-weight: 1000; }
 .dashboard-nav-links { align-items: center; display: flex; gap: 10px; justify-content: center; }
@@ -8049,5 +8048,49 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .role-quick-section-heading::after {
   content: none !important;
   display: none !important;
+}
+
+/* ===== LOT 32-B — Polish visuel Mon espace ===== */
+.account-dashboard-page .dashboard-hero {
+  gap: 40px;
+  padding: 60px 28px 46px;
+}
+.account-dashboard-page .dashboard-hero p {
+  max-width: 520px;
+}
+.account-dashboard-page .dashboard-profile-banner {
+  padding: 32px 34px;
+}
+.account-dashboard-page .dashboard-top-cards {
+  gap: 26px;
+}
+.account-dashboard-page .dashboard-card {
+  padding: 28px;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.account-dashboard-page .dashboard-card:hover {
+  box-shadow: 0 26px 60px rgba(15,23,42,.09);
+  transform: translateY(-2px);
+}
+.account-dashboard-page .dashboard-main-grid {
+  gap: 26px;
+}
+.account-dashboard-page .role-quick-actions-grid {
+  gap: 22px !important;
+}
+.account-dashboard-page .role-quick-action-card {
+  padding: 22px !important;
+  row-gap: 12px !important;
+}
+.account-dashboard-page .activity-list {
+  gap: 14px;
+}
+.account-dashboard-page .activity-item {
+  padding: 16px;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.account-dashboard-page .activity-item:hover {
+  box-shadow: 0 16px 34px rgba(15,23,42,.07);
+  transform: translateY(-1px);
 }
 

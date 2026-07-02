@@ -603,7 +603,7 @@ function getTrustDataFromScore(
   if (score >= 70) {
     return {
       score,
-      label: 'silver',
+      label: tr(language, 'argent', 'silver'),
       className: 'trust-good',
       color: '#2563eb',
       reviewCount,
