@@ -166,7 +166,7 @@ export class BookingsService {
         );
       }
 
-      const computed = this.computeBookingAmounts(parcel);
+      const computed = this.computeBookingAmounts(parcel, trip);
 
       const booking = manager.create(BookingEntity, {
         matchId,
@@ -461,10 +461,16 @@ export class BookingsService {
     return refreshedBooking;
   }
 
-  private computeBookingAmounts(parcel: ParcelEntity) {
+  private computeBookingAmounts(parcel: ParcelEntity, trip: TripEntity) {
     const weightKg = Number(parcel.weightKg ?? 0);
 
-    const transportPriceUsd = weightKg * COLIGO_PRICING.PRICE_PER_KG_USD;
+    const customRate = Number(trip.pricePerKgUsd);
+    const pricePerKgUsd =
+      Number.isFinite(customRate) && customRate > 0
+        ? customRate
+        : COLIGO_PRICING.PRICE_PER_KG_USD;
+
+    const transportPriceUsd = weightKg * pricePerKgUsd;
     const platformFixedFeeUsd = COLIGO_PRICING.PLATFORM_FIXED_FEE_USD;
     const platformCommissionUsd =
       transportPriceUsd * COLIGO_PRICING.PLATFORM_COMMISSION_RATE;
