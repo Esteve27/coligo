@@ -368,9 +368,7 @@ export default function HomePage() {
             </article>
 
             <article className="home-v2-parcel-card">
-              <div className="home-v2-parcel-icon">
-                <HomeIcon name="box" />
-              </div>
+              <div className="home-v2-parcel-icon">📦</div>
 
               <div>
                 <span>{t.hero.parcelLabel}</span>
@@ -463,9 +461,16 @@ export default function HomePage() {
           </div>
 
           <div className="home-v2-bottom-actions">
-            <Link href="/register" className="home-v2-primary-cta white">
+            <Link href="/register" className="home-v2-secondary-cta">
               {t.cta.createAccount}
             </Link>
+
+            <a
+              href="http://localhost:3001"
+              className="home-v2-primary-cta white"
+            >
+              {t.cta.admin}
+            </a>
           </div>
         </section>
       </section>
