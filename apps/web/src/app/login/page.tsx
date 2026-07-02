@@ -26,6 +26,8 @@ const COPY = {
     loading: 'Connexion...',
     noAccount: 'Pas encore de compte ?',
     createAccount: 'Créer un compte',
+    showPassword: 'Afficher',
+    hidePassword: 'Masquer',
     frontendOnly:
       'La session active était un compte back-office. Connectez-vous ici avec un compte expéditeur ou voyageur.',
     fallbackError: 'Connexion impossible.',
@@ -45,6 +47,8 @@ const COPY = {
     loading: 'Logging in...',
     noAccount: 'No account yet?',
     createAccount: 'Create an account',
+    showPassword: 'Show',
+    hidePassword: 'Hide',
     frontendOnly:
       'The active session was a back-office account. Log in here with a sender or traveler account.',
     fallbackError: 'Unable to log in.',
@@ -75,6 +79,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -159,14 +164,23 @@ export default function LoginPage() {
 
           <label>
             {t.password}
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={t.passwordPlaceholder}
-              autoComplete="current-password"
-              required
-            />
+            <div className="password-field">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder={t.passwordPlaceholder}
+                autoComplete="current-password"
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+              >
+                {showPassword ? t.hidePassword : t.showPassword}
+              </button>
+            </div>
           </label>
 
           {error ? <p className="form-error">{error}</p> : null}

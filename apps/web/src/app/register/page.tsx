@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { FormEvent, type ReactNode, useState } from 'react';
 import {
   apiJson,
   saveUserSession,
@@ -13,6 +13,43 @@ import { useLanguage } from '../../lib/useLanguage';
 
 function tr(language: 'fr' | 'en', fr: string, en: string) {
   return language === 'fr' ? fr : en;
+}
+
+function SenderRoleIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="m12 3 8 4.4v9.2L12 21l-8-4.4V7.4L12 3Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.6 7.7 12 12l7.4-4.3M12 12v8.3"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function TravelerRoleIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17.5 21.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M9 5h3.5a3.5 3.5 0 0 1 0 7H11a3.5 3.5 0 0 0 0 7h4"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 const countries = [
@@ -31,7 +68,7 @@ const roleOptions: Array<{
   titleEn: string;
   descriptionFr: string;
   descriptionEn: string;
-  icon: string;
+  icon: ReactNode;
 }> = [
   {
     value: 'sender',
@@ -39,7 +76,7 @@ const roleOptions: Array<{
     titleEn: 'Sender',
     descriptionFr: 'Je veux envoyer des colis.',
     descriptionEn: 'I want to send parcels.',
-    icon: '📦',
+    icon: <SenderRoleIcon />,
   },
   {
     value: 'traveler',
@@ -47,7 +84,7 @@ const roleOptions: Array<{
     titleEn: 'Traveler',
     descriptionFr: 'Je veux proposer mes trajets.',
     descriptionEn: 'I want to publish my trips.',
-    icon: '✈️',
+    icon: <TravelerRoleIcon />,
   },
 ];
 
