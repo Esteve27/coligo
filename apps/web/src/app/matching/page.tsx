@@ -12,6 +12,11 @@ import {
 import AppNavbar from '../components/AppNavbar';
 import { type Language } from '../../lib/i18n';
 import { useLanguage } from '../../lib/useLanguage';
+import {
+  computeColigoPricing,
+  DEFAULT_PRICE_PER_KG_USD,
+  PRICING_CURRENCY,
+} from '../../lib/pricing';
 
 type ParcelItem = {
   id: string;
@@ -64,11 +69,6 @@ type CreatedBooking = {
   tripId?: string;
   status?: string;
 };
-
-const DEFAULT_PRICE_PER_KG_USD = 20;
-const PLATFORM_FIXED_FEE_USD = 10;
-const PLATFORM_COMMISSION_RATE = 0.25;
-const PRICING_CURRENCY = 'USD';
 
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) {
@@ -172,28 +172,10 @@ function getTripPricePerKgUsd(trip: TripItem) {
 }
 
 function computePricing(parcel: ParcelItem, trip: TripItem) {
-  const weightKg = Number(parcel.weightKg ?? 0);
-  const pricePerKgUsd = getTripPricePerKgUsd(trip);
-
-  const transportPriceUsd = weightKg * pricePerKgUsd;
-  const platformFixedFeeUsd = PLATFORM_FIXED_FEE_USD;
-  const platformCommissionUsd = transportPriceUsd * PLATFORM_COMMISSION_RATE;
-  const platformFeeUsd = platformCommissionUsd + platformFixedFeeUsd;
-  const senderTotalUsd = transportPriceUsd + platformFixedFeeUsd;
-  const travelerPayoutUsd = transportPriceUsd - platformCommissionUsd;
-
-  return {
-    currency: PRICING_CURRENCY,
-    weightKg,
-    pricePerKgUsd: Number(pricePerKgUsd.toFixed(2)),
-    transportPriceUsd: Number(transportPriceUsd.toFixed(2)),
-    platformFixedFeeUsd: Number(platformFixedFeeUsd.toFixed(2)),
-    platformCommissionUsd: Number(platformCommissionUsd.toFixed(2)),
-    platformCommissionRate: PLATFORM_COMMISSION_RATE,
-    platformFeeUsd: Number(platformFeeUsd.toFixed(2)),
-    senderTotalUsd: Number(senderTotalUsd.toFixed(2)),
-    travelerPayoutUsd: Number(travelerPayoutUsd.toFixed(2)),
-  };
+  return computeColigoPricing({
+    weightKg: Number(parcel.weightKg ?? 0),
+    pricePerKgUsd: getTripPricePerKgUsd(trip),
+  });
 }
 
 function isParcelBookable(parcel: ParcelItem | null) {

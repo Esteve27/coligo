@@ -11,6 +11,10 @@ import {
 import { translations } from '../../../lib/i18n';
 import { useLanguage } from '../../../lib/useLanguage';
 import AppNavbar from '../../components/AppNavbar';
+import {
+  computeColigoPricing,
+  DEFAULT_PRICE_PER_KG_USD,
+} from '../../../lib/pricing';
 
 type CountryCode =
   | 'Canada'
@@ -246,10 +250,6 @@ type CreatedParcel = {
   status?: string;
 };
 
-const DEFAULT_PRICE_PER_KG_USD = 20;
-const PLATFORM_FIXED_FEE_USD = 10;
-const PLATFORM_COMMISSION_RATE = 0.25;
-
 const categories = [
   'Documents',
   'Clothing',
@@ -316,23 +316,7 @@ function translateApiError(message: string, language: 'fr' | 'en') {
 function computeDefaultShippingEstimate(weightKgValue: string) {
   const weightKg = Number(weightKgValue || 0);
 
-  const transportPriceUsd = weightKg * DEFAULT_PRICE_PER_KG_USD;
-  const platformFixedFeeUsd = PLATFORM_FIXED_FEE_USD;
-  const platformCommissionUsd = transportPriceUsd * PLATFORM_COMMISSION_RATE;
-  const platformFeeUsd = platformCommissionUsd + platformFixedFeeUsd;
-  const senderTotalUsd = transportPriceUsd + platformFixedFeeUsd;
-  const travelerPayoutUsd = transportPriceUsd - platformCommissionUsd;
-
-  return {
-    weightKg,
-    pricePerKgUsd: DEFAULT_PRICE_PER_KG_USD,
-    transportPriceUsd,
-    platformFixedFeeUsd,
-    platformCommissionUsd,
-    platformFeeUsd,
-    senderTotalUsd,
-    travelerPayoutUsd,
-  };
+  return computeColigoPricing({ weightKg });
 }
 
 export default function NewParcelPage() {
@@ -588,7 +572,7 @@ export default function NewParcelPage() {
 
             <div>
               <span>{t.formula}</span>
-              <strong>20 USD/kg + 10 USD</strong>
+              <strong>{DEFAULT_PRICE_PER_KG_USD} USD/kg</strong>
             </div>
 
             {exchangeLoading ? (

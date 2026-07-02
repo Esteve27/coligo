@@ -10,6 +10,12 @@ import {
 import { translations } from '../../../lib/i18n';
 import { useLanguage } from '../../../lib/useLanguage';
 import AppNavbar from '../../components/AppNavbar';
+import {
+  DEFAULT_PRICE_PER_KG_USD,
+  PLATFORM_FIXED_FEE_USD,
+  PLATFORM_COMMISSION_RATE,
+  PRICING_CURRENCY,
+} from '../../../lib/pricing';
 
 type PricingMode = 'default' | 'custom';
 
@@ -241,11 +247,6 @@ type CreatedTrip = {
   travelerId: string;
   status?: string;
 };
-
-const DEFAULT_PRICE_PER_KG_USD = 20;
-const PLATFORM_FIXED_FEE_USD = 10;
-const PLATFORM_COMMISSION_RATE = 0.25;
-const PRICING_CURRENCY = 'USD';
 
 function getCountry(name: string) {
   return (
@@ -555,7 +556,7 @@ export default function NewTripPage() {
 
             <div>
               <span>{t.appliedRate}</span>
-              <strong>{formatMoney(pricing.pricePerKgUsd, language)}/kg + 10 USD</strong>
+              <strong>{formatMoney(pricing.pricePerKgUsd, language)}/kg</strong>
             </div>
           </div>
         </aside>

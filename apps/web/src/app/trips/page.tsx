@@ -19,6 +19,7 @@ import ActionBlockedCard from '../components/ActionBlockedCard';
 import ActionFeedback from '../components/ActionFeedback';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import AppNavbar from '../components/AppNavbar';
+import { DEFAULT_PRICE_PER_KG_USD } from '../../lib/pricing';
 
 type TripStatus =
   | 'draft'
@@ -55,7 +56,6 @@ type TripItem = {
   };
 };
 
-const DEFAULT_PRICE_PER_KG_USD = 20;
 const PRICING_CURRENCY = 'USD';
 
 type Language = 'fr' | 'en';
