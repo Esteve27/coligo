@@ -267,10 +267,10 @@ function getRoleLabel(role: string | undefined, language: 'fr' | 'en') {
 }
 
 function getTrustTone(score: number) {
-  if (score >= 85) return 'excellent';
-  if (score >= 70) return 'good';
-  if (score >= 50) return 'bronze';
-  return 'low';
+  if (score >= 85) return 'platinum';
+  if (score >= 70) return 'gold';
+  if (score >= 40) return 'silver';
+  return 'bronze';
 }
 
 function getTrustToneClass(score: number) {
@@ -278,10 +278,10 @@ function getTrustToneClass(score: number) {
 }
 
 function getTrustColorFromScore(score: number) {
-  if (score >= 85) return '#16a34a';
-  if (score >= 70) return '#2563eb';
-  if (score >= 50) return '#d9852f';
-  return '#dc2626';
+  if (score >= 85) return '#0891b2';
+  if (score >= 70) return '#c9a227';
+  if (score >= 40) return '#8a97ab';
+  return '#b5713b';
 }
 
 function getTrustLevelLabel(level?: string) {
@@ -487,9 +487,9 @@ function getTrustDataFromScore(
   if (score >= 85) {
     return {
       score,
-      label: 'excellent',
-      className: 'trust-excellent',
-      color: '#16a34a',
+      label: tr(language, 'Platine', 'Platinum'),
+      className: 'trust-platinum',
+      color: '#0891b2',
       reviewCount,
       description:
         reviewCount > 0
@@ -501,9 +501,9 @@ function getTrustDataFromScore(
   if (score >= 70) {
     return {
       score,
-      label: tr(language, 'argent', 'silver'),
-      className: 'trust-good',
-      color: '#2563eb',
+      label: tr(language, 'Or', 'Gold'),
+      className: 'trust-gold',
+      color: '#c9a227',
       reviewCount,
       description:
         reviewCount > 0
@@ -512,12 +512,12 @@ function getTrustDataFromScore(
     };
   }
 
-  if (score >= 50) {
+  if (score >= 40) {
     return {
       score,
-      label: fallbackLevel ?? tr(language, 'bronze', 'bronze'),
-      className: 'trust-bronze',
-      color: '#d9852f',
+      label: tr(language, 'Argent', 'Silver'),
+      className: 'trust-silver',
+      color: '#8a97ab',
       reviewCount,
       description:
         reviewCount > 0
@@ -528,9 +528,9 @@ function getTrustDataFromScore(
 
   return {
     score,
-    label: tr(language, 'à renforcer', 'to strengthen'),
-    className: 'trust-low',
-    color: '#dc2626',
+    label: tr(language, 'Bronze', 'Bronze'),
+    className: 'trust-bronze',
+    color: '#b5713b',
     reviewCount,
     description:
       reviewCount > 0
@@ -785,9 +785,7 @@ export default function AccountPage() {
   const effectiveRole = resolveStoredFrontendRole(user, getUserToken()) ?? 'sender';
   const roleLabel = getRoleLabel(effectiveRole, language);
   const trustScore = Math.max(0, Math.min(100, Math.round(trustData.score)));
-  const trustLevel = getTrustTone(trustScore) === 'bronze'
-    ? 'bronze'
-    : trustData.label;
+  const trustLevel = trustData.label;
   const trustToneClass = getTrustToneClass(trustScore);
   const trustColor = getTrustColorFromScore(trustScore);
   const isTravelerAccount = effectiveRole === 'traveler';
@@ -810,6 +808,7 @@ export default function AccountPage() {
           />
         ) : null}
 
+        <div className="account-hub-head">
         <section className="dashboard-hero">
           <div className="dashboard-hero-text">
             <span className="dashboard-hero-badge">
@@ -943,8 +942,9 @@ export default function AccountPage() {
             </Link>
           </article>
         </section>
+        </div>
 
-        <section className="dashboard-main-grid">
+        <section className="account-hub-grid">
           <article className="dashboard-panel account-quick-panel">
             <div className="activity-heading">
               <div>
@@ -953,33 +953,34 @@ export default function AccountPage() {
               </div>
             </div>
 
-            <div className="account-quick-hero">
-              <span className="account-quick-hero-icon">
+            <Link
+              href={isTravelerAccount ? '/senders' : '/travelers'}
+              className="account-quick-primary"
+            >
+              <span className="account-quick-primary-icon">
                 <DashboardIcon name={isTravelerAccount ? 'box' : 'user'} />
               </span>
 
-              <div className="account-quick-hero-body">
-                <h3>
+              <span className="account-quick-primary-text">
+                <strong>
                   {isTravelerAccount
                     ? tr(language, 'Trouvez des expéditeurs', 'Find senders')
                     : tr(language, 'Trouvez un voyageur', 'Find a traveler')}
-                </h3>
-                <p>
+                </strong>
+                <small>
                   {isTravelerAccount
-                    ? tr(language, 'Consultez les colis à transporter sur vos trajets.', 'Browse parcels to carry on your trips.')
-                    : tr(language, 'Consultez les voyageurs disponibles pour votre colis.', 'Browse travelers available for your parcel.')}
-                </p>
-              </div>
+                    ? tr(language, 'Colis à transporter sur vos trajets.', 'Parcels to carry on your trips.')
+                    : tr(language, 'Voyageurs disponibles pour votre colis.', 'Travelers available for your parcel.')}
+                </small>
+              </span>
 
-              <Link
-                href={isTravelerAccount ? '/senders' : '/travelers'}
-                className="account-quick-hero-btn"
-              >
+              <span className="account-quick-primary-cta">
                 {isTravelerAccount
                   ? tr(language, 'Voir les colis', 'View parcels')
                   : tr(language, 'Voir les voyageurs', 'View travelers')}
-              </Link>
-            </div>
+                <DashboardIcon name="arrow" />
+              </span>
+            </Link>
 
             <div className="account-quick-grid">
               {isTravelerAccount ? (
