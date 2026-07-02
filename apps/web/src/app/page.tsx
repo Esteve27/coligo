@@ -20,6 +20,19 @@ type UnreadCountResponse = {
 
 const stepIcons = ['box', 'user', 'shield', 'truck'] as const;
 
+const parcelExamples = {
+  fr: [
+    'Documents administratifs · 1,2 kg',
+    'Vêtements légers · 2,4 kg',
+    'Petit colis personnel · 1,8 kg',
+  ],
+  en: [
+    'Administrative documents · 1.2 kg',
+    'Light clothing · 2.4 kg',
+    'Small personal parcel · 1.8 kg',
+  ],
+} as const;
+
 const countryList: CountryEntry[] = [
   { code: 'ca', fr: 'Canada', en: 'Canada' },
   { code: 'fr', fr: 'France', en: 'France' },
@@ -181,17 +194,13 @@ function HomeBellIcon() {
 export default function HomePage() {
   const { language, setLanguage } = useLanguage();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [parcelIndex, setParcelIndex] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const t = translations[language];
 
   const heroScene = {
     cardLabel: language === 'fr' ? 'Trajet disponible' : 'Available trip',
     route: 'Montréal · YUL → Cotonou · COO',
-    parcelLabel: language === 'fr' ? 'Colis sécurisé' : 'Secure parcel',
-    parcelValue:
-      language === 'fr'
-        ? 'Documents prêts à voyager'
-        : 'Documents ready to travel',
     points:
       language === 'fr'
         ? ['Paiement sécurisé', 'Suivi clair', 'Informations protégées']
@@ -200,6 +209,9 @@ export default function HomePage() {
 
   const verifiedBadgeVariant = isAuthenticated ? 'green' : 'blue';
   const verifiedBadgeLabel = language === 'fr' ? 'Voyageur vérifié' : 'Verified traveler';
+
+  const parcelSlides = parcelExamples[language];
+  const parcelCarouselLabel = language === 'fr' ? 'Colis disponible' : 'Available parcel';
 
   const trustDescriptions = {
     fr: [
@@ -273,6 +285,14 @@ export default function HomePage() {
       );
     };
   }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setParcelIndex((current) => (current + 1) % parcelExamples[language].length);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [language]);
 
   function changeLanguage(nextLanguage: Language) {
     setLanguage(nextLanguage);
@@ -411,8 +431,22 @@ export default function HomePage() {
                 </div>
 
                 <div>
-                  <span>{heroScene.parcelLabel}</span>
-                  <strong>{heroScene.parcelValue}</strong>
+                  <span>{parcelCarouselLabel}</span>
+                  <strong key={parcelIndex}>{parcelSlides[parcelIndex]}</strong>
+
+                  <div className="home-v2-scene-parcel-dots">
+                    {parcelSlides.map((_, index) => (
+                      <span
+                        key={index}
+                        aria-hidden="true"
+                        className={
+                          index === parcelIndex
+                            ? 'home-v2-scene-parcel-dot active'
+                            : 'home-v2-scene-parcel-dot'
+                        }
+                      />
+                    ))}
+                  </div>
                 </div>
               </article>
             </article>
