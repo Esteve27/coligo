@@ -187,17 +187,19 @@ export default function HomePage() {
   const heroScene = {
     cardLabel: language === 'fr' ? 'Trajet disponible' : 'Available trip',
     route: 'Montréal · YUL → Cotonou · COO',
-    badge: language === 'fr' ? 'Voyageur vérifié' : 'Verified traveler',
-    parcelLabel: language === 'fr' ? 'Colis' : 'Parcel',
+    parcelLabel: language === 'fr' ? 'Colis sécurisé' : 'Secure parcel',
     parcelValue:
       language === 'fr'
-        ? '2,4 kg · Documents et vêtements'
-        : '2.4 kg · Documents and clothing',
+        ? 'Documents prêts à voyager'
+        : 'Documents ready to travel',
     points:
       language === 'fr'
         ? ['Paiement sécurisé', 'Suivi clair', 'Informations protégées']
         : ['Secure payment', 'Clear tracking', 'Protected information'],
   };
+
+  const verifiedBadgeVariant = isAuthenticated ? 'green' : 'blue';
+  const verifiedBadgeLabel = language === 'fr' ? 'Voyageur vérifié' : 'Verified traveler';
 
   const trustDescriptions = {
     fr: [
@@ -398,8 +400,8 @@ export default function HomePage() {
               <span className="home-v2-scene-label">{heroScene.cardLabel}</span>
               <strong className="home-v2-scene-route">{heroScene.route}</strong>
 
-              <span className="home-v2-verified-badge">
-                {heroScene.badge}
+              <span className={`home-v2-verified-badge ${verifiedBadgeVariant}`}>
+                {verifiedBadgeLabel}
                 <span aria-hidden="true">●</span>
               </span>
 

@@ -271,7 +271,10 @@ button { cursor: pointer; }
 }
 .home-v2-scene-label { color: rgba(255,255,255,.9); display: block; font-size: 15px; font-weight: 800; letter-spacing: .03em; margin-bottom: 14px; text-transform: uppercase; }
 .home-v2-scene-route { color: #fff; display: block; font-size: 30px; font-weight: 1000; line-height: 1.2; margin-bottom: 22px; }
-.home-v2-verified-badge { align-items: center; background: #fff; border-radius: 999px; color: #005dcc !important; display: inline-flex !important; font-size: 15px !important; font-weight: 1000 !important; gap: 8px; margin: 0 !important; min-height: 48px; padding: 0 20px; white-space: nowrap; }
+.home-v2-verified-badge { align-items: center; background: #fff; border-radius: 999px; display: inline-flex !important; font-size: 15px !important; font-weight: 1000 !important; gap: 8px; margin: 0 !important; min-height: 48px; padding: 0 20px; white-space: nowrap; }
+.home-v2-verified-badge.blue { color: #0a63d8 !important; }
+.home-v2-verified-badge.green { color: #16a34a !important; }
+.home-v2-verified-badge span[aria-hidden] { text-shadow: 0 0 6px currentColor; }
 .home-v2-scene-parcel {
   align-items: center;
   background: #fff;
