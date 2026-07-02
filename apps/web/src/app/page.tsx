@@ -184,6 +184,19 @@ export default function HomePage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const t = translations[language];
 
+  const trustDescriptions = {
+    fr: [
+      'Les profils peuvent être vérifiés afin de renforcer la confiance avant chaque réservation.',
+      'Les montants, conditions et étapes restent visibles pour éviter les malentendus.',
+      'En cas de problème, un suivi structuré permet de conserver une trace des échanges.',
+    ],
+    en: [
+      'Profiles can be verified to strengthen trust before each booking.',
+      'Amounts, terms and steps remain visible to avoid misunderstandings.',
+      'If an issue occurs, structured tracking keeps a record of exchanges.',
+    ],
+  };
+
   useEffect(() => {
     const currentToken = getUserToken();
 
@@ -335,10 +348,6 @@ export default function HomePage() {
 
         <section className="home-v2-hero">
           <div className="home-v2-hero-content">
-            <span className="home-v2-eyebrow">
-              {t.hero.eyebrow}
-            </span>
-
             <h1>{t.hero.title}</h1>
 
             <p>{t.hero.description}</p>
@@ -418,7 +427,7 @@ export default function HomePage() {
 
         <section className="home-v2-trust-panel">
           <div className="home-v2-check-list">
-            {t.safetySection.panelItems.map((item) => (
+            {t.safetySection.panelItems.map((item, index) => (
               <div className="home-v2-check-item" key={item.title}>
                 <div className="home-v2-check-icon-wrap">
                   <span className="home-v2-check-icon">
@@ -428,7 +437,7 @@ export default function HomePage() {
 
                 <div className="home-v2-check-content">
                   <strong>{item.title}</strong>
-                  <p>{item.text}</p>
+                  <p>{trustDescriptions[language][index] ?? item.text}</p>
                 </div>
               </div>
             ))}
@@ -455,22 +464,13 @@ export default function HomePage() {
 
         <section className="home-v2-bottom-cta">
           <div>
-            <span>{t.cta.eyebrow}</span>
-
             <h2>{t.cta.title}</h2>
           </div>
 
           <div className="home-v2-bottom-actions">
-            <Link href="/register" className="home-v2-secondary-cta">
-              {t.cta.createAccount}
+            <Link href="/account" className="home-v2-primary-cta white">
+              {language === 'fr' ? 'Accéder à mon espace' : 'Go to my account'}
             </Link>
-
-            <a
-              href="http://localhost:3001"
-              className="home-v2-primary-cta white"
-            >
-              {t.cta.admin}
-            </a>
           </div>
         </section>
       </section>

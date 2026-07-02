@@ -313,14 +313,14 @@ button { cursor: pointer; }
   margin: 28px 26px 0;
   overflow: hidden;
 }
-.home-v2-check-list { border-right: 1px solid #dfe9f6; display: flex; flex-direction: column; gap: 22px; padding: 24px 26px; }
+.home-v2-check-list { border-right: 1px solid #dfe9f6; display: flex; flex-direction: column; gap: 22px; padding: 28px 30px; }
 .home-v2-check-item { align-items: flex-start; display: flex; gap: 14px; }
 .home-v2-check-dot { display: none !important; }
 .home-v2-check-icon-wrap { align-items: center; display: flex; flex: 0 0 28px; justify-content: center; padding-top: 2px; width: 28px; }
 .home-v2-check-icon { align-items: center; color: #1d74e7; display: inline-flex; height: 22px; justify-content: center; width: 22px; }
 .home-v2-check-icon svg { display: block; height: 22px; width: 22px; }
 .home-v2-check-content strong { color: #0a2b66; display: block; font-size: 18px; font-weight: 900; line-height: 1.15; margin: 0 0 6px; }
-.home-v2-check-content p { color: #495d79; font-size: 14px; font-weight: 600; line-height: 1.55; margin: 0; max-width: 360px; }
+.home-v2-check-content p { color: #495d79; font-size: 14px; font-weight: 600; line-height: 1.55; margin: 0; max-width: 480px; }
 .home-v2-country-panel { padding: 24px 26px; }
 .home-v2-country-panel h3 { color: #0a63d8; font-size: 21px; font-weight: 1000; line-height: 1.2; margin: 0 0 18px; }
 .home-v2-country-grid { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 14px; }
