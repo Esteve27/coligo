@@ -8146,29 +8146,6 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 /* ===== LOT 32-E — Refonte premium Actions rapides ===== */
 .account-dashboard-page .account-quick-panel { display: grid; gap: 22px; }
 
-.account-dashboard-page .account-quick-hero {
-  align-items: center;
-  background: linear-gradient(135deg, rgba(21,101,192,.05), rgba(0,184,212,.05));
-  border: 1px solid rgba(210,228,250,.9);
-  border-radius: 20px;
-  display: grid;
-  gap: 18px;
-  grid-template-columns: 56px 1fr auto;
-  padding: 24px;
-}
-.account-dashboard-page .account-quick-hero-icon {
-  align-items: center; background: var(--gradient-blue); border-radius: 14px; color: #fff;
-  display: inline-flex; height: 56px; justify-content: center; width: 56px;
-}
-.account-dashboard-page .account-quick-hero-body h3 { color: #071f4d; font-size: 18px; font-weight: 900; line-height: 1.2; margin: 0 0 6px; }
-.account-dashboard-page .account-quick-hero-body p { color: #536681; font-size: 13.5px; font-weight: 600; line-height: 1.5; margin: 0; max-width: 360px; }
-.account-dashboard-page .account-quick-hero-btn {
-  align-items: center; background: var(--gradient-blue); border-radius: 999px; color: #fff; display: inline-flex;
-  font-size: 13px; font-weight: 900; justify-content: center; min-height: 42px; padding: 0 20px;
-  text-decoration: none; transition: transform .16s ease, box-shadow .16s ease; white-space: nowrap;
-}
-.account-dashboard-page .account-quick-hero-btn:hover { box-shadow: 0 12px 26px rgba(21,101,192,.24); transform: translateY(-1px); }
-
 .account-dashboard-page .account-quick-grid { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .account-dashboard-page .account-quick-card {
   background: #fff; border: 1px solid rgba(210,228,250,.95); border-radius: 16px; color: inherit;
@@ -8185,8 +8162,70 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .account-dashboard-page .account-quick-card-cta { color: var(--primary); font-size: 12px; font-weight: 900; }
 
 @media (max-width: 900px) {
-  .account-dashboard-page .account-quick-hero { grid-template-columns: 48px 1fr; }
-  .account-dashboard-page .account-quick-hero-btn { grid-column: 1 / -1; justify-self: start; }
   .account-dashboard-page .account-quick-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== LOT 32-F — Refonte premium Mon espace ===== */
+.account-dashboard-page .account-hub-head {
+  background: linear-gradient(160deg, rgba(21,101,192,.05), rgba(0,184,212,.04));
+  border-radius: 32px;
+  padding: 40px 40px 28px;
+}
+.account-dashboard-page .account-hub-head .dashboard-hero {
+  background: none;
+  border-radius: 0;
+  padding: 0 0 28px;
+}
+.account-dashboard-page .account-hub-head .dashboard-top-cards {
+  gap: 20px;
+}
+
+.account-dashboard-page .account-quick-primary {
+  align-items: center;
+  background: linear-gradient(135deg, rgba(21,101,192,.06), rgba(0,184,212,.05));
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 16px;
+  color: inherit;
+  display: flex;
+  gap: 16px;
+  padding: 18px 20px;
+  text-decoration: none;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.account-dashboard-page .account-quick-primary:hover {
+  border-color: rgba(21,101,192,.35);
+  box-shadow: 0 14px 30px rgba(15,23,42,.08);
+  transform: translateY(-1px);
+}
+.account-dashboard-page .account-quick-primary-icon {
+  align-items: center; background: #fff; border-radius: 10px; color: var(--primary);
+  display: inline-flex; flex: 0 0 auto; height: 40px; justify-content: center; width: 40px;
+}
+.account-dashboard-page .account-quick-primary-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.account-dashboard-page .account-quick-primary-text strong { color: #0a2b66; font-size: 15px; font-weight: 800; }
+.account-dashboard-page .account-quick-primary-text small { color: #64748b; font-size: 12.5px; font-weight: 600; }
+.account-dashboard-page .account-quick-primary-cta {
+  align-items: center; color: var(--primary); display: inline-flex; flex: 0 0 auto;
+  font-size: 12.5px; font-weight: 900; gap: 4px; white-space: nowrap;
+}
+.account-dashboard-page .account-quick-primary-cta svg { height: 14px; width: 14px; }
+
+.account-dashboard-page .account-hub-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0,1.4fr) minmax(340px,1fr);
+  margin-top: 28px;
+}
+
+.account-dashboard-page .dashboard-security-strip { background: linear-gradient(135deg, rgba(21,101,192,.05), rgba(0,184,212,.04)); }
+.account-dashboard-page .account-bottom-legal-access { background: linear-gradient(135deg, rgba(21,101,192,.05), rgba(0,184,212,.04)); }
+
+@media (max-width: 1024px) {
+  .account-dashboard-page .account-hub-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .account-dashboard-page .account-hub-head { padding: 28px 22px 20px; }
+  .account-dashboard-page .account-quick-primary { align-items: flex-start; flex-wrap: wrap; }
+  .account-dashboard-page .account-quick-primary-cta { margin-left: 56px; }
 }
 

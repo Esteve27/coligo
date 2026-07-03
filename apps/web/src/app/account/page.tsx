@@ -813,8 +813,8 @@ export default function AccountPage() {
           <div className="dashboard-hero-text">
             <span className="dashboard-hero-badge">
               {isTravelerAccount
-                ? tr(language, 'Compte voyageur', 'Traveler account')
-                : tr(language, 'Compte expéditeur', 'Sender account')}
+                ? tr(language, 'Espace voyageur', 'Traveler space')
+                : tr(language, 'Espace expéditeur', 'Sender space')}
             </span>
 
             <h1>
