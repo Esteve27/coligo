@@ -8293,3 +8293,58 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .parcels-list-page .parcel-status-done { background: #eafbf0; border: 1px solid rgba(22,163,74,.25); color: #16803d; }
 .parcels-list-page .parcel-status-muted { background: #f1f3f7; border: 1px solid rgba(100,116,139,.25); color: #55617a; }
 
+/* ===== LOT 34-B — Refonte premium cartes Mes trajets ===== */
+.trips-list-page .parcel-list-card {
+  border-color: rgba(210,228,250,.95);
+}
+
+.trips-list-page .trips-card-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.trips-list-page .trips-card-date {
+  color: var(--muted);
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.trips-list-page .trip-status-pending { background: #fff4e5; border: 1px solid rgba(217,133,47,.28); color: #b06a1c; }
+.trips-list-page .trip-status-active { background: #eaf6ff; border: 1px solid rgba(8,119,232,.25); color: #0b6fc9; }
+.trips-list-page .trip-status-done { background: #eafbf0; border: 1px solid rgba(22,163,74,.25); color: #16803d; }
+.trips-list-page .trip-status-muted { background: #f1f3f7; border: 1px solid rgba(100,116,139,.25); color: #55617a; }
+
+.trips-list-page .trip-list-details {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.trips-list-page .parcel-list-description p {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.trips-list-page .trips-card-actions {
+  justify-content: space-between;
+}
+
+.trips-list-page .trips-card-actions .btn.danger {
+  background: #fff5f5;
+  border-color: rgba(220,38,38,.28);
+  color: #dc2626;
+}
+.trips-list-page .trips-card-actions .btn.danger:hover {
+  background: #ffe4e4;
+}
+
+@media (max-width: 640px) {
+  .trips-list-page .trips-card-header { flex-direction: column; }
+  .trips-list-page .trip-list-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trips-list-page .trips-card-actions { align-items: stretch; flex-direction: column; }
+}
+

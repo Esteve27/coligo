@@ -190,6 +190,16 @@ function canDeleteTrip(trip: TripItem) {
   return !['booked', 'in_progress', 'completed', 'cancelled'].includes(status);
 }
 
+function getStatusToneClass(status: string | undefined) {
+  const normalized = (status ?? '').toLowerCase();
+
+  if (['completed', 'delivered'].includes(normalized)) return 'trip-status-done';
+  if (['cancelled', 'rejected'].includes(normalized)) return 'trip-status-muted';
+  if (['matched', 'booked', 'in_progress', 'active'].includes(normalized)) return 'trip-status-active';
+
+  return 'trip-status-pending';
+}
+
 export default function TripsPage() {
   const { language } = useLanguage();
   const t = translations[language].trips.list;
@@ -479,25 +489,18 @@ export default function TripsPage() {
           <div className="parcels-list">
             {visibleTrips.map((trip) => (
               <article className="parcel-list-card trip-list-card" key={trip.id}>
-                <div className="parcel-list-main">
-                  <span className="account-card-label">
-                    {getStatusLabel(trip.status, language)}
-                  </span>
+                <div className="trips-card-header">
+                  <div className="parcel-list-main">
+                    <span className={`account-card-label ${getStatusToneClass(trip.status)}`}>
+                      {getStatusLabel(trip.status, language)}
+                    </span>
 
-                  <h2>{getTripRoute(trip)}</h2>
+                    <h2>{getTripRoute(trip)}</h2>
 
-                  <div className="trip-meta-lines">
-                    <p>
-                      {t.cardTravelerTrip}
-                      {' · '}
-                      {getTripCountryRoute(trip)}
-                    </p>
-
-                    <p>
-                      {t.cardPublishedOn}{' '}
-                      {formatDate(trip.createdAt, language)}
-                    </p>
+                    <p>{getTripCountryRoute(trip)}</p>
                   </div>
+
+                  <span className="trips-card-date">{formatDate(trip.createdAt, language)}</span>
                 </div>
 
                 <div className="parcel-list-details trip-list-details">
@@ -536,7 +539,7 @@ export default function TripsPage() {
                 ) : null}
 
                 {canDeleteTrip(trip) ? (
-                  <div className="parcel-list-actions">
+                  <div className="parcel-list-actions trips-card-actions">
                     <Link href={`/trips/${trip.id}/edit`} className="btn secondary">
                       {t.edit}
                     </Link>
