@@ -615,7 +615,7 @@ export function AiSupportFloatingButton() {
           background: linear-gradient(135deg, #0f6fd6 0%, #11b5d8 100%);
           border: 1px solid rgba(255, 255, 255, 0.65);
           border-radius: 999px;
-          bottom: 24px;
+          bottom: 72px;
           box-shadow:
             0 22px 55px rgba(15, 111, 214, 0.35),
             0 10px 25px rgba(17, 181, 216, 0.28);
@@ -696,7 +696,7 @@ export function AiSupportFloatingButton() {
           background: rgba(255, 255, 255, 0.97);
           border: 1px solid rgba(8, 126, 232, 0.16);
           border-radius: 26px;
-          bottom: 94px;
+          bottom: 142px;
           box-shadow: 0 30px 90px rgba(15, 23, 42, 0.24);
           display: flex;
           flex-direction: column;
@@ -1011,7 +1011,7 @@ export function AiSupportFloatingButton() {
 
         @media (max-width: 720px) {
           .coligo-assistance-floating-button {
-            bottom: 18px;
+            bottom: 84px;
             height: 58px;
             min-width: 58px;
             padding: 0 15px;
@@ -1028,8 +1028,8 @@ export function AiSupportFloatingButton() {
           }
 
           .coligo-assistance-widget {
-            bottom: 86px;
-            height: min(590px, calc(100vh - 110px));
+            bottom: 152px;
+            height: min(520px, calc(100vh - 190px));
             right: 14px;
             width: calc(100vw - 28px);
           }
