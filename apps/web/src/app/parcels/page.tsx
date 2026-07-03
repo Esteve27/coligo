@@ -217,6 +217,12 @@ function canDeleteParcel(parcel: ParcelItem) {
   return !['booked', 'in_transit', 'delivered'].includes(status);
 }
 
+function canEditParcel(parcel: ParcelItem) {
+  const status = (parcel.status ?? '').toLowerCase();
+
+  return !['booked', 'in_transit', 'delivered', 'cancelled'].includes(status);
+}
+
 function canFindCompatibleTrip(parcel: ParcelItem) {
   const status = (parcel.status ?? '').toLowerCase();
 
@@ -271,9 +277,20 @@ function getParcelCategoryLabel(category: string | undefined, language: Language
   return language === 'en' ? en[normalized] ?? category : fr[normalized] ?? category;
 }
 
+function getStatusToneClass(status: string | undefined) {
+  const normalized = (status ?? '').toLowerCase();
+
+  if (['delivered', 'completed'].includes(normalized)) return 'parcel-status-done';
+  if (['cancelled', 'rejected'].includes(normalized)) return 'parcel-status-muted';
+  if (['matched', 'booked', 'in_transit', 'in_progress'].includes(normalized)) return 'parcel-status-active';
+
+  return 'parcel-status-pending';
+}
+
 export default function ParcelsPage() {
   const { language } = useLanguage();
   const t = translations[language].parcels.list;
+  const sendParcelLabel = language === 'en' ? 'Send a parcel' : 'Envoyer un colis';
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [parcels, setParcels] = useState<ParcelItem[]>([]);
@@ -481,7 +498,7 @@ export default function ParcelsPage() {
               </Link>
             ) : (
               <Link href="/parcels/new" className="btn primary">
-                {t.sendParcel}
+                {sendParcelLabel}
               </Link>
             )}
 
@@ -521,7 +538,7 @@ export default function ParcelsPage() {
                 </Link>
               ) : (
                 <Link href="/parcels/new" className="btn primary">
-                  {t.publishParcel}
+                  {sendParcelLabel}
                 </Link>
               )}
 
@@ -537,7 +554,7 @@ export default function ParcelsPage() {
             {visibleParcels.map((parcel) => (
               <article className="parcel-list-card" key={parcel.id}>
                 <div className="parcel-list-main">
-                  <span className="account-card-label">
+                  <span className={`account-card-label ${getStatusToneClass(parcel.status)}`}>
                     {getStatusLabel(parcel.status, language)}
                   </span>
 
@@ -585,11 +602,14 @@ export default function ParcelsPage() {
                   <p>{parcel.description ?? '—'}</p>
                 </div>
 
-                {canFindCompatibleTrip(parcel) || canDeleteParcel(parcel) ? (
+                {canEditParcel(parcel) || canFindCompatibleTrip(parcel) || canDeleteParcel(parcel) ? (
                   <div className="parcel-list-actions">
-                    <Link href={`/parcels/${parcel.id}/edit`} className="btn secondary">
-                      {t.edit}
-                    </Link>
+                    {canEditParcel(parcel) ? (
+                      <Link href={`/parcels/${parcel.id}/edit`} className="btn secondary">
+                        {t.edit}
+                      </Link>
+                    ) : null}
+
                     {canFindCompatibleTrip(parcel) ? (
                       <Link href={`/matching?parcelId=${parcel.id}`} className="btn primary">
                         {t.findTrip}
