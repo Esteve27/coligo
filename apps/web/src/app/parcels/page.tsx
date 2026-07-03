@@ -553,16 +553,20 @@ export default function ParcelsPage() {
           <div className="parcels-list">
             {visibleParcels.map((parcel) => (
               <article className="parcel-list-card" key={parcel.id}>
-                <div className="parcel-list-main">
-                  <span className={`account-card-label ${getStatusToneClass(parcel.status)}`}>
-                    {getStatusLabel(parcel.status, language)}
-                  </span>
+                <div className="parcels-card-header">
+                  <div className="parcel-list-main">
+                    <span className={`account-card-label ${getStatusToneClass(parcel.status)}`}>
+                      {getStatusLabel(parcel.status, language)}
+                    </span>
 
-                  <h2>{getParcelCategoryLabel(parcel.category, language)}</h2>
+                    <h2>{getParcelCategoryLabel(parcel.category, language)}</h2>
 
-                  <p>
-                    {getParcelDeparture(parcel)} → {getParcelArrival(parcel)}
-                  </p>
+                    <p>
+                      {getParcelDeparture(parcel)} → {getParcelArrival(parcel)}
+                    </p>
+                  </div>
+
+                  <span className="parcels-card-date">{formatDate(parcel.createdAt, language)}</span>
                 </div>
 
                 <div className="parcel-list-details">
@@ -590,11 +594,6 @@ export default function ParcelsPage() {
                       )}
                     </strong>
                   </div>
-
-                  <div>
-                    <span>{t.cardPublishedLabel}</span>
-                    <strong>{formatDate(parcel.createdAt, language)}</strong>
-                  </div>
                 </div>
 
                 <div className="parcel-list-description">
@@ -604,17 +603,19 @@ export default function ParcelsPage() {
 
                 {canEditParcel(parcel) || canFindCompatibleTrip(parcel) || canDeleteParcel(parcel) ? (
                   <div className="parcel-list-actions">
-                    {canEditParcel(parcel) ? (
-                      <Link href={`/parcels/${parcel.id}/edit`} className="btn secondary">
-                        {t.edit}
-                      </Link>
-                    ) : null}
+                    <div className="parcels-card-actions-main">
+                      {canFindCompatibleTrip(parcel) ? (
+                        <Link href={`/matching?parcelId=${parcel.id}`} className="btn primary">
+                          {t.findTrip}
+                        </Link>
+                      ) : null}
 
-                    {canFindCompatibleTrip(parcel) ? (
-                      <Link href={`/matching?parcelId=${parcel.id}`} className="btn primary">
-                        {t.findTrip}
-                      </Link>
-                    ) : null}
+                      {canEditParcel(parcel) ? (
+                        <Link href={`/parcels/${parcel.id}/edit`} className="btn secondary">
+                          {t.edit}
+                        </Link>
+                      ) : null}
+                    </div>
 
                     {canDeleteParcel(parcel) ? (
                       <button
