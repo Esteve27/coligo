@@ -1621,161 +1621,174 @@ export default function BookingsPage() {
                         showDeliveryProof ||
                         secondaryActions.length > 0) ? (
                         <div className="booking-workflow-actions">
-                          {canPayStripe ? (
-                            <button
-                              type="button"
-                              className="btn pay pending-payment-btn"
-                              disabled={isUpdating}
-                              onClick={() => payBookingWithStripe(booking)}
-                            >
-                              {isUpdating
-                                ? language === 'en'
-                                  ? 'Opening payment...'
-                                  : 'Ouverture du paiement...'
-                                : language === 'en'
-                                  ? 'Pay delivery'
-                                  : 'Payer la livraison'}
-                            </button>
-                          ) : null}
+                          {(canPayStripe || showPickupProof || primaryAction || showDeliveryProof) ? (
+                            <div className="booking-actions-group booking-actions-primary">
+                              {canPayStripe ? (
+                                <button
+                                  type="button"
+                                  className="btn pay pending-payment-btn"
+                                  disabled={isUpdating}
+                                  onClick={() => payBookingWithStripe(booking)}
+                                >
+                                  {isUpdating
+                                    ? language === 'en'
+                                      ? 'Opening payment...'
+                                      : 'Ouverture du paiement...'
+                                    : language === 'en'
+                                      ? 'Pay delivery'
+                                      : 'Payer la livraison'}
+                                </button>
+                              ) : null}
 
-                          {canRefundBooking ? (
-                            <button
-                              type="button"
-                              className="btn danger"
-                              disabled={isUpdating}
-                              onClick={() => cancelBookingWithRefund(booking)}
-                            >
-                              {isUpdating
-                                ? language === 'en'
-                                  ? 'Refunding...'
-                                  : 'Remboursement...'
-                                : language === 'en'
-                                  ? 'Cancel and refund'
-                                  : 'Annuler et rembourser'}
-                            </button>
-                          ) : null}
+                              {showPickupProof ? (
+                                <div className="booking-code-action">
+                                  <input
+                                    value={codeInputs[booking.id]?.pickupCode ?? ''}
+                                    onChange={(event) =>
+                                      updateCodeInput(
+                                        booking.id,
+                                        'pickupCode',
+                                        event.target.value,
+                                      )
+                                    }
+                                    placeholder={
+                                      language === 'en'
+                                        ? 'Pickup code'
+                                        : 'Code de récupération'
+                                    }
+                                  />
 
-                          {canOpenBookingDispute ? (
-                            <Link
-                              href={`/disputes/new?bookingId=${booking.id}`}
-                              className="btn danger"
-                            >
-                              {language === 'en' ? 'Open dispute' : 'Ouvrir un litige'}
-                            </Link>
-                          ) : null}
-                          {canMessageCurrentBooking ? (
-                            <Link
-                              href={`/messages?bookingId=${booking.id}`}
-                              className="btn secondary"
-                            >
-                              Message
-                            </Link>
-                          ) : null}
+                                  <button
+                                    type="button"
+                                    className="btn primary"
+                                    disabled={isUpdating}
+                                    onClick={() => confirmPickupWithCode(booking)}
+                                  >
+                                    {isUpdating
+                                      ? language === 'en'
+                                        ? 'Confirming...'
+                                        : 'Confirmation...'
+                                      : language === 'en'
+                                        ? 'Confirm pickup'
+                                        : 'Confirmer la récupération'}
+                                  </button>
+                                </div>
+                              ) : null}
 
-                          {showPickupProof ? (
-                            <div className="booking-code-action">
-                              <input
-                                value={codeInputs[booking.id]?.pickupCode ?? ''}
-                                onChange={(event) =>
-                                  updateCodeInput(
-                                    booking.id,
-                                    'pickupCode',
-                                    event.target.value,
-                                  )
-                                }
-                                placeholder={
-                                  language === 'en'
-                                    ? 'Pickup code'
-                                    : 'Code de récupération'
-                                }
-                              />
+                              {primaryAction ? (
+                                <button
+                                  type="button"
+                                  className={`btn ${primaryAction.variant}`}
+                                  disabled={isUpdating}
+                                  onClick={() =>
+                                    updateBookingStatus(booking, primaryAction.nextStatus)
+                                  }
+                                >
+                                  {isUpdating
+                                    ? language === 'en'
+                                      ? 'Updating...'
+                                      : 'Mise à jour...'
+                                    : primaryAction.label}
+                                </button>
+                              ) : null}
 
-                              <button
-                                type="button"
-                                className="btn primary"
-                                disabled={isUpdating}
-                                onClick={() => confirmPickupWithCode(booking)}
-                              >
-                                {isUpdating
-                                  ? language === 'en'
-                                    ? 'Confirming...'
-                                    : 'Confirmation...'
-                                  : language === 'en'
-                                    ? 'Confirm pickup'
-                                    : 'Confirmer la récupération'}
-                              </button>
+                              {showDeliveryProof ? (
+                                <div className="booking-code-action">
+                                  <input
+                                    value={codeInputs[booking.id]?.deliveryCode ?? ''}
+                                    onChange={(event) =>
+                                      updateCodeInput(
+                                        booking.id,
+                                        'deliveryCode',
+                                        event.target.value,
+                                      )
+                                    }
+                                    placeholder={
+                                      language === 'en'
+                                        ? 'Delivery code'
+                                        : 'Code de livraison'
+                                    }
+                                  />
+
+                                  <button
+                                    type="button"
+                                    className="btn primary"
+                                    disabled={isUpdating}
+                                    onClick={() => confirmDeliveryWithCode(booking)}
+                                  >
+                                    {isUpdating
+                                      ? language === 'en'
+                                        ? 'Confirming...'
+                                        : 'Confirmation...'
+                                      : language === 'en'
+                                        ? 'Confirm delivery'
+                                        : 'Confirmer la livraison'}
+                                  </button>
+                                </div>
+                              ) : null}
                             </div>
                           ) : null}
 
-                          {primaryAction ? (
-                            <button
-                              type="button"
-                              className={`btn ${primaryAction.variant}`}
-                              disabled={isUpdating}
-                              onClick={() =>
-                                updateBookingStatus(booking, primaryAction.nextStatus)
-                              }
-                            >
-                              {isUpdating
-                                ? language === 'en'
-                                  ? 'Updating...'
-                                  : 'Mise à jour...'
-                                : primaryAction.label}
-                            </button>
-                          ) : null}
+                          {(canMessageCurrentBooking || secondaryActions.length > 0) ? (
+                            <div className="booking-actions-group booking-actions-secondary">
+                              {canMessageCurrentBooking ? (
+                                <Link
+                                  href={`/messages?bookingId=${booking.id}`}
+                                  className="btn secondary"
+                                >
+                                  Message
+                                </Link>
+                              ) : null}
 
-                          {showDeliveryProof ? (
-                            <div className="booking-code-action">
-                              <input
-                                value={codeInputs[booking.id]?.deliveryCode ?? ''}
-                                onChange={(event) =>
-                                  updateCodeInput(
-                                    booking.id,
-                                    'deliveryCode',
-                                    event.target.value,
-                                  )
-                                }
-                                placeholder={
-                                  language === 'en'
-                                    ? 'Delivery code'
-                                    : 'Code de livraison'
-                                }
-                              />
-
-                              <button
-                                type="button"
-                                className="btn primary"
-                                disabled={isUpdating}
-                                onClick={() => confirmDeliveryWithCode(booking)}
-                              >
-                                {isUpdating
-                                  ? language === 'en'
-                                    ? 'Confirming...'
-                                    : 'Confirmation...'
-                                  : language === 'en'
-                                    ? 'Confirm delivery'
-                                    : 'Confirmer la livraison'}
-                              </button>
+                              {secondaryActions.map((action) => (
+                                <button
+                                  type="button"
+                                  className={`btn ${action.variant}`}
+                                  disabled={isUpdating}
+                                  key={action.nextStatus}
+                                  onClick={() =>
+                                    updateBookingStatus(booking, action.nextStatus)
+                                  }
+                                >
+                                  {isUpdating
+                                    ? language === 'en'
+                                      ? 'Updating...'
+                                      : 'Mise à jour...'
+                                    : action.label}
+                                </button>
+                              ))}
                             </div>
                           ) : null}
 
-                          {secondaryActions.map((action) => (
-                            <button
-                              type="button"
-                              className={`btn ${action.variant}`}
-                              disabled={isUpdating}
-                              key={action.nextStatus}
-                              onClick={() =>
-                                updateBookingStatus(booking, action.nextStatus)
-                              }
-                            >
-                              {isUpdating
-                                ? language === 'en'
-                                  ? 'Updating...'
-                                  : 'Mise à jour...'
-                                : action.label}
-                            </button>
-                          ))}
+                          {(canRefundBooking || canOpenBookingDispute) ? (
+                            <div className="booking-actions-group booking-actions-sensitive">
+                              {canRefundBooking ? (
+                                <button
+                                  type="button"
+                                  className="btn danger"
+                                  disabled={isUpdating}
+                                  onClick={() => cancelBookingWithRefund(booking)}
+                                >
+                                  {isUpdating
+                                    ? language === 'en'
+                                      ? 'Refunding...'
+                                      : 'Remboursement...'
+                                    : language === 'en'
+                                      ? 'Cancel and refund'
+                                      : 'Annuler et rembourser'}
+                                </button>
+                              ) : null}
+
+                              {canOpenBookingDispute ? (
+                                <Link
+                                  href={`/disputes/new?bookingId=${booking.id}`}
+                                  className="btn danger"
+                                >
+                                  {language === 'en' ? 'Open dispute' : 'Ouvrir un litige'}
+                                </Link>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
                       ) : null}
 

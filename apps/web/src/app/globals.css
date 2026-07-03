@@ -8383,3 +8383,39 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   color: #d4a62a;
 }
 
+/* ===== LOT 35-D-FIX — Hiérarchie visuelle des actions Mes réservations (ordre DOM) ===== */
+.bookings-workflow-page .booking-workflow-actions {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bookings-workflow-page .booking-actions-group {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.bookings-workflow-page .booking-actions-sensitive {
+  border-top: 1px solid rgba(210,228,250,.6);
+  padding-top: 14px;
+  width: 100%;
+}
+
+.bookings-workflow-page .booking-workflow-actions .btn.danger {
+  background: #fff5f5;
+  border-color: rgba(220,38,38,.28);
+  color: #dc2626;
+}
+.bookings-workflow-page .booking-workflow-actions .btn.danger:hover {
+  background: #ffe4e4;
+}
+
+@media (max-width: 640px) {
+  .bookings-workflow-page .booking-actions-group { align-items: stretch; flex-direction: column; }
+  .bookings-workflow-page .booking-code-action { align-items: stretch; flex-direction: column; }
+  .bookings-workflow-page .booking-code-action input { width: 100%; }
+}
+
