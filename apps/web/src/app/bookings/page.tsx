@@ -320,6 +320,21 @@ function getPaymentBadgeClass(status?: string) {
   return 'payment-pending';
 }
 
+function getBookingStatusToneClass(status: string | undefined) {
+  const normalized = (status ?? '').toLowerCase();
+
+  if (['delivered', 'completed'].includes(normalized)) return 'booking-status-done';
+  if (['cancelled', 'rejected', 'refunded'].includes(normalized)) return 'booking-status-muted';
+  if (['disputed', 'dispute', 'issue'].includes(normalized)) return 'booking-status-dispute';
+  if (
+    ['accepted', 'confirmed', 'paid', 'active', 'in_progress', 'picked_up', 'in_transit'].includes(normalized)
+  ) {
+    return 'booking-status-active';
+  }
+
+  return 'booking-status-pending';
+}
+
 function getBookingFee(booking: BookingItem) {
   return booking.priceLocal ?? booking.priceUsd;
 }
@@ -655,6 +670,32 @@ function getSuccessMessage(nextStatus: BookingStatusValue, language: Language) {
   return language === 'en'
     ? en[nextStatus] ?? 'Booking updated.'
     : fr[nextStatus] ?? 'Réservation mise à jour.';
+}
+
+function renderRatingStars(rating: number | undefined) {
+  const safeRating = Math.max(0, Math.min(5, Math.round(Number(rating ?? 0))));
+
+  return (
+    <span
+      className="booking-review-stars"
+      aria-label={`${safeRating} sur 5`}
+      title={`${safeRating} / 5`}
+    >
+      {Array.from({ length: 5 }).map((_, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={
+            index < safeRating
+              ? 'booking-review-star filled'
+              : 'booking-review-star'
+          }
+        >
+          ★
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export default function BookingsPage() {
@@ -1420,11 +1461,11 @@ export default function BookingsPage() {
                   key={booking.id}
                 >
                   <div className="booking-top-row">
-                    <span className="account-card-label booking-top-badge">
-                      {language === 'en' ? 'Booking' : 'Réservation'}
-                    </span>
-
-                    <span className="status-pill booking-top-badge">
+                    <span
+                      className={`status-pill booking-top-badge ${getBookingStatusToneClass(
+                        booking.status,
+                      )}`}
+                    >
                       {getStatusLabel(booking.status, language)}
                     </span>
 
@@ -1822,7 +1863,9 @@ export default function BookingsPage() {
                               : 'Avis déjà envoyé'}
                           </span>
 
-                          <strong>{existingReview.rating ?? '—'} / 5</strong>
+                          <div className="booking-review-rating">
+                            {renderRatingStars(existingReview.rating)}
+                          </div>
 
                           {existingReview.comment ? (
                             <p>{existingReview.comment}</p>
