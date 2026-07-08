@@ -3373,6 +3373,146 @@ button { cursor: pointer; }
   }
 }
 
+/* ===== LOT 38-C-1 — Refonte visuelle notifications ===== */
+
+/* Layout carte : pastille icône + contenu (remplace la colonne auto vestigiale) */
+.notifications-page .notification-card {
+  --ntf-accent: #0ea5b7;
+  --ntf-soft: #e0f2fe;
+  --ntf-ink: #0369a1;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: auto 1fr;
+}
+
+/* Mapping couleur par type (variables héritées par le badge et la pastille) */
+.notifications-page .notification-card.type-booking {
+  --ntf-accent: #0869d3;
+  --ntf-soft: #e0edff;
+  --ntf-ink: #0b4a9c;
+}
+.notifications-page .notification-card.type-payment {
+  --ntf-accent: #0e9f6e;
+  --ntf-soft: #dcfce7;
+  --ntf-ink: #116a44;
+}
+.notifications-page .notification-card.type-payout {
+  --ntf-accent: #0891b2;
+  --ntf-soft: #cffafe;
+  --ntf-ink: #0e7490;
+}
+.notifications-page .notification-card.type-dispute {
+  --ntf-accent: #ef6c1a;
+  --ntf-soft: #ffedd5;
+  --ntf-ink: #9a3412;
+}
+.notifications-page .notification-card.type-kyc {
+  --ntf-accent: #7c3aed;
+  --ntf-soft: #ede9fe;
+  --ntf-ink: #5b21b6;
+}
+.notifications-page .notification-card.type-review {
+  --ntf-accent: #d69e2e;
+  --ntf-soft: #fef3c7;
+  --ntf-ink: #8a5a08;
+}
+.notifications-page .notification-card.type-system {
+  --ntf-accent: #64748b;
+  --ntf-soft: #eef2f7;
+  --ntf-ink: #475569;
+}
+.notifications-page .notification-card.type-support {
+  --ntf-accent: #0891b2;
+  --ntf-soft: #cffafe;
+  --ntf-ink: #0e7490;
+}
+
+/* Badge type colorisé via variables */
+.notifications-page .notification-type {
+  background: var(--ntf-soft);
+  color: var(--ntf-ink);
+}
+
+/* Pastille icône ronde tintée par type */
+.notifications-page .notification-type-icon {
+  align-items: center;
+  background: var(--ntf-soft);
+  border: 1px solid rgba(8, 126, 232, 0.16);
+  border-radius: 14px;
+  color: var(--ntf-ink);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 950;
+  height: 44px;
+  justify-content: center;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  width: 44px;
+}
+
+/* Non-lu : point + fond légèrement renforcé */
+.notifications-page .notification-card.unread {
+  background: linear-gradient(135deg, #e6fbff, #ffffff);
+}
+.notifications-page .notification-unread-dot {
+  background: #05b8ca;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px rgba(5, 184, 202, 0.16);
+  display: inline-block;
+  height: 9px;
+  margin-right: 9px;
+  vertical-align: middle;
+  width: 9px;
+}
+
+/* Urgence (dispute / kyc) : accent gauche discret dans la couleur du type */
+.notifications-page .notification-card.urgent {
+  border-left: 4px solid var(--ntf-accent);
+}
+
+/* Hiérarchie des meta */
+.notifications-page .notification-status {
+  background: #eef2f7;
+  color: #475569;
+}
+.notifications-page .notification-card.unread .notification-status {
+  background: #cffafe;
+  color: #0e7490;
+}
+.notifications-page .notification-readat {
+  background: transparent;
+  color: #94a3b8;
+  padding: 6px 2px;
+}
+.notifications-page .notification-open {
+  background: #ecfeff;
+  color: #0e7490;
+}
+
+/* Skeleton */
+.notifications-page .notifications-skeleton-list {
+  display: grid;
+  gap: 16px;
+}
+.notifications-page .notification-skeleton-card {
+  animation: notifications-shimmer 1.4s ease infinite;
+  background: linear-gradient(90deg, #eef4fb 25%, #f6faff 37%, #eef4fb 63%);
+  background-size: 400% 100%;
+  border-radius: 24px;
+  height: 140px;
+}
+
+@keyframes notifications-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
 /* ===== Notifications : icône seule ===== */
 
 .dashboard-nav-link.notification-icon-only {

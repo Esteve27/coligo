@@ -334,6 +334,32 @@ function getTypeLabel(notification: NotificationItem, language: Language) {
   return labels[key]?.[language] ?? notification.type ?? labels.system[language];
 }
 
+function getNotificationTypeKey(notification: NotificationItem): string {
+  if (isSupportNotification(notification)) {
+    return 'support';
+  }
+
+  const known = ['booking', 'payment', 'payout', 'dispute', 'kyc', 'review', 'system'];
+  const key = (notification.type ?? 'system').toLowerCase();
+
+  return known.includes(key) ? key : 'system';
+}
+
+function getNotificationTypeIcon(typeKey: string): string {
+  const icons: Record<string, string> = {
+    booking: 'R',
+    payment: '$',
+    payout: '↗',
+    dispute: '!',
+    kyc: 'ID',
+    review: '★',
+    support: '?',
+    system: 'i',
+  };
+
+  return icons[typeKey] ?? icons.system;
+}
+
 function getStatusLabel(status: string | undefined, language: Language) {
   if (status === 'unread') return language === 'fr' ? 'Non lue' : 'Unread';
   if (status === 'read') return language === 'fr' ? 'Lue' : 'Read';
@@ -876,7 +902,14 @@ export default function NotificationsPage() {
           </button>
         </div>
 
-        {loading ? <div className="account-loading">{text.loading}</div> : null}
+        {loading ? (
+          <div className="notifications-skeleton-list" aria-hidden="true">
+            <div className="notification-skeleton-card" />
+            <div className="notification-skeleton-card" />
+            <div className="notification-skeleton-card" />
+            <div className="notification-skeleton-card" />
+          </div>
+        ) : null}
 
         {error ? <p className="form-error">{translateNotificationText(error, language)}</p> : null}
         {success ? <p className="form-success">{success}</p> : null}
@@ -898,6 +931,8 @@ export default function NotificationsPage() {
               const isUnread = notification.status === 'unread';
               const isUpdating = actionLoadingId === notification.id;
               const isClickable = Boolean(link);
+              const typeKey = getNotificationTypeKey(notification);
+              const isUrgent = typeKey === 'dispute' || typeKey === 'kyc';
               const translatedTitle = translateNotificationTitle(
                 notification,
                 language,
@@ -912,7 +947,9 @@ export default function NotificationsPage() {
                   key={notification.id}
                   className={[
                     'notification-card',
+                    `type-${typeKey}`,
                     isUnread ? 'unread' : '',
+                    isUrgent ? 'urgent' : '',
                     isClickable ? 'clickable' : '',
                     isUpdating ? 'updating' : '',
                   ]
@@ -929,6 +966,10 @@ export default function NotificationsPage() {
                     handleNotificationKeyDown(event, notification)
                   }
                 >
+                  <span className="notification-type-icon" aria-hidden="true">
+                    {getNotificationTypeIcon(typeKey)}
+                  </span>
+
                   <div className="notification-card-main">
                     <div className="notification-card-top">
                       <span className="notification-type">
@@ -940,20 +981,32 @@ export default function NotificationsPage() {
                       </span>
                     </div>
 
-                    <h2>{translatedTitle}</h2>
+                    <h2>
+                      {isUnread ? (
+                        <span
+                          className="notification-unread-dot"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {translatedTitle}
+                    </h2>
 
                     <p>{translatedMessage}</p>
 
                     <div className="notification-meta">
-                      <span>{getStatusLabel(notification.status, language)}</span>
+                      <span className="notification-status">
+                        {getStatusLabel(notification.status, language)}
+                      </span>
 
                       {notification.readAt ? (
-                        <span>
+                        <span className="notification-readat">
                           {text.readAt} {formatDateTime(notification.readAt, language)}
                         </span>
                       ) : null}
 
-                      {isClickable ? <span>{text.openLabel}</span> : null}
+                      {isClickable ? (
+                        <span className="notification-open">{text.openLabel}</span>
+                      ) : null}
                     </div>
                   </div>
                 </article>
