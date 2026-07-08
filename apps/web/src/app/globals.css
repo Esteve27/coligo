@@ -4813,6 +4813,91 @@ button { cursor: pointer; }
   justify-content: flex-start;
 }
 
+/* ===== LOT 37-C-1 — Polish UX (skeleton, sécurité, rôle, panneau vide) ===== */
+
+.messages-page .messages-thread-panel.empty {
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+}
+
+.messages-page .messages-safety-notice {
+  align-items: center;
+  background: #eef6ff;
+  border: 1px solid rgba(8, 126, 232, 0.18);
+  border-radius: 14px;
+  color: #0f4c81;
+  display: flex;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0;
+  min-height: 0;
+  padding: 9px 12px;
+}
+
+.messages-page .messages-role-chip {
+  background: #e0f2fe;
+  border-radius: 999px;
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  margin-left: 10px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.messages-page .messages-skeleton-list {
+  display: grid;
+  gap: 10px;
+}
+
+.messages-page .messages-skeleton-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.messages-page .messages-skeleton-card {
+  border-radius: 20px;
+  height: 92px;
+}
+
+.messages-page .messages-skeleton-bubble {
+  border-radius: 20px;
+  height: 64px;
+  max-width: min(620px, 85%);
+}
+
+.messages-page .messages-skeleton-bubble.mine {
+  align-self: flex-end;
+  width: 55%;
+}
+
+.messages-page .messages-skeleton-bubble.received {
+  align-self: flex-start;
+  width: 65%;
+}
+
+.messages-page .messages-skeleton-card,
+.messages-page .messages-skeleton-bubble {
+  animation: messages-shimmer 1.4s ease infinite;
+  background: linear-gradient(90deg, #eef4fb 25%, #f6faff 37%, #eef4fb 63%);
+  background-size: 400% 100%;
+}
+
+@keyframes messages-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
 .message-report-button {
   border: 1px solid rgba(239, 68, 68, 0.24);
   border-radius: 999px;

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   apiJson,
   getActionBlockedFromError,
@@ -152,6 +152,8 @@ const msgText = {
     composerPlaceholder: 'Écrivez votre message...',
     composerInfo:
       'Les messages sont limités aux utilisateurs liés à cette réservation.',
+    safetyNotice:
+      'Pour votre sécurité, ne partagez pas vos coordonnées ni de moyen de paiement hors ColiGo.',
     sendLoading: 'Envoi...',
     send: 'Envoyer',
     viewBooking: 'Voir réservation',
@@ -199,6 +201,8 @@ const msgText = {
     hiddenMessage: 'Hidden message',
     composerPlaceholder: 'Write your message...',
     composerInfo: 'Messages are limited to users linked to this booking.',
+    safetyNotice:
+      'For your safety, do not share contact details or payment methods outside ColiGo.',
     sendLoading: 'Sending...',
     send: 'Send',
     viewBooking: 'View booking',
@@ -262,6 +266,24 @@ function getConversationTitle(conversation: ConversationItem, language = 'fr') {
     conversation.booking?.parcel?.title ??
     `${language === 'en' ? 'Booking' : 'Réservation'} ${conversation.bookingId.slice(0, 8)}`
   );
+}
+
+function getCounterpartRole(
+  booking?: BookingItem | null,
+  userId?: string,
+  language = 'fr',
+) {
+  if (!booking || !userId) return '';
+
+  if (booking.senderId === userId) {
+    return language === 'en' ? 'Traveler' : 'Voyageur';
+  }
+
+  if (booking.travelerId === userId) {
+    return language === 'en' ? 'Sender' : 'Expéditeur';
+  }
+
+  return '';
 }
 
 function getMessagePreview(message?: MessageItem | null, language = 'fr') {
@@ -348,6 +370,7 @@ function MessagesPageContent() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [blocked, setBlocked] = useState<ActionBlockedInfo | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
 
   const totalUnread = useMemo(() => {
     return conversations.reduce(
@@ -355,6 +378,16 @@ function MessagesPageContent() {
       0,
     );
   }, [conversations]);
+
+  useEffect(() => {
+    if (loadingMessages) return;
+
+    const node = threadRef.current;
+
+    if (node) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, [messages, loadingMessages, selectedBookingId]);
 
   async function loadConversations(token: string, preferredBookingId?: string) {
     setLoadingConversations(true);
@@ -643,7 +676,11 @@ function MessagesPageContent() {
           </div>
 
           {loadingConversations ? (
-            <div className="messages-loading">{t.loadingConversations}</div>
+            <div className="messages-skeleton-list" aria-hidden="true">
+              <div className="messages-skeleton-card" />
+              <div className="messages-skeleton-card" />
+              <div className="messages-skeleton-card" />
+            </div>
           ) : null}
 
           {!loadingConversations && conversations.length === 0 ? (
@@ -695,7 +732,13 @@ function MessagesPageContent() {
           ) : null}
         </aside>
 
-        <section className="messages-thread-panel">
+        <section
+          className={
+            selectedBookingId
+              ? 'messages-thread-panel'
+              : 'messages-thread-panel empty'
+          }
+        >
           {!selectedBookingId ? (
             <div className="messages-thread-empty">
               <h2>{t.selectConversation}</h2>
@@ -713,6 +756,11 @@ function MessagesPageContent() {
                     {activeOtherUser
                       ? getPersonName(activeOtherUser, language)
                       : t.bookingLabel}
+                    {getCounterpartRole(activeBooking, user?.id, language) ? (
+                      <em className="messages-role-chip">
+                        {getCounterpartRole(activeBooking, user?.id, language)}
+                      </em>
+                    ) : null}
                   </h2>
 
                   <p>
@@ -735,10 +783,12 @@ function MessagesPageContent() {
               <ActionFeedback type="error" message={error} onDismiss={() => setError('')} />
               <ActionFeedback type="success" message={success} onDismiss={() => setSuccess('')} />
 
-              <div className="messages-thread">
+              <div className="messages-thread" ref={threadRef}>
                 {loadingMessages ? (
-                  <div className="messages-loading">
-                    {t.loadingMessages}
+                  <div className="messages-skeleton-thread" aria-hidden="true">
+                    <div className="messages-skeleton-bubble received" />
+                    <div className="messages-skeleton-bubble mine" />
+                    <div className="messages-skeleton-bubble received" />
                   </div>
                 ) : null}
 
@@ -798,6 +848,8 @@ function MessagesPageContent() {
                   : null}
               </div>
 
+              <p className="messages-safety-notice">{t.safetyNotice}</p>
+
               <form className="messages-composer" onSubmit={sendMessage}>
                 <textarea
                   value={messageText}
@@ -827,15 +879,21 @@ function MessagesPageContent() {
   );
 }
 
+function MessagesLoadingFallback() {
+  const { language } = useLanguage();
+
+  return (
+    <main className="account-page messages-page">
+      <div className="account-loading">
+        {language === 'en' ? 'Loading...' : 'Chargement...'}
+      </div>
+    </main>
+  );
+}
+
 export default function MessagesPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="account-page messages-page">
-          <div className="account-loading">Chargement...</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<MessagesLoadingFallback />}>
       <MessagesPageContent />
     </Suspense>
   );
