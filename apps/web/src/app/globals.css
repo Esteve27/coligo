@@ -4858,17 +4858,18 @@ button { cursor: pointer; }
 .messages-page .messages-skeleton-thread {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  min-height: 354px;
 }
 
 .messages-page .messages-skeleton-card {
   border-radius: 20px;
-  height: 92px;
+  height: 128px;
 }
 
 .messages-page .messages-skeleton-bubble {
   border-radius: 20px;
-  height: 64px;
+  height: 76px;
   max-width: min(620px, 85%);
 }
 
