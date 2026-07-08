@@ -111,6 +111,12 @@ function getFirstName(user: AuthUser | null, language: Language) {
   return user.firstName || user.email || tr(language, 'Voyageur', 'Traveler');
 }
 
+function shortenBookingId(id: string | undefined) {
+  if (!id) return '—';
+
+  return id.length <= 10 ? `#${id}` : `#${id.slice(0, 8)}`;
+}
+
 
 function createEmptyWallet(currency = 'USD'): WalletResponse {
   return {
@@ -173,6 +179,7 @@ export default function WalletPage() {
   const [wallet, setWallet] = useState<WalletResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [restrictedToTraveler, setRestrictedToTraveler] = useState(false);
 
   const transactions = wallet?.transactions ?? [];
   const currency = wallet?.currency ?? 'USD';
@@ -196,19 +203,14 @@ export default function WalletPage() {
       setWallet(createEmptyWallet());
       setLoading(true);
       setError('');
+      setRestrictedToTraveler(false);
 
       try {
         const role = resolveStoredFrontendRole(profile, token);
 
         if (role !== 'traveler') {
           setWallet(createEmptyWallet());
-          setError(
-            tr(
-              language,
-              'Le portefeuille est réservé aux comptes voyageurs.',
-              'Wallet is only available for traveler accounts.',
-            ),
-          );
+          setRestrictedToTraveler(true);
           return;
         }
 
@@ -275,172 +277,228 @@ export default function WalletPage() {
         </div>
       </section>
 
-      <section className="wallet-summary-grid">
-        <article className="wallet-summary-card primary-wallet-card">
-          <span>{tr(language, 'Disponible', 'Available')}</span>
-          <strong>
-            {formatMoney(wallet?.summary.availableUsd ?? 0, currency, language)}
-          </strong>
-          <p>{tr(language, 'Paiements libérés au voyageur.', 'Payments released to the traveler.')}</p>
-        </article>
-
-        <article className="wallet-summary-card">
-          <span>{tr(language, 'En attente', 'Pending')}</span>
-          <strong>
-            {formatMoney(wallet?.summary.pendingUsd ?? 0, currency, language)}
-          </strong>
-          <p>{tr(language, 'Paiements payés mais pas encore libérés.', 'Payments paid but not yet released.')}</p>
-        </article>
-
-        <article className="wallet-summary-card">
-          <span>{tr(language, 'Remboursé / perdu', 'Refunded / lost')}</span>
-          <strong>
-            {formatMoney(wallet?.summary.refundedUsd ?? 0, currency, language)}
-          </strong>
-          <p>{tr(language, 'Montants liés aux réservations remboursées.', 'Amounts linked to refunded bookings.')}</p>
-        </article>
-
-        <article className="wallet-summary-card">
-          <span>{tr(language, 'Transactions', 'Transactions')}</span>
-          <strong>{wallet?.summary.totalTransactions ?? 0}</strong>
-          <p>
-            {tr(
-              language,
-              `${releasedTransactions} paiement(s) libéré(s).`,
-              `${releasedTransactions} released payment(s).`,
-            )}
-          </p>
-        </article>
-      </section>
-
-      <section className="wallet-transactions-section">
-        <div className="wallet-toolbar">
-          <div>
-            <h2>{tr(language, 'Historique des gains', 'Earnings history')}</h2>
+      {restrictedToTraveler ? (
+        <section className="wallet-restricted">
+          <div className="empty-state-card wallet-restricted-card">
+            <span className="wallet-restricted-eyebrow">
+              {tr(language, 'ESPACE VOYAGEUR', 'TRAVELER AREA')}
+            </span>
+            <h2>
+              {tr(language, 'Le portefeuille est réservé aux voyageurs.', 'The wallet is reserved for travelers.')}
+            </h2>
             <p>
               {tr(
                 language,
-                'Les transactions liées à vos trajets et réservations apparaissent ici.',
-                'Transactions linked to your trips and bookings appear here.',
+                'Seuls les comptes voyageurs reçoivent des gains pour les livraisons. Passez en mode voyageur ou publiez un trajet pour commencer à gagner.',
+                'Only traveler accounts receive earnings for deliveries. Switch to traveler mode or publish a trip to start earning.',
               )}
             </p>
+            <div className="wallet-restricted-actions">
+              <Link href="/account" className="btn primary">
+                {tr(language, 'Aller à mon espace', 'Go to my account')}
+              </Link>
+            </div>
           </div>
+        </section>
+      ) : (
+        <>
+          <section className="wallet-summary-grid">
+            <article className="wallet-summary-card">
+              <span>{tr(language, 'En attente', 'Pending')}</span>
+              <strong>
+                {formatMoney(wallet?.summary.pendingUsd ?? 0, currency, language)}
+              </strong>
+              <p>{tr(language, 'Paiements payés mais pas encore libérés.', 'Payments paid but not yet released.')}</p>
+            </article>
 
-          <Link href="/bookings" className="btn secondary">
-            {tr(language, 'Voir mes réservations', 'View my bookings')}
-          </Link>
-        </div>
+            <article className="wallet-summary-card">
+              <span>{tr(language, 'Remboursé / perdu', 'Refunded / lost')}</span>
+              <strong>
+                {formatMoney(wallet?.summary.refundedUsd ?? 0, currency, language)}
+              </strong>
+              <p>{tr(language, 'Montants liés aux réservations remboursées.', 'Amounts linked to refunded bookings.')}</p>
+            </article>
 
-        {loading ? (
-          <div className="account-loading">
-            {tr(language, 'Chargement du portefeuille...', 'Loading wallet...')}
-          </div>
-        ) : null}
+            <article className="wallet-summary-card">
+              <span>{tr(language, 'Non actif', 'Inactive')}</span>
+              <strong>
+                {formatMoney(wallet?.summary.inactiveUsd ?? 0, currency, language)}
+              </strong>
+              <p>{tr(language, 'Paiements échoués, annulés ou non finalisés.', 'Failed, cancelled or unfinished payments.')}</p>
+            </article>
 
-        {error ? <p className="form-error">{error}</p> : null}
+            <article className="wallet-summary-card">
+              <span>{tr(language, 'Transactions', 'Transactions')}</span>
+              <strong>{wallet?.summary.totalTransactions ?? 0}</strong>
+              <p>
+                {tr(
+                  language,
+                  `${releasedTransactions} paiement(s) libéré(s).`,
+                  `${releasedTransactions} released payment(s).`,
+                )}
+              </p>
+            </article>
+          </section>
 
-        {!loading && !error && transactions.length === 0 ? (
-          <div className="empty-state-card">
-            <h2>{tr(language, 'Aucun gain pour le moment.', 'No earnings yet.')}</h2>
-            <p>
-              {tr(
-                language,
-                'Les gains apparaîtront ici lorsqu’un expéditeur paiera une réservation liée à vos trajets.',
-                'Earnings will appear here when a sender pays for a booking linked to your trips.',
-              )}
-            </p>
+          <section className="wallet-info-card">
+            <span className="wallet-info-eyebrow">
+              {tr(language, 'PAIEMENTS & RETRAITS', 'PAYMENTS & PAYOUTS')}
+            </span>
+            <h2>{tr(language, 'Comment fonctionnent vos gains', 'How your earnings work')}</h2>
+            <ul className="wallet-info-list">
+              <li>{tr(language, 'Les gains disponibles correspondent aux montants déjà libérés après livraison.', 'Available earnings are the amounts already released after delivery.')}</li>
+              <li>{tr(language, 'Les versements automatisés ne sont pas encore disponibles dans cette version MVP.', 'Automated payouts are not available in this MVP version yet.')}</li>
+              <li>{tr(language, 'Aucun retrait manuel n’est disponible pour le moment.', 'Manual withdrawals are not available yet.')}</li>
+            </ul>
 
-            <Link href="/trips/new" className="btn primary">
-              {tr(language, 'Publier un trajet', 'Publish a trip')}
-            </Link>
-          </div>
-        ) : null}
+            {user && user.isKycVerified === false ? (
+              <div className="wallet-kyc-note">
+                <p>
+                  {tr(
+                    language,
+                    'Vérifiez votre identité pour recevoir vos gains dès l’activation des paiements.',
+                    'Verify your identity to receive your earnings once payouts are enabled.',
+                  )}
+                </p>
+                <Link href="/kyc" className="btn secondary">
+                  {tr(language, 'Vérifier mon identité', 'Verify my identity')}
+                </Link>
+              </div>
+            ) : null}
+          </section>
 
-        {!loading && transactions.length > 0 ? (
-          <div className="wallet-transaction-list">
-            {transactions.map((transaction) => (
-              <article className="wallet-transaction-card" key={transaction.id}>
-                <div className="wallet-transaction-header">
-                  <div>
-                    <span className={getWalletBadgeClass(transaction.status)}>
-                      {getPaymentStatusLabel(transaction.status, language)}
-                    </span>
+          <section className="wallet-transactions-section">
+            <div className="wallet-toolbar">
+              <div>
+                <h2>{tr(language, 'Historique des gains', 'Earnings history')}</h2>
+                <p>
+                  {tr(
+                    language,
+                    'Les transactions liées à vos trajets et réservations apparaissent ici.',
+                    'Transactions linked to your trips and bookings appear here.',
+                  )}
+                </p>
+              </div>
 
-                    <h2>
-                      {formatMoney(
-                        transaction.travelerPayoutUsd ?? 0,
-                        transaction.currency ?? currency,
-                        language,
-                      )}
-                    </h2>
+              <Link href="/bookings" className="btn secondary">
+                {tr(language, 'Voir mes réservations', 'View my bookings')}
+              </Link>
+            </div>
 
-                    <p>
-                      {tr(language, 'Réservation', 'Booking')} {transaction.bookingId ?? '—'}
-                    </p>
-                  </div>
+            {loading ? (
+              <div className="wallet-skeleton-list" aria-hidden="true">
+                <div className="wallet-skeleton-card" />
+                <div className="wallet-skeleton-card" />
+                <div className="wallet-skeleton-card" />
+              </div>
+            ) : null}
 
-                  <div className="wallet-transaction-date">
-                    <span>{tr(language, 'Date', 'Date')}</span>
-                    <strong>{formatDateTime(transaction.createdAt, language)}</strong>
-                  </div>
-                </div>
+            {error ? <p className="form-error">{error}</p> : null}
 
-                <div className="wallet-transaction-grid">
-                  <div>
-                    <span>{tr(language, 'Montant payé', 'Paid amount')}</span>
-                    <strong>
-                      {formatMoney(
-                        transaction.amountUsd,
-                        transaction.currency ?? currency,
-                        language,
-                      )}
-                    </strong>
-                  </div>
+            {!loading && !error && transactions.length === 0 ? (
+              <div className="empty-state-card">
+                <h2>{tr(language, 'Aucun gain pour le moment.', 'No earnings yet.')}</h2>
+                <p>
+                  {tr(
+                    language,
+                    'Les gains apparaîtront ici lorsqu’un expéditeur paiera une réservation liée à vos trajets.',
+                    'Earnings will appear here when a sender pays for a booking linked to your trips.',
+                  )}
+                </p>
 
-                  <div>
-                    <span>{tr(language, 'Gain voyageur', 'Traveler earnings')}</span>
-                    <strong>
-                      {formatMoney(
-                        transaction.travelerPayoutUsd,
-                        transaction.currency ?? currency,
-                        language,
-                      )}
-                    </strong>
-                  </div>
+                <Link href="/trips/new" className="btn primary">
+                  {tr(language, 'Publier un trajet', 'Publish a trip')}
+                </Link>
+              </div>
+            ) : null}
 
-                  <div>
-                    <span>{tr(language, 'Frais plateforme', 'Platform fee')}</span>
-                    <strong>
-                      {formatMoney(
-                        transaction.platformFeeUsd,
-                        transaction.currency ?? currency,
-                        language,
-                      )}
-                    </strong>
-                  </div>
+            {!loading && transactions.length > 0 ? (
+              <div className="wallet-transaction-list">
+                {transactions.map((transaction) => (
+                  <article className="wallet-transaction-card" key={transaction.id}>
+                    <div className="wallet-transaction-header">
+                      <div>
+                        <span className={getWalletBadgeClass(transaction.status)}>
+                          {getPaymentStatusLabel(transaction.status, language)}
+                        </span>
 
-                  <div>
-                    <span>{tr(language, 'Commission', 'Commission')}</span>
-                    <strong>
-                      {formatMoney(
-                        transaction.platformCommissionUsd,
-                        transaction.currency ?? currency,
-                        language,
-                      )}
-                    </strong>
-                  </div>
-                </div>
+                        <h2>
+                          {formatMoney(
+                            transaction.travelerPayoutUsd ?? 0,
+                            transaction.currency ?? currency,
+                            language,
+                          )}
+                        </h2>
 
-                <div className="wallet-transaction-actions">
-                  <Link href="/bookings" className="btn ghost">
-                    {tr(language, 'Voir la réservation', 'View the booking')}
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : null}
-      </section>
+                        <p title={transaction.bookingId ?? undefined}>
+                          {tr(language, 'Réservation', 'Booking')} {shortenBookingId(transaction.bookingId)}
+                        </p>
+                      </div>
+
+                      <div className="wallet-transaction-date">
+                        <span>{tr(language, 'Date', 'Date')}</span>
+                        <strong>{formatDateTime(transaction.createdAt, language)}</strong>
+                      </div>
+                    </div>
+
+                    <div className="wallet-transaction-grid">
+                      <div>
+                        <span>{tr(language, 'Montant payé', 'Paid amount')}</span>
+                        <strong>
+                          {formatMoney(
+                            transaction.amountUsd,
+                            transaction.currency ?? currency,
+                            language,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>{tr(language, 'Gain voyageur', 'Traveler earnings')}</span>
+                        <strong>
+                          {formatMoney(
+                            transaction.travelerPayoutUsd,
+                            transaction.currency ?? currency,
+                            language,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>{tr(language, 'Frais plateforme', 'Platform fee')}</span>
+                        <strong>
+                          {formatMoney(
+                            transaction.platformFeeUsd,
+                            transaction.currency ?? currency,
+                            language,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>{tr(language, 'Commission', 'Commission')}</span>
+                        <strong>
+                          {formatMoney(
+                            transaction.platformCommissionUsd,
+                            transaction.currency ?? currency,
+                            language,
+                          )}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="wallet-transaction-actions">
+                      <Link href="/bookings" className="btn ghost">
+                        {tr(language, 'Voir la réservation', 'View the booking')}
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : null}
+          </section>
+        </>
+      )}
     </main>
   );
 }

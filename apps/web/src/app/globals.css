@@ -3661,7 +3661,7 @@ button { cursor: pointer; }
 .wallet-summary-grid {
   display: grid;
   gap: 18px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   margin-top: 24px;
 }
 
@@ -3882,6 +3882,112 @@ button { cursor: pointer; }
   .wallet-toolbar .btn,
   .wallet-transaction-actions .btn {
     width: 100%;
+  }
+}
+
+/* ===== LOT 36-C — Bloc info paiements, état restreint, skeleton ===== */
+
+.wallet-page .wallet-info-card {
+  background: #f8fbff;
+  border: 1px solid rgba(8, 126, 232, 0.14);
+  border-radius: 28px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.05);
+  margin-top: 24px;
+  padding: 26px;
+}
+
+.wallet-page .wallet-info-eyebrow {
+  color: #0869d3;
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.wallet-page .wallet-info-card h2 {
+  color: #071f4d;
+  font-size: 1.25rem;
+  font-weight: 950;
+  margin: 0 0 14px;
+}
+
+.wallet-page .wallet-info-list {
+  color: #475569;
+  display: grid;
+  gap: 8px;
+  line-height: 1.6;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.wallet-page .wallet-kyc-note {
+  align-items: center;
+  border-top: 1px solid rgba(8, 126, 232, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  margin-top: 18px;
+  padding-top: 18px;
+}
+
+.wallet-page .wallet-kyc-note p {
+  color: #0f172a;
+  font-weight: 700;
+  margin: 0;
+  max-width: 620px;
+}
+
+.wallet-page .wallet-restricted {
+  margin-top: 24px;
+}
+
+.wallet-page .wallet-restricted-eyebrow {
+  color: #0869d3;
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.wallet-page .wallet-restricted-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.wallet-page .wallet-skeleton-list {
+  display: grid;
+  gap: 16px;
+}
+
+.wallet-page .wallet-skeleton-card {
+  background: #ffffff;
+  border: 1px solid rgba(8, 126, 232, 0.12);
+  border-radius: 28px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
+  height: 168px;
+  overflow: hidden;
+  position: relative;
+}
+
+.wallet-page .wallet-skeleton-card::after {
+  animation: wallet-shimmer 1.4s infinite;
+  background: linear-gradient(90deg, transparent, rgba(8, 126, 232, 0.08), transparent);
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: translateX(-100%);
+}
+
+@keyframes wallet-shimmer {
+  100% {
+    transform: translateX(100%);
   }
 }
 
