@@ -8880,3 +8880,63 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   .bookings-workflow-page .booking-code-action input { width: 100%; }
 }
 
+/* LOT 39-E — badge rôle + statut de vérification (bandeau Mon espace) */
+.dashboard-profile-banner > div:last-child > span.account-status-badge,
+.dashboard-profile-banner > div:nth-child(2) > span.account-status-badge {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(2, 32, 71, 0.16);
+  display: inline-flex !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  gap: 9px;
+  letter-spacing: 0.01em !important;
+  margin-bottom: 10px;
+  padding: 9px 18px;
+  text-shadow: none !important;
+  width: fit-content;
+}
+
+.dashboard-profile-banner span.account-status-badge i {
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+  height: 9px;
+  width: 9px;
+}
+
+.dashboard-profile-banner > div:last-child > span.account-status-badge.verified,
+.dashboard-profile-banner > div:nth-child(2) > span.account-status-badge.verified {
+  color: #15803d !important;
+}
+
+.dashboard-profile-banner span.account-status-badge.verified i {
+  background: #16a34a;
+}
+
+.dashboard-profile-banner > div:last-child > span.account-status-badge.pending,
+.dashboard-profile-banner > div:nth-child(2) > span.account-status-badge.pending {
+  color: #b45309 !important;
+}
+
+.dashboard-profile-banner span.account-status-badge.pending i {
+  background: #f59e0b;
+}
+
+.dashboard-profile-banner > div:last-child > span.account-status-badge.unverified,
+.dashboard-profile-banner > div:nth-child(2) > span.account-status-badge.unverified {
+  color: #b91c1c !important;
+}
+
+.dashboard-profile-banner span.account-status-badge.unverified i {
+  background: #dc2626;
+}
+
+@media (max-width: 760px) {
+  .dashboard-profile-banner > div:last-child > span.account-status-badge,
+  .dashboard-profile-banner > div:nth-child(2) > span.account-status-badge {
+    font-size: 15px !important;
+    padding: 8px 15px;
+  }
+}

@@ -266,6 +266,57 @@ function getRoleLabel(role: string | undefined, language: 'fr' | 'en') {
   return tr(language, 'Expéditeur', 'Sender');
 }
 
+type VerificationState = 'verified' | 'pending' | 'unverified';
+
+/** Lecture seule du dossier KYC : GET /kyc/me renvoie un objet ou null. */
+function normalizeKycStatus(data: unknown) {
+  const record =
+    data && typeof data === 'object' && !Array.isArray(data) && 'data' in data
+      ? (data as { data: unknown }).data
+      : data;
+
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+
+  const status = (record as { status?: unknown }).status;
+
+  return typeof status === 'string' ? status.toLowerCase() : '';
+}
+
+function getVerificationState(
+  kycStatus: string,
+  isKycVerified?: boolean,
+): VerificationState {
+  if (kycStatus === 'approved' || kycStatus === 'verified') return 'verified';
+
+  if (['pending', 'submitted', 'under_review'].includes(kycStatus)) {
+    return 'pending';
+  }
+
+  // Un refus revient à « non vérifié » : la notification explique le motif.
+  if (kycStatus === 'rejected') return 'unverified';
+
+  // Aucun dossier : le flag de profil ne sert que de repli « vérifié ».
+  return isKycVerified ? 'verified' : 'unverified';
+}
+
+function getRoleStatusLabel(
+  role: string | undefined,
+  state: VerificationState,
+  language: 'fr' | 'en',
+) {
+  const roleLabel = getRoleLabel(role, language);
+
+  if (state === 'verified') {
+    return `${roleLabel} ${tr(language, 'vérifié', 'verified')}`;
+  }
+
+  if (state === 'pending') {
+    return `${roleLabel} ${tr(language, 'en attente', 'pending')}`;
+  }
+
+  return `${roleLabel} ${tr(language, 'non vérifié', 'not verified')}`;
+}
+
 function getTrustTone(score: number) {
   if (score >= 85) return 'platinum';
   if (score >= 70) return 'gold';
@@ -667,6 +718,7 @@ function AccountRestrictionOverlay({
 export default function AccountPage() {
   const { language } = useLanguage();
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [kycStatus, setKycStatus] = useState('');
   const [accountRestriction, setAccountRestriction] =
     useState<AccountRestrictionInfo | null>(null);
 
@@ -708,6 +760,18 @@ export default function AccountPage() {
         }
       } catch {
         activeProfile = storedProfile;
+      }
+
+      // Statut KYC réel, en lecture seule : aucun POST, isKycVerified jamais écrit.
+      try {
+        const kycData = await apiJson<unknown>('/kyc/me', {
+          method: 'GET',
+          token,
+        });
+
+        setKycStatus(normalizeKycStatus(kycData));
+      } catch {
+        setKycStatus('');
       }
 
       const profileRestriction = getAccountRestrictionFromUser(activeProfile);
@@ -783,7 +847,12 @@ export default function AccountPage() {
   const displayName = getDisplayName(user, language);
   const firstName = getFirstName(user, language);
   const effectiveRole = resolveStoredFrontendRole(user, getUserToken()) ?? 'sender';
-  const roleLabel = getRoleLabel(effectiveRole, language);
+  const verificationState = getVerificationState(kycStatus, user?.isKycVerified);
+  const roleStatusLabel = getRoleStatusLabel(
+    effectiveRole,
+    verificationState,
+    language,
+  );
   const trustScore = Math.max(0, Math.min(100, Math.round(trustData.score)));
   const trustLevel = trustData.label;
   const trustToneClass = getTrustToneClass(trustScore);
@@ -836,7 +905,10 @@ export default function AccountPage() {
             </div>
 
             <div className="dashboard-profile-info">
-              <span>{roleLabel}</span>
+              <span className={`account-status-badge ${verificationState}`}>
+                <i aria-hidden="true" />
+                {roleStatusLabel}
+              </span>
               <strong data-coligo-no-translate>{user?.email ?? '—'}</strong>
 
               {user?.isKycVerified ? (

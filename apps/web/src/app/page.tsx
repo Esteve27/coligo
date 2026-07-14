@@ -207,8 +207,15 @@ export default function HomePage() {
         : ['Secure payment', 'Clear tracking', 'Protected information'],
   };
 
-  const verifiedBadgeVariant = isAuthenticated ? 'green' : 'blue';
-  const verifiedBadgeLabel = language === 'fr' ? 'Voyageur vérifié' : 'Verified traveler';
+  // Badge marketing neutre : aucun statut de vérification n'est affirmé ici.
+  const roleBadgeVariant = isAuthenticated ? 'green' : 'blue';
+  const roleBadgeLabel = isAuthenticated
+    ? language === 'fr'
+      ? 'Voyageur ou expéditeur'
+      : 'Traveler or sender'
+    : language === 'fr'
+      ? 'Voyageur - Expéditeur'
+      : 'Traveler - Sender';
 
   const parcelSlides = parcelExamples[language];
   const parcelCarouselLabel = language === 'fr' ? 'Colis disponible' : 'Available parcel';
@@ -420,8 +427,8 @@ export default function HomePage() {
               <span className="home-v2-scene-label">{heroScene.cardLabel}</span>
               <strong className="home-v2-scene-route">{heroScene.route}</strong>
 
-              <span className={`home-v2-verified-badge ${verifiedBadgeVariant}`}>
-                {verifiedBadgeLabel}
+              <span className={`home-v2-verified-badge ${roleBadgeVariant}`}>
+                {roleBadgeLabel}
                 <span aria-hidden="true">●</span>
               </span>
 
