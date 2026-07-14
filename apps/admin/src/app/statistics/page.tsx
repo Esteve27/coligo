@@ -5,7 +5,7 @@ import { AdminLayout } from '../../components/AdminLayout';
 import { fetchAdminJson, formatMoney, getSavedToken } from '../../lib/api';
 
 type AdminStats = {
-  users?: { total?: number; senders?: number; voyageurs?: number; admins?: number };
+  users?: { total?: number; senders?: number; travelers?: number; admins?: number };
   bookings?: { total?: number; pending?: number; accepted?: number; delivered?: number; disputed?: number; paid?: number };
   payments?: { total?: number; paid?: number };
   payouts?: { total?: number; paid?: number };
@@ -75,6 +75,19 @@ export default function AdminStatisticsPage() {
 
         {error ? <p className="error">{error}</p> : null}
 
+        {loading && !revenue ? (
+          <p className="table-message">Chargement des statistiques...</p>
+        ) : null}
+
+        {/* Sans données, on ne montre pas des zéros qui passeraient pour réels. */}
+        {!loading && !revenue ? (
+          <p className="table-message">
+            Vue financière indisponible pour le moment. Rafraîchissez la page ou
+            vérifiez votre session administrateur.
+          </p>
+        ) : null}
+
+        {revenue ? (
         <div className="grid resource-stats-grid">
           <article className="card stat-card">
             <p className="stat-label">Revenu brut</p>
@@ -84,31 +97,42 @@ export default function AdminStatisticsPage() {
           <article className="card stat-card">
             <p className="stat-label">Frais plateforme</p>
             <strong className="stat-value">{formatMoney(revenue?.totalPlatformFeesUsd ?? 0)}</strong>
-            <span className="stat-helper">Commission ColiGo estimée</span>
+            <span className="stat-helper">Commission + frais fixes ColiGo</span>
           </article>
           <article className="card stat-card">
-            <p className="stat-label">Reversements payés</p>
+            <p className="stat-label">Versements payés</p>
             <strong className="stat-value">{formatMoney(revenue?.totalTravelerPayoutsPaidUsd ?? 0)}</strong>
-            <span className="stat-helper">Voyageurs déjà payés</span>
+            <span className="stat-helper">Virements confirmés</span>
           </article>
           <article className="card stat-card">
-            <p className="stat-label">Reversements à payer</p>
+            <p className="stat-label">Versements à traiter</p>
             <strong className="stat-value">{formatMoney(revenue?.totalTravelerPayoutsPayableUsd ?? 0)}</strong>
-            <span className="stat-helper">À traiter côté admin</span>
+            <span className="stat-helper">À traiter par l’équipe</span>
           </article>
         </div>
+        ) : null}
       </section>
 
+      {!loading && !stats ? (
+        <section className="card table-card">
+          <p className="table-message">
+            Indicateurs indisponibles pour le moment. Aucune donnée n’a pu être
+            chargée depuis l’API.
+          </p>
+        </section>
+      ) : null}
+
+      {stats ? (
       <section className="grid resource-stats-grid">
         <article className="card stat-card">
           <p className="stat-label">Utilisateurs</p>
           <strong className="stat-value">{stats?.users?.total ?? 0}</strong>
-          <span className="stat-helper">{stats?.users?.senders ?? 0} expéditeurs · {stats?.users?.voyageurs ?? 0} voyageurs</span>
+          <span className="stat-helper">{stats?.users?.senders ?? 0} expéditeurs · {stats?.users?.travelers ?? 0} voyageurs</span>
         </article>
         <article className="card stat-card">
           <p className="stat-label">Réservations</p>
           <strong className="stat-value">{stats?.bookings?.total ?? 0}</strong>
-          <span className="stat-helper">{stats?.bookings?.delivered ?? 0} livrées · {stats?.bookings?.disputed ?? 0} disputes</span>
+          <span className="stat-helper">{stats?.bookings?.delivered ?? 0} livrées · {stats?.bookings?.disputed ?? 0} en litige</span>
         </article>
         <article className="card stat-card">
           <p className="stat-label">KYC en attente</p>
@@ -121,6 +145,7 @@ export default function AdminStatisticsPage() {
           <span className="stat-helper">{stats?.disputes?.resolved ?? 0} résolus</span>
         </article>
       </section>
+      ) : null}
     </AdminLayout>
   );
 }

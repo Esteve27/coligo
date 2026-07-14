@@ -52,8 +52,8 @@ type AdminRevenue = {
   currency: string;
   totalGrossRevenueUsd: number;
   totalPlatformFeesUsd: number;
-  totalTravelerReversementsPaidUsd: number;
-  totalTravelerReversementsPayableUsd: number;
+  totalTravelerPayoutsPaidUsd: number;
+  totalTravelerPayoutsPayableUsd: number;
   estimatedNetPlatformRevenueUsd: number;
 };
 
@@ -74,7 +74,7 @@ type ActivityItem = {
 type AdminActivity = {
   latestRéservations: ActivityItem[];
   latestPaiements: ActivityItem[];
-  latestReversements: ActivityItem[];
+  latestPayouts: ActivityItem[];
   latestDisputes: ActivityItem[];
   latestKyc: ActivityItem[];
   latestAvis: ActivityItem[];
@@ -146,7 +146,7 @@ function ActivityList({
                 <p>
                   {type === 'booking' && `Réservation ${item.id ?? '—'}`}
                   {type === 'payment' && `Paiement ${formatMoney(item.amountUsd)}`}
-                  {type === 'payout' && `Reversement ${formatMoney(item.amountUsd)}`}
+                  {type === 'payout' && `Versement ${formatMoney(item.amountUsd)}`}
                   {type === 'dispute' && `Litige ${item.reason ?? '—'}`}
                   {type === 'kyc' && `KYC utilisateur ${item.userId ?? '—'}`}
                   {type === 'review' && `Avis ${item.rating ?? '—'}/5`}
@@ -283,9 +283,9 @@ export default function AdminDashboard() {
             />
 
             <StatCard
-              label="Reversements"
+              label="Versements"
               value={`${stats.payouts.paid}/${stats.payouts.total}`}
-              helper="Reversements voyageurs payés"
+              helper="Versements voyageurs payés"
             />
 
             <StatCard
@@ -323,19 +323,19 @@ export default function AdminDashboard() {
               <strong>{formatMoney(revenue.totalPlatformFeesUsd)}</strong>
             </div>
             <div>
-              <p>Reversements payés</p>
-              <strong>{formatMoney(revenue.totalTravelerReversementsPaidUsd)}</strong>
+              <p>Versements payés</p>
+              <strong>{formatMoney(revenue.totalTravelerPayoutsPaidUsd)}</strong>
             </div>
             <div>
-              <p>Reversements à payer</p>
-              <strong>{formatMoney(revenue.totalTravelerReversementsPayableUsd)}</strong>
+              <p>Versements à traiter</p>
+              <strong>{formatMoney(revenue.totalTravelerPayoutsPayableUsd)}</strong>
             </div>
           </section>
 
           <section className="activity-grid">
             <ActivityList title="Réservations récentes" items={getActivityItems(activity, ['latestRéservations', 'latestReservations', 'latestBookings', 'bookings', 'reservations'])} type="booking" />
             <ActivityList title="Paiements récents" items={getActivityItems(activity, ['latestPaiements', 'latestPayments', 'payments'])} type="payment" />
-            <ActivityList title="Reversements récents" items={getActivityItems(activity, ['latestReversements', 'latestPayouts', 'payouts', 'reversements'])} type="payout" />
+            <ActivityList title="Versements récents" items={getActivityItems(activity, ['latestReversements', 'latestPayouts', 'payouts', 'reversements'])} type="payout" />
             <ActivityList title="Litiges récents" items={getActivityItems(activity, ['latestDisputes', 'disputes'])} type="dispute" />
             <ActivityList title="KYC récents" items={getActivityItems(activity, ['latestKyc', 'kyc'])} type="kyc" />
             <ActivityList title="Avis récents" items={getActivityItems(activity, ['latestAvis', 'latestReviews', 'reviews'])} type="review" />

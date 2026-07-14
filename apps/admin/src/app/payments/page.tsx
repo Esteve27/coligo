@@ -433,7 +433,7 @@ export default function PaiementsPage() {
                       >
                         {actionLoadingId === item.id
                           ? 'Traitement...'
-                          : 'Mark as paid'}
+                          : 'Marquer comme payé'}
                       </button>
                     </div>
                   ) : null}
