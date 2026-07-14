@@ -3513,6 +3513,29 @@ button { cursor: pointer; }
   }
 }
 
+/* Action « marquer comme lu » pour les notifications non cliquables */
+.notifications-page .notification-mark-read-btn {
+  background: #ffffff;
+  border: 1px solid rgba(8, 126, 232, 0.28);
+  border-radius: 999px;
+  color: #0369a1;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 850;
+  padding: 6px 12px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.notifications-page .notification-mark-read-btn:hover {
+  background: #ecfeff;
+  border-color: rgba(5, 184, 202, 0.5);
+}
+
+.notifications-page .notification-mark-read-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 /* ===== Notifications : icône seule ===== */
 
 .dashboard-nav-link.notification-icon-only {

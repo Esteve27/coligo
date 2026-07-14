@@ -50,6 +50,7 @@ const uiText = {
     sectionDescription:
       'Cliquez sur une notification pour ouvrir directement l’élément concerné.',
     markAllAsRead: 'Tout marquer comme lu',
+    markAsReadOne: 'Marquer comme lu',
     updating: 'Mise à jour...',
     loading: 'Chargement des notifications...',
     noNotificationTitle: 'Aucune notification.',
@@ -77,6 +78,7 @@ const uiText = {
     sectionTitle: 'Your notifications',
     sectionDescription: 'Click a notification to open the related item directly.',
     markAllAsRead: 'Mark all as read',
+    markAsReadOne: 'Mark as read',
     updating: 'Updating...',
     loading: 'Loading notifications...',
     noNotificationTitle: 'No notifications.',
@@ -1006,6 +1008,20 @@ export default function NotificationsPage() {
 
                       {isClickable ? (
                         <span className="notification-open">{text.openLabel}</span>
+                      ) : null}
+
+                      {isUnread && !isClickable ? (
+                        <button
+                          type="button"
+                          className="notification-mark-read-btn"
+                          disabled={isUpdating}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            markAsRead(notification);
+                          }}
+                        >
+                          {isUpdating ? text.updating : text.markAsReadOne}
+                        </button>
                       ) : null}
                     </div>
                   </div>
