@@ -31,6 +31,15 @@ export class MatchingController {
     return this.matchingService.suggestForParcel(parcelId, user);
   }
 
+  @Get('trip/:tripId/suggestions')
+  @UseGuards(JwtAuthGuard)
+  suggestForTrip(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tripId') tripId: string,
+  ) {
+    return this.matchingService.suggestForTrip(tripId, user);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.matchingService.findOne(id);
