@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import {
   apiJson,
   getFriendlyApiErrorMessage,
@@ -47,26 +46,26 @@ const USER_PROFILE_KEY = 'coligo-user-profile';
 const kycText = {
   fr: {
     navSubtitle: 'Vérification d\'identité',
-    eyebrowEdit: 'MODIFICATION JUSTIFIÉE',
     eyebrowVerif: 'VÉRIFICATION D\'IDENTITÉ',
     h1: 'Vérifiez votre identité et sécurisez votre profil.',
     heroDesc:
-      'Cette page permet de modifier vos informations personnelles, de justifier les modifications et de soumettre les documents requis à la vérification ColiGo.',
+      'Cette page permet de vérifier votre identité auprès de ColiGo : informations de base, pièce d\'identité et photo de vérification.',
     statusCurrentLabel: 'Statut actuel',
     rejectionPrefix: 'Motif : ',
     connectedProfile: 'Profil connecté',
     verificationSteps: 'Étapes de vérification',
     step1: 'Informations personnelles',
-    step2: 'Document d\'identité',
-    step3: 'Justification des modifications',
-    step4: 'Documents justificatifs',
+    step2: 'Pièce d\'identité',
+    step3: 'Photo avec pièce',
+    step4: 'Confidentialité',
+    stepBadge: 'Étape',
     acceptedDocsTitle: 'Documents acceptés',
     acceptedDocsDesc:
-      'Passeport, carte d\'identité, permis de conduire et justificatif de résidence récent. Les fichiers doivent rester lisibles.',
+      'Passeport, carte d\'identité, permis de conduire ou titre de séjour. Les fichiers doivent rester lisibles.',
     loading: 'Chargement de la vérification...',
     section01Title: 'Informations personnelles',
     section01Desc:
-      'Modifiez uniquement les informations nécessaires. Toute modification doit être justifiée.',
+      'Ces informations doivent correspondre exactement à celles de votre pièce d\'identité.',
     labelFirstName: 'Prénom',
     labelLastName: 'Nom',
     labelEmail: 'Courriel',
@@ -77,9 +76,9 @@ const kycText = {
     labelDob: 'Date de naissance',
     labelAddress: 'Adresse complète',
     placeholderAddress: 'Adresse, ville, province, code postal',
-    section02Title: 'Document d\'identité',
+    section02Title: 'Pièce d\'identité',
     section02Desc:
-      'Ajoutez les informations de la pièce utilisée pour la vérification.',
+      'Renseignez la pièce utilisée pour la vérification, puis préparez son image.',
     labelDocType: 'Type de document',
     optPassport: 'Passeport',
     optNationalId: 'Carte nationale d\'identité',
@@ -88,27 +87,30 @@ const kycText = {
     labelDocNumber: 'Numéro de document',
     labelDocCountry: 'Pays émetteur',
     labelDocExpiry: 'Date d\'expiration',
-    section03Title: 'Justification des modifications',
+    section03Title: 'Photo avec pièce d\'identité',
     section03Desc:
-      'Préparez la justification de vos modifications. Elle n\'est pas encore transmise à ColiGo.',
-    labelProofType: 'Type de justification',
-    optIdentityUpdate: 'Correction d\'informations personnelles',
-    optAddressUpdate: 'Changement d\'adresse',
-    optNameUpdate: 'Correction du nom',
-    optDocUpdate: 'Nouveau document d\'identité',
-    labelProofFile: 'Document justificatif supplémentaire',
-    labelExplanation: 'Explication',
-    placeholderExplanation:
-      'Expliquez pourquoi vous modifiez ces informations et quel document permet de le justifier.',
-    section04Title: 'Documents à joindre',
-    section04Desc:
-      'Préparez une image claire de votre document. Les fichiers ne sont pas encore transmis à ColiGo.',
+      'Cette photo permet de confirmer que la pièce vous appartient réellement.',
+    uploadActionPhoto: 'Prendre une photo',
+    uploadActionChangePhoto: 'Changer la photo',
+    uploadActionFile: 'Sélectionner un fichier',
+    uploadActionChange: 'Changer le fichier',
+    selfieGuideTitle: 'Consignes pour la photo',
+    selfieCheck1: 'Votre visage doit être entièrement visible.',
+    selfieCheck2:
+      'Tenez votre pièce d\'identité ou passeport à côté de votre visage.',
+    selfieCheck3: 'Le document doit être lisible.',
+    selfieCheck4: 'Évitez les photos floues, sombres ou coupées.',
+    selfieCameraHint:
+      'Prenez la photo directement avec votre téléphone si possible.',
+    section04Title: 'Confidentialité et vérification',
+    section04Desc: 'Comment vos documents sont traités par ColiGo.',
+    requiredTag: 'Obligatoire',
+    optionalTag: 'Optionnel',
+    requiredLegend: '* Champs obligatoires',
+    autoVerificationNotice:
+      'Les documents seront analysés par le système de vérification ColiGo lorsque l\'envoi sécurisé sera activé. Une validation finale pourra être effectuée par l\'équipe ColiGo si nécessaire.',
     labelFront: 'Document d\'identité — recto',
     labelBack: 'Document d\'identité — verso',
-    labelProofResidence: 'Justificatif de résidence ou de correction',
-    selfieTitle: 'Photo de vérification',
-    selfieDesc:
-      'Prenez une photo de votre visage en tenant votre pièce d\'identité ou passeport à côté de votre visage. Votre visage doit être visible et le document doit être lisible.',
     selfieLabel: 'Photo du visage avec la pièce d\'identité',
     formatsHelp:
       'Formats attendus : PDF, JPG ou PNG. Taille maximale prévue : 8 Mo par fichier.',
@@ -120,7 +122,6 @@ const kycText = {
     notSavedYet: 'Non enregistré pour le moment',
     emailReadOnly: 'Le courriel ne peut pas être modifié depuis cette page.',
     noFile: 'Aucun fichier sélectionné',
-    optional: 'Optionnel',
     latestRequest: 'Dernière demande',
     recordStatus: 'Statut : ',
     recordSubmitted: 'Soumise le : ',
@@ -145,38 +146,38 @@ const kycText = {
       'Votre demande a été soumise. L\'équipe ColiGo doit encore examiner les informations et les documents fournis.',
     statusRejectedLabel: 'Vérification rejetée',
     statusRejectedDesc:
-      'Votre demande précédente a été rejetée. Corrigez les informations et ajoutez une justification claire.',
+      'Votre demande précédente a été rejetée. Corrigez vos informations et préparez une pièce d\'identité lisible.',
     statusUnderReviewLabel: 'Vérification en cours d\'examen',
     statusUnderReviewDesc:
       'Votre dossier est actuellement examiné par l\'équipe ColiGo. Aucune action n\'est requise de votre part.',
     statusDraftLabel: 'Vérification à compléter',
     statusDraftDesc:
-      'Complétez vos informations, ajoutez un document d\'identité et justifiez tout changement important.',
+      'Complétez vos informations, préparez votre pièce d\'identité et votre photo de vérification.',
     loadingFallback: 'Chargement de la vérification...',
     userFallback: 'Utilisateur',
   },
   en: {
     navSubtitle: 'Identity verification',
-    eyebrowEdit: 'JUSTIFIED CHANGE',
     eyebrowVerif: 'IDENTITY VERIFICATION',
     h1: 'Verify your identity and secure your profile.',
     heroDesc:
-      'This page lets you update your personal information, justify changes, and submit the required documents to the ColiGo verification team.',
+      'This page lets you verify your identity with ColiGo: basic information, identity document and verification photo.',
     statusCurrentLabel: 'Current status',
     rejectionPrefix: 'Reason: ',
     connectedProfile: 'Connected profile',
     verificationSteps: 'Verification steps',
     step1: 'Personal information',
     step2: 'Identity document',
-    step3: 'Change justification',
-    step4: 'Supporting documents',
+    step3: 'Photo with ID',
+    step4: 'Privacy',
+    stepBadge: 'Step',
     acceptedDocsTitle: 'Accepted documents',
     acceptedDocsDesc:
-      "Passport, national ID, driver's license, and recent proof of address. Files must remain legible.",
+      "Passport, national ID, driver's license or residence permit. Files must remain legible.",
     loading: 'Loading verification...',
     section01Title: 'Personal information',
     section01Desc:
-      'Update only the information that needs changing. All modifications must be justified.',
+      'This information must exactly match the details on your identity document.',
     labelFirstName: 'First name',
     labelLastName: 'Last name',
     labelEmail: 'Email',
@@ -188,7 +189,8 @@ const kycText = {
     labelAddress: 'Full address',
     placeholderAddress: 'Address, city, province, postal code',
     section02Title: 'Identity document',
-    section02Desc: 'Enter the details of the document used for verification.',
+    section02Desc:
+      'Enter the document used for verification, then prepare its image.',
     labelDocType: 'Document type',
     optPassport: 'Passport',
     optNationalId: 'National ID',
@@ -197,27 +199,28 @@ const kycText = {
     labelDocNumber: 'Document number',
     labelDocCountry: 'Issuing country',
     labelDocExpiry: 'Expiration date',
-    section03Title: 'Change justification',
+    section03Title: 'Photo with your ID',
     section03Desc:
-      'Prepare the justification for your changes. It is not transmitted to ColiGo yet.',
-    labelProofType: 'Justification type',
-    optIdentityUpdate: 'Personal information correction',
-    optAddressUpdate: 'Address change',
-    optNameUpdate: 'Name correction',
-    optDocUpdate: 'New identity document',
-    labelProofFile: 'Additional supporting document',
-    labelExplanation: 'Explanation',
-    placeholderExplanation:
-      'Explain why you are changing this information and which document supports the change.',
-    section04Title: 'Documents to attach',
-    section04Desc:
-      'Prepare a clear image of your document. Files are not transmitted to ColiGo yet.',
+      'This photo confirms that the document actually belongs to you.',
+    uploadActionPhoto: 'Take a photo',
+    uploadActionChangePhoto: 'Change photo',
+    uploadActionFile: 'Select a file',
+    uploadActionChange: 'Change file',
+    selfieGuideTitle: 'Photo guidelines',
+    selfieCheck1: 'Your face must be fully visible.',
+    selfieCheck2: 'Hold your ID card or passport next to your face.',
+    selfieCheck3: 'The document should be readable.',
+    selfieCheck4: 'Avoid blurry, dark or cropped photos.',
+    selfieCameraHint: 'If possible, take the photo directly with your phone.',
+    section04Title: 'Privacy and verification',
+    section04Desc: 'How your documents are handled by ColiGo.',
+    requiredTag: 'Required',
+    optionalTag: 'Optional',
+    requiredLegend: '* Required fields',
+    autoVerificationNotice:
+      'Documents will be analyzed by the ColiGo verification system once secure upload is enabled. A final review may be completed by the ColiGo team if needed.',
     labelFront: 'Identity document — front side',
     labelBack: 'Identity document — back side',
-    labelProofResidence: 'Proof of residence or correction',
-    selfieTitle: 'Verification photo',
-    selfieDesc:
-      'Take a photo of your face while holding your ID card or passport next to your face. Your face must be visible and the document should be readable.',
     selfieLabel: 'Photo of your face with your ID',
     formatsHelp:
       'Expected formats: PDF, JPG or PNG. Planned maximum size: 8 MB per file.',
@@ -229,7 +232,6 @@ const kycText = {
     notSavedYet: 'Not saved yet',
     emailReadOnly: 'Email cannot be changed from this page.',
     noFile: 'No file selected',
-    optional: 'Optional',
     latestRequest: 'Latest request',
     recordStatus: 'Status: ',
     recordSubmitted: 'Submitted on: ',
@@ -254,13 +256,13 @@ const kycText = {
       'Your request has been submitted. The ColiGo team still needs to review the information and supporting documents.',
     statusRejectedLabel: 'Verification rejected',
     statusRejectedDesc:
-      'Your previous request was rejected. Correct the information and add a clear justification.',
+      'Your previous request was rejected. Correct your information and prepare a legible identity document.',
     statusUnderReviewLabel: 'Verification under review',
     statusUnderReviewDesc:
       'Your file is currently being reviewed by the ColiGo team. No action is required from you.',
     statusDraftLabel: 'Verification to complete',
     statusDraftDesc:
-      'Complete your information, add an identity document and justify any important change.',
+      'Complete your information, prepare your identity document and your verification photo.',
     loadingFallback: 'Loading verification...',
     userFallback: 'User',
   },
@@ -396,9 +398,111 @@ function updateStoredUser(user: EditableUser) {
   window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(user));
 }
 
+function KycSectionHeading({
+  step,
+  stepLabel,
+  title,
+  description,
+}: {
+  step: number;
+  stepLabel: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="kyc-form-heading">
+      <span className="kyc-step-badge">
+        <em>{step}</em>
+        {stepLabel}
+      </span>
+
+      <h2>{title}</h2>
+      <p>{description}</p>
+    </div>
+  );
+}
+
+function KycUploadCard({
+  id,
+  label,
+  tagLabel,
+  tagRequired,
+  accept,
+  capture,
+  file,
+  actionLabel,
+  changeLabel,
+  emptyLabel,
+  onSelect,
+}: {
+  id: string;
+  label: string;
+  tagLabel: string;
+  tagRequired?: boolean;
+  accept: string;
+  capture?: 'user' | 'environment';
+  file: File | null;
+  actionLabel: string;
+  changeLabel: string;
+  emptyLabel: string;
+  onSelect: (file: File | null) => void;
+}) {
+  return (
+    <label className="kyc-upload-card" htmlFor={id}>
+      <input
+        id={id}
+        className="kyc-file-input-hidden"
+        type="file"
+        accept={accept}
+        capture={capture}
+        onChange={(event) => onSelect(event.target.files?.[0] ?? null)}
+      />
+
+      <span className="kyc-upload-card-main">
+        <span className="kyc-upload-card-label">
+          {label}
+          <em className={tagRequired ? 'kyc-tag required' : 'kyc-tag'}>
+            {tagLabel}
+          </em>
+        </span>
+
+        <span
+          className={
+            file ? 'kyc-upload-file-name selected' : 'kyc-upload-file-name'
+          }
+        >
+          {file?.name ?? emptyLabel}
+        </span>
+      </span>
+
+      <span className="kyc-upload-action">
+        {file ? changeLabel : actionLabel}
+      </span>
+    </label>
+  );
+}
+
+function KycSelfieIllustration() {
+  return (
+    <div className="kyc-selfie-illustration" aria-hidden="true">
+      <div className="kyc-selfie-person">
+        <span className="kyc-selfie-face" />
+        <span className="kyc-selfie-shoulders" />
+      </div>
+
+      <div className="kyc-selfie-id-card">
+        <span className="kyc-selfie-id-photo" />
+        <span className="kyc-selfie-id-lines">
+          <i className="kyc-selfie-id-line" />
+          <i className="kyc-selfie-id-line short" />
+          <i className="kyc-selfie-id-line" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function KycPageContent() {
-  const searchParams = useSearchParams();
-  const mode = searchParams.get('mode');
   const { language } = useLanguage();
   const t = kycText[language];
 
@@ -421,12 +525,8 @@ function KycPageContent() {
   const [documentCountry, setDocumentCountry] = useState('');
   const [documentExpirationDate, setDocumentExpirationDate] = useState('');
 
-  const [changeReason, setChangeReason] = useState('');
-  const [proofType, setProofType] = useState('identity_update');
-
   const [documentFrontFile, setDocumentFrontFile] = useState<File | null>(null);
   const [documentBackFile, setDocumentBackFile] = useState<File | null>(null);
-  const [proofFile, setProofFile] = useState<File | null>(null);
   const [selfieWithDocumentFile, setSelfieWithDocumentFile] =
     useState<File | null>(null);
 
@@ -466,40 +566,10 @@ function KycPageContent() {
     setConfirmation(null);
   }
 
-  const activeMode =
-    mode === 'identity-edit' ? 'identity-edit' : 'identity-verification';
-
   const statusView = useMemo(
     () => getKycStatusView(kycRecord?.status, user?.isKycVerified, language),
     [kycRecord?.status, user?.isKycVerified, language],
   );
-
-  const hasPersonalChanges = useMemo(() => {
-    if (!user) return false;
-
-    return (
-      firstName !== (user.firstName ?? '') ||
-      lastName !== (user.lastName ?? '') ||
-      email !== (user.email ?? '') ||
-      country !== (user.country ?? '') ||
-      city !== (user.city ?? '') ||
-      phone !== (user.phone ?? '') ||
-      address !== (user.address ?? '') ||
-      nationality !== (user.nationality ?? '') ||
-      dateOfBirth !== (user.dateOfBirth ?? '')
-    );
-  }, [
-    address,
-    city,
-    country,
-    dateOfBirth,
-    email,
-    firstName,
-    lastName,
-    nationality,
-    phone,
-    user,
-  ]);
 
   useEffect(() => {
     async function loadKycPage() {
@@ -628,9 +698,7 @@ function KycPageContent() {
 
       <section className="kyc-hero">
         <div>
-          <span className="eyebrow dark">
-            {activeMode === 'identity-edit' ? t.eyebrowEdit : t.eyebrowVerif}
-          </span>
+          <span className="eyebrow dark">{t.eyebrowVerif}</span>
 
           <h1>{t.h1}</h1>
 
@@ -670,7 +738,7 @@ function KycPageContent() {
                 <p>{t.step2}</p>
               </div>
 
-              <div className={changeReason || !hasPersonalChanges ? 'active' : ''}>
+              <div className={selfieWithDocumentFile ? 'active' : ''}>
                 <span>3</span>
                 <p>{t.step3}</p>
               </div>
@@ -711,17 +779,19 @@ function KycPageContent() {
           {!loading ? (
             <form className="kyc-form" onSubmit={handleSubmit}>
               <div className="kyc-form-section">
-                <div className="kyc-form-heading">
-                  <span>01</span>
-                  <div>
-                    <h2>{t.section01Title}</h2>
-                    <p>{t.section01Desc}</p>
-                  </div>
-                </div>
+                <KycSectionHeading
+                  step={1}
+                  stepLabel={t.stepBadge}
+                  title={t.section01Title}
+                  description={t.section01Desc}
+                />
 
                 <div className="kyc-form-grid">
                   <label>
-                    <span>{t.labelFirstName}</span>
+                    <span>
+                      {t.labelFirstName}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={firstName}
                       onChange={(event) => setFirstName(event.target.value)}
@@ -730,7 +800,10 @@ function KycPageContent() {
                   </label>
 
                   <label>
-                    <span>{t.labelLastName}</span>
+                    <span>
+                      {t.labelLastName}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={lastName}
                       onChange={(event) => setLastName(event.target.value)}
@@ -745,16 +818,23 @@ function KycPageContent() {
                   </label>
 
                   <label>
-                    <span>{t.labelPhone}</span>
+                    <span>
+                      {t.labelPhone}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={phone}
                       onChange={(event) => setPhone(event.target.value)}
                       placeholder="+1 000 000 0000"
+                      required
                     />
                   </label>
 
                   <label>
-                    <span>{t.labelCountry}</span>
+                    <span>
+                      {t.labelCountry}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={country}
                       onChange={(event) => setCountry(event.target.value)}
@@ -763,7 +843,10 @@ function KycPageContent() {
                   </label>
 
                   <label>
-                    <span>{t.labelCity}</span>
+                    <span>
+                      {t.labelCity}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={city}
                       onChange={(event) => setCity(event.target.value)}
@@ -800,24 +883,27 @@ function KycPageContent() {
                   />
                   <small className="kyc-field-note">{t.notSavedYet}</small>
                 </label>
+
+                <p className="kyc-required-legend">{t.requiredLegend}</p>
               </div>
 
               <div className="kyc-form-section">
-                <div className="kyc-form-heading">
-                  <span>02</span>
-                  <div>
-                    <h2>{t.section02Title}</h2>
-                    <p>{t.section02Desc}</p>
-                  </div>
-                </div>
+                <KycSectionHeading
+                  step={2}
+                  stepLabel={t.stepBadge}
+                  title={t.section02Title}
+                  description={t.section02Desc}
+                />
 
                 <div className="kyc-form-grid">
                   <label>
-                    <span>{t.labelDocType}</span>
+                    <span>
+                      {t.labelDocType}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <select
                       value={documentType}
                       onChange={(event) => setDocumentType(event.target.value)}
-                      required
                     >
                       <option value="passport">{t.optPassport}</option>
                       <option value="national_id">{t.optNationalId}</option>
@@ -827,25 +913,32 @@ function KycPageContent() {
                   </label>
 
                   <label>
-                    <span>{t.labelDocNumber}</span>
+                    <span>
+                      {t.labelDocNumber}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={documentNumber}
                       onChange={(event) => setDocumentNumber(event.target.value)}
-                      required
                     />
                   </label>
 
                   <label>
-                    <span>{t.labelDocCountry}</span>
+                    <span>
+                      {t.labelDocCountry}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       value={documentCountry}
                       onChange={(event) => setDocumentCountry(event.target.value)}
-                      required
                     />
                   </label>
 
                   <label>
-                    <span>{t.labelDocExpiry}</span>
+                    <span>
+                      {t.labelDocExpiry}
+                      <em className="kyc-required">*</em>
+                    </span>
                     <input
                       type="date"
                       value={documentExpirationDate}
@@ -855,127 +948,98 @@ function KycPageContent() {
                     />
                   </label>
                 </div>
-              </div>
-
-              <div className="kyc-form-section">
-                <div className="kyc-form-heading">
-                  <span>03</span>
-                  <div>
-                    <h2>{t.section03Title}</h2>
-                    <p>{t.section03Desc}</p>
-                  </div>
-                </div>
-
-                <div className="kyc-form-grid">
-                  <label>
-                    <span>{t.labelProofType}</span>
-                    <select
-                      value={proofType}
-                      onChange={(event) => setProofType(event.target.value)}
-                    >
-                      <option value="identity_update">{t.optIdentityUpdate}</option>
-                      <option value="address_update">{t.optAddressUpdate}</option>
-                      <option value="name_update">{t.optNameUpdate}</option>
-                      <option value="document_update">{t.optDocUpdate}</option>
-                    </select>
-                  </label>
-
-                  <label>
-                    <span>{t.labelProofFile}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(event) =>
-                        setProofFile(event.target.files?.[0] ?? null)
-                      }
-                    />
-                  </label>
-                </div>
-
-                <label>
-                  <span>{t.labelExplanation}</span>
-                  <textarea
-                    value={changeReason}
-                    onChange={(event) => setChangeReason(event.target.value)}
-                    placeholder={t.placeholderExplanation}
-                  />
-                  <small className="kyc-field-note">{t.notSavedYet}</small>
-                </label>
-              </div>
-
-              <div className="kyc-form-section">
-                <div className="kyc-form-heading">
-                  <span>04</span>
-                  <div>
-                    <h2>{t.section04Title}</h2>
-                    <p>{t.section04Desc}</p>
-                  </div>
-                </div>
 
                 <div className="kyc-upload-pending" role="status">
                   <strong>{t.uploadPendingTitle}</strong>
                   <p>{t.uploadPendingDesc}</p>
                 </div>
 
-                <div className="kyc-upload-grid">
-                  <label>
-                    <span>{t.labelFront}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(event) =>
-                        setDocumentFrontFile(event.target.files?.[0] ?? null)
-                      }
-                    />
-                    <small>{documentFrontFile?.name ?? t.noFile}</small>
-                  </label>
+                <div className="kyc-upload-grid two">
+                  <KycUploadCard
+                    id="kyc-document-front-upload"
+                    label={t.labelFront}
+                    tagLabel={t.requiredTag}
+                    tagRequired
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    file={documentFrontFile}
+                    actionLabel={t.uploadActionFile}
+                    changeLabel={t.uploadActionChange}
+                    emptyLabel={t.noFile}
+                    onSelect={setDocumentFrontFile}
+                  />
 
-                  <label>
-                    <span>{t.labelBack}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(event) =>
-                        setDocumentBackFile(event.target.files?.[0] ?? null)
-                      }
-                    />
-                    <small>{documentBackFile?.name ?? t.optional}</small>
-                  </label>
-
-                  <label>
-                    <span>{t.labelProofResidence}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(event) =>
-                        setProofFile(event.target.files?.[0] ?? null)
-                      }
-                    />
-                    <small>{proofFile?.name ?? t.optional}</small>
-                  </label>
-                </div>
-
-                <div className="kyc-selfie-block">
-                  <h3>{t.selfieTitle}</h3>
-                  <p>{t.selfieDesc}</p>
-
-                  <label>
-                    <span>{t.selfieLabel}</span>
-                    <input
-                      type="file"
-                      accept=".jpg,.jpeg,.png"
-                      onChange={(event) =>
-                        setSelfieWithDocumentFile(event.target.files?.[0] ?? null)
-                      }
-                    />
-                    <small>{selfieWithDocumentFile?.name ?? t.noFile}</small>
-                  </label>
+                  <KycUploadCard
+                    id="kyc-document-back-upload"
+                    label={t.labelBack}
+                    tagLabel={t.optionalTag}
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    file={documentBackFile}
+                    actionLabel={t.uploadActionFile}
+                    changeLabel={t.uploadActionChange}
+                    emptyLabel={t.noFile}
+                    onSelect={setDocumentBackFile}
+                  />
                 </div>
 
                 <p className="kyc-upload-help">{t.formatsHelp}</p>
+              </div>
+
+              <div className="kyc-form-section">
+                <KycSectionHeading
+                  step={3}
+                  stepLabel={t.stepBadge}
+                  title={t.section03Title}
+                  description={t.section03Desc}
+                />
+
+                <div className="kyc-selfie-block">
+                  <div className="kyc-selfie-guide">
+                    <KycSelfieIllustration />
+
+                    <div className="kyc-selfie-checklist">
+                      <strong>{t.selfieGuideTitle}</strong>
+
+                      <ul>
+                        <li>{t.selfieCheck1}</li>
+                        <li>{t.selfieCheck2}</li>
+                        <li>{t.selfieCheck3}</li>
+                        <li>{t.selfieCheck4}</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <KycUploadCard
+                    id="kyc-selfie-upload"
+                    label={t.selfieLabel}
+                    tagLabel={t.requiredTag}
+                    tagRequired
+                    accept="image/*"
+                    capture="user"
+                    file={selfieWithDocumentFile}
+                    actionLabel={t.uploadActionPhoto}
+                    changeLabel={t.uploadActionChangePhoto}
+                    emptyLabel={t.noFile}
+                    onSelect={setSelfieWithDocumentFile}
+                  />
+
+                  <p className="kyc-camera-hint">{t.selfieCameraHint}</p>
+                </div>
+              </div>
+
+              <div className="kyc-form-section">
+                <KycSectionHeading
+                  step={4}
+                  stepLabel={t.stepBadge}
+                  title={t.section04Title}
+                  description={t.section04Desc}
+                />
 
                 <div className="kyc-privacy-note">
                   <p>{t.privacyNotice}</p>
+                </div>
+
+                <div className="kyc-verification-note">
+                  <p>{t.autoVerificationNotice}</p>
                 </div>
               </div>
 

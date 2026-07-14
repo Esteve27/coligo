@@ -603,8 +603,7 @@ button { cursor: pointer; }
 .kyc-form, .kyc-side-panel, .kyc-progress-list { display: grid; gap: 18px; }
 .kyc-side-panel { height: fit-content; position: sticky; top: 18px; }
 .kyc-form-section { background: #fff; border: 1px solid rgba(210,228,250,.95); border-radius: 22px; display: grid; gap: 18px; padding: 24px; }
-.kyc-form-heading { display: grid; gap: 16px; grid-template-columns: 48px 1fr; }
-.kyc-form-heading > span { align-items: center; background: var(--gradient-blue); border-radius: 16px; color: #fff; display: inline-flex; font-weight: 1000; height: 48px; justify-content: center; width: 48px; }
+.kyc-form-heading { display: grid; gap: 6px; }
 .kyc-form-grid, .kyc-upload-grid { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .kyc-upload-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .kyc-upload-grid label { background: #f8fbff; border: 1px dashed rgba(0,110,219,.28); border-radius: 18px; padding: 18px; }
@@ -644,9 +643,8 @@ button { cursor: pointer; }
 .kyc-help-card p { color: #5d7090; font-size: 0.83rem; line-height: 1.55; margin: 0; }
 
 /* KYC — form section headings */
-.kyc-form-heading h2 { color: #061a3a; font-size: 1rem; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 2px; }
+.kyc-form-heading h2 { color: #061a3a; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
 .kyc-form-heading p { color: #6b85a4; font-size: 0.83rem; font-weight: 400; margin: 0; }
-.kyc-form-heading > span { font-size: 0.88rem !important; font-weight: 800 !important; }
 
 /* KYC — file upload zones */
 .kyc-upload-grid label { display: flex; flex-direction: column; gap: 8px; }
@@ -685,6 +683,69 @@ button { cursor: pointer; }
 .kyc-page .kyc-skeleton-block { border-radius: 18px; height: 120px; }
 @keyframes kyc-skeleton-pulse { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
 
+/* LOT 39-C-1-FIX — étapes premium, champs obligatoires, note de vérification */
+.kyc-page .kyc-step-badge { align-items: center; align-self: start; background: rgba(14,165,233,.08); border: 1px solid rgba(14,165,233,.22); border-radius: 999px; color: #0b6bb5; display: inline-flex; font-size: .68rem; font-weight: 700; gap: 7px; letter-spacing: .08em; padding: 4px 12px 4px 5px; text-transform: uppercase; width: fit-content; }
+.kyc-page .kyc-step-badge > em { align-items: center; background: var(--gradient-blue); border-radius: 50%; color: #fff; display: inline-flex; font-size: .7rem; font-style: normal; font-weight: 800; height: 20px; justify-content: center; letter-spacing: 0; width: 20px; }
+
+.kyc-page .kyc-required { color: #d64545; font-size: .78rem; font-style: normal; font-weight: 700; margin-left: 3px; }
+.kyc-page .kyc-required-legend { color: #9ab0c8; font-size: .75rem; font-style: italic; margin: 0; }
+
+.kyc-page .kyc-tag { background: rgba(148,163,184,.14); border-radius: 999px; color: #64748b; font-size: .64rem; font-style: normal; font-weight: 700; letter-spacing: .06em; margin-left: 8px; padding: 2px 8px; text-transform: uppercase; }
+.kyc-page .kyc-tag.required { background: rgba(14,165,233,.1); color: #0b6bb5; }
+
+.kyc-page .kyc-upload-grid.two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+.kyc-page .kyc-verification-note { background: rgba(16,185,129,.06); border-left: 3px solid #10b981; border-radius: 10px; padding: 12px 14px; }
+.kyc-page .kyc-verification-note p { color: #3f6055; font-size: .82rem; line-height: 1.55; margin: 0; }
+
+/* LOT 39-C-1-FIX2 — cartes d'upload premium, illustration selfie, consignes */
+
+/* Input natif invisible mais toujours focusable au clavier (pas de display:none). */
+.kyc-page .kyc-file-input-hidden { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
+
+.kyc-page .kyc-upload-card { align-items: center; background: #fff; border: 1px dashed rgba(0,110,219,.32); border-radius: 16px; cursor: pointer; display: flex; gap: 14px; justify-content: space-between; padding: 16px 18px; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.kyc-page .kyc-upload-card:hover { background: #f6fbff; border-color: rgba(0,110,219,.55); box-shadow: 0 10px 24px rgba(15,23,42,.06); }
+.kyc-page .kyc-upload-card:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(21,101,192,.12); outline: none; }
+
+.kyc-page .kyc-upload-card-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.kyc-page .kyc-upload-card-label { align-items: center; color: #3d5a80; display: flex; flex-wrap: wrap; font-size: .82rem; font-weight: 600; gap: 4px; }
+.kyc-page .kyc-upload-file-name { color: #9ab0c8; font-size: .76rem; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kyc-page .kyc-upload-file-name.selected { color: #0b6bb5; font-style: normal; font-weight: 600; }
+
+.kyc-page .kyc-upload-action { background: rgba(14,165,233,.1); border: 1px solid rgba(14,165,233,.28); border-radius: 999px; color: #0b6bb5; flex-shrink: 0; font-size: .76rem; font-weight: 700; padding: 8px 14px; transition: background .18s ease, border-color .18s ease, color .18s ease; white-space: nowrap; }
+.kyc-page .kyc-upload-card:hover .kyc-upload-action { background: var(--gradient-blue); border-color: transparent; color: #fff; }
+
+/* Guide selfie : illustration + consignes */
+.kyc-page .kyc-selfie-guide { align-items: center; background: #fff; border: 1px solid rgba(210,228,250,.95); border-radius: 16px; display: grid; gap: 18px; grid-template-columns: 148px minmax(0,1fr); padding: 18px; }
+
+.kyc-page .kyc-selfie-illustration { align-items: flex-end; background: linear-gradient(160deg,#eef7ff,#f8fbff); border: 1px solid rgba(210,228,250,.9); border-radius: 14px; display: flex; gap: 8px; height: 112px; justify-content: center; padding: 14px; }
+.kyc-page .kyc-selfie-person { align-items: center; display: flex; flex-direction: column; gap: 4px; }
+.kyc-page .kyc-selfie-face { background: linear-gradient(150deg,#bcd9f5,#8fbde8); border-radius: 50%; display: block; height: 34px; width: 34px; }
+.kyc-page .kyc-selfie-shoulders { background: linear-gradient(150deg,#bcd9f5,#8fbde8); border-radius: 22px 22px 4px 4px; display: block; height: 26px; width: 54px; }
+
+.kyc-page .kyc-selfie-id-card { background: #fff; border: 1px solid rgba(0,110,219,.28); border-radius: 6px; box-shadow: 0 6px 14px rgba(15,23,42,.08); display: flex; gap: 5px; height: 44px; padding: 6px; width: 64px; }
+.kyc-page .kyc-selfie-id-photo { background: rgba(14,165,233,.22); border-radius: 3px; display: block; flex-shrink: 0; height: 20px; width: 16px; }
+.kyc-page .kyc-selfie-id-lines { display: flex; flex-direction: column; gap: 4px; justify-content: flex-start; width: 100%; }
+.kyc-page .kyc-selfie-id-line { background: rgba(148,163,184,.5); border-radius: 2px; display: block; height: 3px; width: 100%; }
+.kyc-page .kyc-selfie-id-line.short { width: 60%; }
+
+.kyc-page .kyc-selfie-checklist > strong { color: #061a3a; display: block; font-size: .86rem; font-weight: 700; margin-bottom: 8px; }
+.kyc-page .kyc-selfie-checklist ul { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.kyc-page .kyc-selfie-checklist li { color: #5d7090; font-size: .82rem; line-height: 1.5; padding-left: 20px; position: relative; }
+.kyc-page .kyc-selfie-checklist li::before { color: #0b6bb5; content: '✓'; font-weight: 800; left: 0; position: absolute; top: 0; }
+
+/* LOT 39-C-1-FIX3 — champs KYC moins gras + consigne caméra.
+   La règle partagée plus haut applique font-weight: 800 à .auth-form ET .kyc-form :
+   on la neutralise ici pour /kyc uniquement, sans impacter login/register. */
+.kyc-page .kyc-form input,
+.kyc-page .kyc-form select,
+.kyc-page .kyc-form textarea { font-weight: 500; }
+
+.kyc-page .kyc-form input[readonly],
+.kyc-page .kyc-form input:disabled { font-weight: 500; }
+
+.kyc-page .kyc-camera-hint { color: #6b85a4; font-size: .78rem; font-style: italic; line-height: 1.5; margin: 0; }
+
 /* ===== Responsive ===== */
 @media (max-width: 1400px) {
   .home-v2-hero, .home-v2-trust-panel { grid-template-columns: 1fr; }
@@ -709,6 +770,10 @@ button { cursor: pointer; }
   .kyc-side-panel { position: static; }
   .kyc-upload-grid { grid-template-columns: 1fr; }
   .kyc-page .kyc-selfie-block { padding: 16px; }
+  .kyc-page .kyc-upload-grid.two { grid-template-columns: 1fr; }
+  .kyc-page .kyc-selfie-guide { grid-template-columns: 1fr; }
+  .kyc-page .kyc-upload-card { align-items: stretch; flex-direction: column; }
+  .kyc-page .kyc-upload-action { text-align: center; }
 }
 @media (max-width: 900px) {
   .home-v2-page { padding: 12px; }
