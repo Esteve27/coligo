@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { AdminConfirmAction, AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { AdminLayout } from '../../components/AdminLayout';
 import {
+  AdminApiError,
   fetchAdminJson,
   formatDate,
   formatMoney,
   getSavedToken,
 } from '../../lib/api';
 
-type LitigeStatut =
+type DisputeStatus =
   | 'open'
   | 'under_review'
   | 'resolved'
@@ -18,7 +19,7 @@ type LitigeStatut =
   | 'cancelled'
   | string;
 
-type LitigeResolution =
+type DisputeResolution =
   | 'none'
   | 'refund_sender'
   | 'release_traveler_payment'
@@ -26,7 +27,13 @@ type LitigeResolution =
   | 'close_no_action'
   | string;
 
-type LitigeItem = {
+type DisputePerson = {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+};
+
+type DisputeItem = {
   id: string;
   bookingId?: string;
   senderId?: string;
@@ -34,52 +41,38 @@ type LitigeItem = {
   openedById?: string;
   reason?: string;
   message?: string;
-  statut?: LitigeStatut;
-  resolution?: LitigeResolution;
+  status?: DisputeStatus;
+  resolution?: DisputeResolution;
   adminNote?: string;
   partialRefundUsd?: number;
   evidenceUrls?: string[];
   resolvedAt?: string;
   createdAt?: string;
   updatedAt?: string;
-  sender?: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-  };
-  traveler?: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-  };
-  openedBy?: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-  };
+  sender?: DisputePerson;
+  traveler?: DisputePerson;
+  openedBy?: DisputePerson;
   booking?: {
     id?: string;
-    statut?: string;
-    paymentStatut?: string;
+    status?: string;
+    paymentStatus?: string;
     priceUsd?: number;
     travelerPayoutUsd?: number;
+    deliveryConfirmedAt?: string | null;
   };
 };
 
-type DecisionState = Record<
-  string,
-  {
-    resolution: LitigeResolution;
-    adminNote: string;
-    partialRefundUsd: string;
-  }
->;
+type Decision = {
+  resolution: DisputeResolution;
+  adminNote: string;
+  partialRefundUsd: string;
+};
 
-function getPersonName(person?: {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-}) {
+type DecisionState = Record<string, Decision>;
+
+const CLOSED_STATUSES = ['resolved', 'rejected', 'cancelled'];
+
+function getPersonName(person?: DisputePerson) {
   const fullName = `${person?.firstName ?? ''} ${person?.lastName ?? ''}`.trim();
 
   return fullName || person?.email || '—';
@@ -87,11 +80,11 @@ function getPersonName(person?: {
 
 function getReasonLabel(reason?: string) {
   const labels: Record<string, string> = {
-    parcel_not_delivered: 'Colis not delivered',
-    not_delivered: 'Colis not delivered',
+    parcel_not_delivered: 'Colis non livré',
+    not_delivered: 'Colis non livré',
     parcel_damaged: 'Colis endommagé',
     damaged_parcel: 'Colis endommagé',
-    wrong_item: 'Mauvais colis',
+    wrong_item: 'Mauvais article',
     payment_issue: 'Problème de paiement',
     traveler_no_show: 'Voyageur absent',
     sender_no_show: 'Expéditeur absent',
@@ -104,47 +97,98 @@ function getReasonLabel(reason?: string) {
   return labels[reason ?? 'other'] ?? reason ?? 'Autre';
 }
 
-function getStatutLabel(statut?: string) {
+/** « rejected » désigne en base une clôture neutre : on ne dit jamais « rejeté ». */
+function getStatusLabel(status?: string) {
   const labels: Record<string, string> = {
     open: 'Ouvert',
-    under_review: 'En analyse',
-    resolved: 'Résoudred',
-    rejected: 'Rejeté',
+    under_review: 'En cours d’analyse',
+    resolved: 'Résolu',
+    rejected: 'Clôturé sans action',
     cancelled: 'Annulé',
   };
 
-  return labels[statut ?? 'open'] ?? statut ?? 'Ouvert';
+  return labels[status ?? 'open'] ?? status ?? 'Ouvert';
+}
+
+function getStatusBadgeClass(status?: string) {
+  const value = status ?? 'open';
+
+  if (value === 'resolved') return 'badge-success';
+  if (value === 'under_review') return 'badge-warning';
+  if (value === 'rejected' || value === 'cancelled') return 'badge-muted';
+
+  return 'badge-warning';
 }
 
 function getResolutionLabel(resolution?: string) {
   const labels: Record<string, string> = {
     none: 'Aucune décision',
     refund_sender: 'Rembourser l’expéditeur',
-    release_traveler_payment: 'Libérer le paiement voyageur',
+    release_traveler_payment: 'Rendre le paiement voyageur libérable',
     partial_refund: 'Remboursement partiel',
-    close_no_action: 'Clôture sans action',
+    close_no_action: 'Clôturer sans action',
   };
 
   return labels[resolution ?? 'none'] ?? resolution ?? 'Aucune décision';
 }
 
-function getStatutBadgeClass(statut?: string) {
-  const value = statut ?? 'open';
+/** Conséquence réelle de chaque décision, sans promettre de virement. */
+function getResolutionEffect(resolution?: string) {
+  const effects: Record<string, string> = {
+    refund_sender:
+      'Remboursement Stripe complet de l’expéditeur. La réservation est annulée.',
+    release_traveler_payment:
+      'Un payout est créé au statut PAYABLE : le versement reste à traiter par l’équipe. Aucun transfert automatique. Nécessite une livraison confirmée.',
+    partial_refund:
+      'Remboursement Stripe partiel de l’expéditeur. Aucune livraison n’est confirmée automatiquement.',
+    close_no_action: 'Aucune action financière. Le dossier est clôturé.',
+  };
 
-  if (value === 'resolved') return 'badge-success';
-  if (value === 'under_review') return 'badge-warning';
-  if (value === 'rejected' || value === 'cancelled') return 'badge-danger';
-
-  return 'badge-muted';
+  return effects[resolution ?? 'none'] ?? '';
 }
 
-function isFerméLitige(dispute: LitigeItem) {
-  return ['resolved', 'rejected', 'cancelled'].includes(dispute.statut ?? '');
+function getPaymentStatusLabel(status?: string) {
+  const labels: Record<string, string> = {
+    unpaid: 'Non payé',
+    pending: 'En attente',
+    paid: 'Payé (sous séquestre)',
+    released: 'Libérable — versement à traiter',
+    refunded: 'Remboursé',
+    failed: 'Échoué',
+  };
+
+  return labels[status ?? ''] ?? status ?? '—';
 }
 
-export default function AdminLitigesPage() {
+function getBookingStatusLabel(status?: string) {
+  const labels: Record<string, string> = {
+    pending: 'En attente',
+    accepted: 'Acceptée',
+    picked_up: 'Colis récupéré',
+    in_transit: 'En transit',
+    delivered: 'Livrée',
+    cancelled: 'Annulée',
+    disputed: 'En litige',
+  };
+
+  return labels[status ?? ''] ?? status ?? '—';
+}
+
+function isClosed(dispute: DisputeItem) {
+  return CLOSED_STATUSES.includes(dispute.status ?? '');
+}
+
+function getApiErrorMessage(err: unknown, fallback: string) {
+  if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
+    return 'Accès administrateur requis.';
+  }
+
+  return err instanceof Error ? err.message : fallback;
+}
+
+export default function AdminDisputesPage() {
   const [token, setToken] = useState('');
-  const [disputes, setLitiges] = useState<LitigeItem[]>([]);
+  const [disputes, setDisputes] = useState<DisputeItem[]>([]);
   const [decisionState, setDecisionState] = useState<DecisionState>({});
   const [loading, setLoading] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState('');
@@ -155,10 +199,10 @@ export default function AdminLitigesPage() {
   const stats = useMemo(() => {
     return {
       total: disputes.length,
-      open: disputes.filter((item) => item.statut === 'open').length,
-      review: disputes.filter((item) => item.statut === 'under_review').length,
-      resolved: disputes.filter((item) => item.statut === 'resolved').length,
-      rejected: disputes.filter((item) => item.statut === 'rejected').length,
+      open: disputes.filter((item) => item.status === 'open').length,
+      review: disputes.filter((item) => item.status === 'under_review').length,
+      resolved: disputes.filter((item) => item.status === 'resolved').length,
+      closed: disputes.filter((item) => item.status === 'rejected').length,
     };
   }, [disputes]);
 
@@ -167,11 +211,11 @@ export default function AdminLitigesPage() {
     setToken(savedToken);
 
     if (savedToken) {
-      loadLitiges(savedToken);
+      loadDisputes(savedToken);
     }
   }, []);
 
-  function getDecision(disputeId: string) {
+  function getDecision(disputeId: string): Decision {
     return (
       decisionState[disputeId] ?? {
         resolution: 'close_no_action',
@@ -183,7 +227,7 @@ export default function AdminLitigesPage() {
 
   function updateDecision(
     disputeId: string,
-    key: 'resolution' | 'adminNote' | 'partialRefundUsd',
+    key: keyof Decision,
     value: string,
   ) {
     setDecisionState((current) => ({
@@ -195,11 +239,11 @@ export default function AdminLitigesPage() {
     }));
   }
 
-  async function loadLitiges(tokenOverride?: string) {
+  async function loadDisputes(tokenOverride?: string) {
     const currentToken = tokenOverride ?? token;
 
     if (!currentToken.trim()) {
-      setError('Token admin manquant.');
+      setError('Accès administrateur requis.');
       return;
     }
 
@@ -208,25 +252,25 @@ export default function AdminLitigesPage() {
     setSuccess('');
 
     try {
-      const data = await fetchAdminJson<LitigeItem[]>('/disputes', currentToken);
-      setLitiges(Array.isArray(data) ? data : []);
+      const data = await fetchAdminJson<DisputeItem[]>('/disputes', currentToken);
+
+      setDisputes(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de charger les litiges.',
-      );
+      setError(getApiErrorMessage(err, 'Impossible de charger les litiges.'));
     } finally {
       setLoading(false);
     }
   }
 
-  function markUnderReview(dispute: LitigeItem) {
+  function askMarkUnderReview(dispute: DisputeItem) {
+    if (actionLoadingId) return;
+
     setConfirmAction({
-      title: 'Mettre le dispute en analyse',
-      message: 'Ce dossier sera marked comme étant en analyse par team admin.',
-      details: `Litige : ${dispute.id}
-Réservation : ${dispute.bookingId ?? '—'}
+      title: 'Mettre le litige en analyse',
+      message:
+        'Le dossier sera marqué comme étant en cours d’analyse. Les deux parties seront notifiées.',
+      details: `Expéditeur : ${getPersonName(dispute.sender)}
+Voyageur : ${getPersonName(dispute.traveler)}
 Motif : ${getReasonLabel(dispute.reason)}`,
       confirmLabel: 'Mettre en analyse',
       variant: 'warning',
@@ -234,42 +278,75 @@ Motif : ${getReasonLabel(dispute.reason)}`,
     });
   }
 
-  async function performMarkUnderReview(dispute: LitigeItem) {
+  async function performMarkUnderReview(dispute: DisputeItem) {
     setActionLoadingId(dispute.id);
     setError('');
     setSuccess('');
 
     try {
-      await fetchAdminJson(`/disputes/${dispute.id}/review`, token, {
+      const currentToken = getSavedToken();
+
+      if (!currentToken) {
+        throw new Error('Accès administrateur requis.');
+      }
+
+      await fetchAdminJson(`/disputes/${dispute.id}/review`, currentToken, {
         method: 'PATCH',
       });
 
+      await loadDisputes(currentToken);
       setSuccess('Litige mis en analyse.');
-      await loadLitiges();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de mettre ce litige en analyse.',
+        getApiErrorMessage(err, 'Impossible de mettre ce litige en analyse.'),
       );
     } finally {
       setActionLoadingId('');
     }
   }
 
-  function resolveLitige(dispute: LitigeItem) {
+  function askResolve(dispute: DisputeItem) {
+    if (actionLoadingId) return;
+
     const decision = getDecision(dispute.id);
 
-    if (decision.resolution === 'partial_refund' && !decision.partialRefundUsd.trim()) {
-      setError('Ajoute un montant de remboursement partiel avant de résoudre le dispute.');
+    if (decision.resolution === 'partial_refund') {
+      const amount = Number(decision.partialRefundUsd);
+
+      if (!decision.partialRefundUsd.trim() || !Number.isFinite(amount) || amount <= 0) {
+        setError(
+          'Indiquez un montant de remboursement partiel supérieur à 0 avant de trancher.',
+        );
+        return;
+      }
+
+      const paidAmount = Number(dispute.booking?.priceUsd ?? 0);
+
+      if (paidAmount > 0 && amount >= paidAmount) {
+        setError(
+          'Le remboursement partiel doit être inférieur au montant payé. Utilisez « Rembourser l’expéditeur » pour un remboursement complet.',
+        );
+        return;
+      }
+    }
+
+    if (
+      decision.resolution === 'release_traveler_payment' &&
+      !dispute.booking?.deliveryConfirmedAt
+    ) {
+      setError(
+        'Aucune livraison confirmée sur cette réservation : le paiement voyageur ne peut pas être rendu libérable. Choisissez une autre décision.',
+      );
       return;
     }
 
     setConfirmAction({
-      title: 'Confirm la décision sur le dispute',
-      message: `La décision "${getResolutionLabel(decision.resolution)}" sera appliquée au dossier.`,
-      details: `Litige : ${dispute.id}
-Réservation : ${dispute.bookingId ?? '—'}
+      title: 'Appliquer la décision',
+      message: `${getResolutionLabel(decision.resolution)} — ${getResolutionEffect(
+        decision.resolution,
+      )}`,
+      details: `Expéditeur : ${getPersonName(dispute.sender)}
+Voyageur : ${getPersonName(dispute.traveler)}
 Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
       confirmLabel: 'Appliquer la décision',
       variant:
@@ -277,39 +354,46 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
         decision.resolution === 'partial_refund'
           ? 'danger'
           : 'warning',
-      onConfirm: () => performRésoudreLitige(dispute, decision),
+      onConfirm: () => performResolve(dispute, decision),
     });
   }
 
-  async function performRésoudreLitige(
-    dispute: LitigeItem,
-    decision: DecisionState[string],
-  ) {
+  async function performResolve(dispute: DisputeItem, decision: Decision) {
     setActionLoadingId(dispute.id);
     setError('');
     setSuccess('');
 
     try {
-      await fetchAdminJson(`/disputes/${dispute.id}/resolve`, token, {
+      const currentToken = getSavedToken();
+
+      if (!currentToken) {
+        throw new Error('Accès administrateur requis.');
+      }
+
+      await fetchAdminJson(`/disputes/${dispute.id}/resolve`, currentToken, {
         method: 'PATCH',
         body: {
           resolution: decision.resolution,
           adminNote: decision.adminNote.trim() || undefined,
           partialRefundUsd:
-            decision.resolution === 'partial_refund' &&
-            decision.partialRefundUsd.trim()
+            decision.resolution === 'partial_refund'
               ? Number(decision.partialRefundUsd)
               : undefined,
         },
       });
 
-      setSuccess('Litige résolu.');
-      await loadLitiges();
+      await loadDisputes(currentToken);
+
+      setSuccess(
+        decision.resolution === 'close_no_action'
+          ? 'Litige clôturé sans action.'
+          : decision.resolution === 'release_traveler_payment'
+            ? 'Décision appliquée : payout créé au statut PAYABLE. Le versement reste à traiter.'
+            : 'Décision appliquée : remboursement Stripe effectué.',
+      );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de résoudre ce litige.',
+        getApiErrorMessage(err, 'Impossible de résoudre ce litige.'),
       );
     } finally {
       setActionLoadingId('');
@@ -319,20 +403,20 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
   return (
     <AdminLayout
       title="Gestion des litiges"
-      subtitle="Analysez, suivez et résolvez les litiges ouverts par les expéditeurs ou les voyageurs."
+      subtitle="Analysez, suivez et tranchez les litiges ouverts par les expéditeurs ou les voyageurs."
       requireAuth={false}
     >
       <section className="grid disputes-stats-grid">
         <article className="card stat-card">
-          <p className="stat-label">Total disputes</p>
+          <p className="stat-label">Total</p>
           <strong className="stat-value">{stats.total}</strong>
-          <span className="stat-helper">All cases</span>
+          <span className="stat-helper">Tous les dossiers</span>
         </article>
 
         <article className="card stat-card">
-          <p className="stat-label">Ouvert</p>
+          <p className="stat-label">Ouverts</p>
           <strong className="stat-value">{stats.open}</strong>
-          <span className="stat-helper">En attente analyse</span>
+          <span className="stat-helper">En attente d’analyse</span>
         </article>
 
         <article className="card stat-card">
@@ -344,13 +428,13 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
         <article className="card stat-card">
           <p className="stat-label">Résolus</p>
           <strong className="stat-value">{stats.resolved}</strong>
-          <span className="stat-helper">Decision appliquée</span>
+          <span className="stat-helper">Décision financière appliquée</span>
         </article>
 
         <article className="card stat-card">
-          <p className="stat-label">Rejetés</p>
-          <strong className="stat-value">{stats.rejected}</strong>
-          <span className="stat-helper">Clôture sans action</span>
+          <p className="stat-label">Clôturés sans action</p>
+          <strong className="stat-value">{stats.closed}</strong>
+          <span className="stat-helper">Aucune action financière</span>
         </article>
       </section>
 
@@ -358,17 +442,15 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
         <div className="table-toolbar">
           <div>
             <h2>Litiges récents</h2>
-            <p>
-              Les litiges ouverts depuis l’espace client apparaissent ici.
-            </p>
+            <p>Les litiges ouverts depuis l’espace client apparaissent ici.</p>
           </div>
 
           <div className="table-actions">
             <button
               type="button"
               className="btn secondary"
-              onClick={() => loadLitiges()}
-              disabled={loading}
+              onClick={() => loadDisputes()}
+              disabled={loading || Boolean(actionLoadingId)}
             >
               {loading ? 'Chargement...' : 'Rafraîchir'}
             </button>
@@ -378,7 +460,9 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
         {error ? <p className="error">{error}</p> : null}
         {success ? <p className="success-message">{success}</p> : null}
 
-        {loading ? <p className="table-message">Chargement des disputes...</p> : null}
+        {loading ? (
+          <p className="table-message">Chargement des litiges...</p>
+        ) : null}
 
         {!loading && disputes.length === 0 ? (
           <p className="table-message">Aucun litige pour le moment.</p>
@@ -388,8 +472,11 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
           <div className="disputes-list">
             {disputes.map((dispute) => {
               const decision = getDecision(dispute.id);
-              const closed = isFerméLitige(dispute);
+              const closed = isClosed(dispute);
               const actionLoading = actionLoadingId === dispute.id;
+              const deliveryConfirmed = Boolean(
+                dispute.booking?.deliveryConfirmedAt,
+              );
 
               return (
                 <article className="dispute-card" key={dispute.id}>
@@ -397,11 +484,9 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                     <div>
                       <div className="booking-badges">
                         <span
-                          className={`badge ${getStatutBadgeClass(
-                            dispute.statut,
-                          )}`}
+                          className={`badge ${getStatusBadgeClass(dispute.status)}`}
                         >
-                          {getStatutLabel(dispute.statut)}
+                          {getStatusLabel(dispute.status)}
                         </span>
 
                         <span className="badge badge-muted">
@@ -415,17 +500,12 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                     </div>
 
                     <div className="dispute-meta">
-                      <span>Créé le</span>
+                      <span>Ouvert le</span>
                       <strong>{formatDate(dispute.createdAt)}</strong>
                     </div>
                   </div>
 
                   <div className="dispute-grid">
-                    <div>
-                      <span>Réservation</span>
-                      <strong>{dispute.bookingId ?? '—'}</strong>
-                    </div>
-
                     <div>
                       <span>Expéditeur</span>
                       <strong>{getPersonName(dispute.sender)}</strong>
@@ -440,17 +520,19 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                       <span>Ouvert par</span>
                       <strong>{getPersonName(dispute.openedBy)}</strong>
                     </div>
+
+                    <div>
+                      <span>Réservation</span>
+                      <strong>{getBookingStatusLabel(dispute.booking?.status)}</strong>
+                    </div>
                   </div>
 
                   <div className="dispute-grid">
                     <div>
-                      <span>Réservation statut</span>
-                      <strong>{dispute.booking?.statut ?? '—'}</strong>
-                    </div>
-
-                    <div>
-                      <span>Paiement</span>
-                      <strong>{dispute.booking?.paymentStatut ?? '—'}</strong>
+                      <span>Statut du paiement</span>
+                      <strong>
+                        {getPaymentStatusLabel(dispute.booking?.paymentStatus)}
+                      </strong>
                     </div>
 
                     <div>
@@ -459,76 +541,88 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                     </div>
 
                     <div>
-                      <span>Reversement voyageur</span>
+                      <span>Part voyageur</span>
                       <strong>
                         {formatMoney(dispute.booking?.travelerPayoutUsd)}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Livraison confirmée</span>
+                      <strong>
+                        {deliveryConfirmed
+                          ? formatDate(dispute.booking?.deliveryConfirmedAt)
+                          : 'Non'}
                       </strong>
                     </div>
                   </div>
 
                   {dispute.evidenceUrls && dispute.evidenceUrls.length > 0 ? (
-                    <div className="evidence-list">
-                      {dispute.evidenceUrls.map((url, index) => (
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noreferrer"
-                          key={`${url}-${index}`}
-                        >
-                          Preuve {index + 1}
-                        </a>
-                      ))}
+                    <div className="dispute-evidence-block">
+                      <strong>Liens fournis par l’utilisateur</strong>
+
+                      <p>
+                        Non vérifiés par ColiGo. À ouvrir avec prudence : ne
+                        saisissez jamais vos identifiants sur ces pages.
+                      </p>
+
+                      <ul className="dispute-evidence-urls">
+                        {dispute.evidenceUrls.map((url, index) => (
+                          <li key={`${url}-${index}`}>{url}</li>
+                        ))}
+                      </ul>
                     </div>
                   ) : null}
 
                   {closed ? (
                     <div className="resolved-dispute-box">
                       <div>
-                        <span>Decision</span>
-                        <strong>
-                          {getResolutionLabel(dispute.resolution)}
-                        </strong>
+                        <span>Décision</span>
+                        <strong>{getResolutionLabel(dispute.resolution)}</strong>
                       </div>
 
                       <div>
                         <span>Remboursement partiel</span>
                         <strong>
-                          {formatMoney(dispute.partialRefundUsd)}
+                          {dispute.partialRefundUsd
+                            ? formatMoney(dispute.partialRefundUsd)
+                            : '—'}
                         </strong>
                       </div>
 
                       <div>
-                        <span>Résolu le</span>
+                        <span>Clôturé le</span>
                         <strong>{formatDate(dispute.resolvedAt)}</strong>
                       </div>
 
                       <div>
                         <span>Statut final</span>
-                        <strong>{getStatutLabel(dispute.statut)}</strong>
+                        <strong>{getStatusLabel(dispute.status)}</strong>
                       </div>
 
                       {dispute.adminNote ? <p>{dispute.adminNote}</p> : null}
                     </div>
                   ) : (
                     <div className="dispute-actions-panel">
-                      {dispute.statut === 'open' ? (
+                      {dispute.status === 'open' ? (
                         <button
                           type="button"
                           className="btn secondary"
                           disabled={actionLoading}
-                          onClick={() => markUnderReview(dispute)}
+                          onClick={() => askMarkUnderReview(dispute)}
                         >
                           {actionLoading
-                            ? 'Mise en analyse...'
+                            ? 'Traitement...'
                             : 'Mettre en analyse'}
                         </button>
                       ) : null}
 
                       <div className="decision-grid">
                         <label>
-                          Decision
+                          Décision
                           <select
                             value={decision.resolution}
+                            disabled={actionLoading}
                             onChange={(event) =>
                               updateDecision(
                                 dispute.id,
@@ -538,43 +632,59 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                             }
                           >
                             <option value="close_no_action">
-                              Clôture sans action
+                              Clôturer sans action
                             </option>
                             <option value="refund_sender">
                               Rembourser l’expéditeur
                             </option>
-                            <option value="release_traveler_payment">
-                              Libérer le paiement voyageur
-                            </option>
                             <option value="partial_refund">
                               Remboursement partiel
+                            </option>
+                            <option value="release_traveler_payment">
+                              Rendre le paiement voyageur libérable
                             </option>
                           </select>
                         </label>
 
-                        <label>
-                          Remboursement partiel USD
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={decision.partialRefundUsd}
-                            onChange={(event) =>
-                              updateDecision(
-                                dispute.id,
-                                'partialRefundUsd',
-                                event.target.value,
-                              )
-                            }
-                            placeholder="0.00"
-                          />
-                        </label>
+                        {decision.resolution === 'partial_refund' ? (
+                          <label>
+                            Montant remboursé (USD)
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={decision.partialRefundUsd}
+                              disabled={actionLoading}
+                              onChange={(event) =>
+                                updateDecision(
+                                  dispute.id,
+                                  'partialRefundUsd',
+                                  event.target.value,
+                                )
+                              }
+                              placeholder="0.00"
+                            />
+                          </label>
+                        ) : null}
                       </div>
+
+                      <p className="decision-effect">
+                        {getResolutionEffect(decision.resolution)}
+                      </p>
+
+                      {decision.resolution === 'release_traveler_payment' &&
+                      !deliveryConfirmed ? (
+                        <p className="decision-blocked">
+                          Livraison non confirmée sur cette réservation : cette
+                          décision sera refusée par le backend.
+                        </p>
+                      ) : null}
 
                       <label className="resolution-note">
                         Note admin
                         <textarea
                           value={decision.adminNote}
+                          disabled={actionLoading}
                           onChange={(event) =>
                             updateDecision(
                               dispute.id,
@@ -590,9 +700,9 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                         type="button"
                         className="btn primary"
                         disabled={actionLoading}
-                        onClick={() => resolveLitige(dispute)}
+                        onClick={() => askResolve(dispute)}
                       >
-                        {actionLoading ? 'Résolution...' : 'Résoudre le litige'}
+                        {actionLoading ? 'Traitement...' : 'Appliquer la décision'}
                       </button>
                     </div>
                   )}
@@ -602,6 +712,7 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
           </div>
         ) : null}
       </section>
+
       <AdminConfirmModal
         action={confirmAction}
         loading={Boolean(actionLoadingId)}

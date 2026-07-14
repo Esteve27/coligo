@@ -558,9 +558,16 @@ function canCancelWithRefund(booking: BookingItem, user: AuthUser | null) {
 
 function canOpenDispute(booking: BookingItem, user: AuthUser | null) {
   const status = (booking.status ?? 'pending').toLowerCase();
+  const paymentStatus = (booking.paymentStatus ?? 'unpaid').toLowerCase();
   const canAct = isSender(booking, user) || isTraveler(booking, user);
 
-  return canAct && !['cancelled', 'disputed'].includes(status);
+  if (!canAct || ['cancelled', 'disputed'].includes(status)) {
+    return false;
+  }
+
+  // Le backend refuse un litige sur une réservation en attente non payée :
+  // on n'affiche pas un bouton qui échouerait.
+  return status !== 'pending' || paymentStatus === 'paid';
 }
 
 function canMessageBooking(booking: BookingItem, user: AuthUser | null) {

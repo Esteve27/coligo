@@ -72,7 +72,7 @@ const disputesText = {
     eyebrow: 'LITIGES',
     h1: 'Centre de résolution.',
     heroDesc:
-      'Suivez vos dossiers ouverts sur vos réservations, les décisions de l\'équipe ColiGo, ainsi que tout remboursement ou paiement voyageur.',
+      'Suivez vos dossiers ouverts sur vos réservations et les décisions prises par l\'équipe ColiGo.',
     activeLabel: 'Litiges actifs',
     greetingWith: (name: string) => `${name}, voici vos dossiers en cours.`,
     greetingWithout: 'Voici vos dossiers en cours.',
@@ -93,7 +93,15 @@ const disputesText = {
     labelSummary: 'Résumé',
     labelAdminNote: 'Note administration',
     labelResolvedOn: 'Résolu le',
-    evidencePrefix: 'Preuve',
+    labelYourRole: 'Votre rôle',
+    roleSender: 'Expéditeur',
+    roleTraveler: 'Voyageur',
+    roleBoth: 'Expéditeur et voyageur',
+    roleUnknown: '—',
+    evidencePrefix: 'Lien',
+    evidenceTitle: 'Liens fournis lors de l’ouverture',
+    evidenceWarning:
+      'Liens fournis par l’utilisateur, non vérifiés par ColiGo. À ouvrir avec prudence.',
     errorLoad: 'Impossible de charger les litiges.',
     reasonParcelNotDelivered: 'Colis non livré',
     reasonDamagedParcel: 'Colis endommagé',
@@ -106,17 +114,18 @@ const disputesText = {
     reasonLostParcel: 'Colis perdu',
     reasonOther: 'Autre',
     statusOpen: 'Ouvert',
-    statusUnderReview: 'En analyse',
+    statusUnderReview: 'En cours d\'analyse',
     statusResolved: 'Résolu',
-    statusRejected: 'Rejeté',
+    statusRejected: 'Clôturé sans action',
     statusCancelled: 'Annulé',
     resolutionNone: 'Aucune décision',
     resolutionRefundSender: 'Remboursement expéditeur',
-    resolutionReleaseTravelerPayment: 'Paiement voyageur libéré',
+    resolutionReleaseTravelerPayment: 'Paiement voyageur libérable',
     resolutionPartialRefund: 'Remboursement partiel',
     resolutionCloseNoAction: 'Clôture sans action',
     summaryRefundSender: 'Le dossier a été résolu avec remboursement de l\'expéditeur.',
-    summaryReleaseTraveler: 'Le dossier a été résolu avec libération du paiement voyageur.',
+    summaryReleaseTraveler:
+      'Le dossier a été résolu en faveur du voyageur. Son versement est désormais libérable et sera traité par l\'équipe ColiGo.',
     summaryPartialRefundWith: (amount: string) =>
       `Le dossier a été résolu avec un remboursement partiel de ${amount}.`,
     summaryPartialRefund: 'Le dossier a été résolu avec un remboursement partiel.',
@@ -129,7 +138,7 @@ const disputesText = {
     eyebrow: 'DISPUTES',
     h1: 'Resolution center.',
     heroDesc:
-      'Track your open cases on your bookings, the ColiGo team\'s decisions, and any refund or traveler payment.',
+      'Track your open cases on your bookings and the decisions made by the ColiGo team.',
     activeLabel: 'Active disputes',
     greetingWith: (name: string) => `${name}, here are your open cases.`,
     greetingWithout: 'Here are your open cases.',
@@ -150,7 +159,15 @@ const disputesText = {
     labelSummary: 'Summary',
     labelAdminNote: 'Admin note',
     labelResolvedOn: 'Resolved on',
-    evidencePrefix: 'Evidence',
+    labelYourRole: 'Your role',
+    roleSender: 'Sender',
+    roleTraveler: 'Traveler',
+    roleBoth: 'Sender and traveler',
+    roleUnknown: '—',
+    evidencePrefix: 'Link',
+    evidenceTitle: 'Links provided when the case was opened',
+    evidenceWarning:
+      'Links provided by the user, not verified by ColiGo. Open them with caution.',
     errorLoad: 'Unable to load disputes.',
     reasonParcelNotDelivered: 'Parcel not delivered',
     reasonDamagedParcel: 'Damaged parcel',
@@ -165,15 +182,16 @@ const disputesText = {
     statusOpen: 'Open',
     statusUnderReview: 'Under review',
     statusResolved: 'Resolved',
-    statusRejected: 'Rejected',
+    statusRejected: 'Closed with no action',
     statusCancelled: 'Cancelled',
     resolutionNone: 'No decision',
     resolutionRefundSender: 'Refund sender',
-    resolutionReleaseTravelerPayment: 'Release traveler payment',
+    resolutionReleaseTravelerPayment: 'Traveler payment ready for release',
     resolutionPartialRefund: 'Partial refund',
     resolutionCloseNoAction: 'Close with no action',
     summaryRefundSender: 'The case was resolved with a refund to the sender.',
-    summaryReleaseTraveler: 'The case was resolved with the release of the traveler payment.',
+    summaryReleaseTraveler:
+      'The case was resolved in favour of the traveler. Their payment is now ready for release and will be processed by the ColiGo team.',
     summaryPartialRefundWith: (amount: string) =>
       `The case was resolved with a partial refund of ${amount}.`,
     summaryPartialRefund: 'The case was resolved with a partial refund.',
@@ -234,6 +252,30 @@ function formatMoney(value?: number, language: Language = 'fr') {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })} USD`;
+}
+
+/** Référence lisible : l'identifiant technique complet n'est jamais montré. */
+function getBookingReference(bookingId?: string) {
+  if (!bookingId) return '—';
+
+  return `#${bookingId.slice(0, 8).toUpperCase()}`;
+}
+
+function getUserRoleLabel(
+  dispute: DisputeItem,
+  userId: string | undefined,
+  t: DisputesT,
+) {
+  if (!userId) return t.roleUnknown;
+
+  const isSender = dispute.senderId === userId;
+  const isTraveler = dispute.travelerId === userId;
+
+  if (isSender && isTraveler) return t.roleBoth;
+  if (isSender) return t.roleSender;
+  if (isTraveler) return t.roleTraveler;
+
+  return t.roleUnknown;
 }
 
 function getPersonName(person?: {
@@ -462,7 +504,12 @@ export default function DisputesPage() {
                 <div className="dispute-user-grid">
                   <div>
                     <span>{t.labelBooking}</span>
-                    <strong>{dispute.bookingId ?? '—'}</strong>
+                    <strong>{getBookingReference(dispute.bookingId)}</strong>
+                  </div>
+
+                  <div>
+                    <span>{t.labelYourRole}</span>
+                    <strong>{getUserRoleLabel(dispute, user?.id, t)}</strong>
                   </div>
 
                   <div>
@@ -501,17 +548,27 @@ export default function DisputesPage() {
                 ) : null}
 
                 {dispute.evidenceUrls && dispute.evidenceUrls.length > 0 ? (
-                  <div className="dispute-evidence-list">
-                    {dispute.evidenceUrls.map((url, index) => (
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        key={`${url}-${index}`}
-                      >
-                        {t.evidencePrefix} {index + 1}
-                      </a>
-                    ))}
+                  <div className="dispute-evidence-block">
+                    <span className="dispute-evidence-title">
+                      {t.evidenceTitle}
+                    </span>
+
+                    <p className="dispute-evidence-warning">
+                      {t.evidenceWarning}
+                    </p>
+
+                    <div className="dispute-evidence-list">
+                      {dispute.evidenceUrls.map((url, index) => (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          key={`${url}-${index}`}
+                        >
+                          {t.evidencePrefix} {index + 1}
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 ) : null}
               </article>

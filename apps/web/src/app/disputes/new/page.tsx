@@ -56,16 +56,31 @@ const newDisputeText = {
     labelMessage: 'Description du problème',
     placeholderMessage:
       'Décrivez ce qui s\'est passé avec autant de détails utiles que possible.',
-    labelEvidenceUrls: 'Liens de preuves, optionnel, un lien par ligne',
+    labelEvidenceUrls: 'Liens utiles, optionnel, un lien par ligne',
+    evidenceHelp:
+      'Cinq liens maximum, en http:// ou https:// uniquement. Le lien doit rester accessible à l\'équipe ColiGo et se rapporter au litige. L\'envoi de fichiers n\'est pas encore disponible.',
+    whenToOpenTitle: 'Quand ouvrir un litige ?',
+    whenToOpen1:
+      'Le colis n\'a pas été livré, est arrivé endommagé ou ne correspond pas.',
+    whenToOpen2:
+      'L\'autre partie ne s\'est pas présentée ou ne répond plus depuis la réservation.',
+    whenToOpen3:
+      'Un problème de paiement empêche la réservation d\'aboutir normalement.',
+    whenToOpenNote:
+      'Un seul litige peut être ouvert à la fois par réservation. L\'équipe ColiGo examinera le dossier avant toute décision financière.',
     backToBookings: 'Retour aux réservations',
     btnSubmitting: 'Envoi en cours...',
     btnSubmit: 'Ouvrir le litige',
     errorNoBooking: 'Veuillez sélectionner une réservation.',
     errorMessageTooShort:
       'Veuillez expliquer le litige avec au moins 10 caractères.',
+    errorTooManyEvidence: 'Cinq liens maximum.',
+    errorInvalidEvidence:
+      'Chaque lien doit commencer par http:// ou https:// et faire moins de 500 caractères.',
     errorLoadBookings: 'Impossible de charger vos réservations.',
     errorOpenDispute: 'Impossible d\'ouvrir ce litige.',
-    successMessage: 'Litige ouvert avec succès.',
+    successMessage:
+      'Litige ouvert. L\'équipe ColiGo examinera votre dossier avant toute décision.',
     reasonParcelNotDelivered: 'Colis non livré',
     reasonDamagedParcel: 'Colis endommagé',
     reasonWrongItem: 'Mauvais article',
@@ -96,16 +111,30 @@ const newDisputeText = {
     labelMessage: 'Problem description',
     placeholderMessage:
       'Explain what happened with as much useful detail as possible.',
-    labelEvidenceUrls: 'Evidence links, optional, one link per line',
+    labelEvidenceUrls: 'Useful links, optional, one link per line',
+    evidenceHelp:
+      'Five links maximum, http:// or https:// only. The link must stay reachable for the ColiGo team and be relevant to the dispute. File upload is not available yet.',
+    whenToOpenTitle: 'When should you open a dispute?',
+    whenToOpen1:
+      'The parcel was not delivered, arrived damaged, or does not match.',
+    whenToOpen2:
+      'The other party did not show up or stopped answering after the booking.',
+    whenToOpen3: 'A payment issue prevents the booking from completing.',
+    whenToOpenNote:
+      'Only one dispute can be open per booking at a time. The ColiGo team will review the case before any financial decision.',
     backToBookings: 'Back to bookings',
     btnSubmitting: 'Submitting...',
     btnSubmit: 'Open dispute',
     errorNoBooking: 'Please select a booking.',
     errorMessageTooShort:
       'Please describe the dispute with at least 10 characters.',
+    errorTooManyEvidence: 'Five links maximum.',
+    errorInvalidEvidence:
+      'Each link must start with http:// or https:// and be shorter than 500 characters.',
     errorLoadBookings: 'Unable to load your bookings.',
     errorOpenDispute: 'Unable to open this dispute.',
-    successMessage: 'Dispute opened successfully.',
+    successMessage:
+      'Dispute opened. The ColiGo team will review your case before any decision.',
     reasonParcelNotDelivered: 'Parcel not delivered',
     reasonDamagedParcel: 'Damaged parcel',
     reasonWrongItem: 'Wrong item',
@@ -189,6 +218,22 @@ function normalizeList<T>(data: unknown): T[] {
   }
 
   return [];
+}
+
+const MAX_EVIDENCE_URLS = 5;
+const MAX_EVIDENCE_URL_LENGTH = 500;
+
+/** Le backend n'accepte que http/https : on refuse le reste avant l'envoi. */
+function isAcceptableEvidenceUrl(url: string) {
+  if (url.length > MAX_EVIDENCE_URL_LENGTH) return false;
+
+  try {
+    const parsed = new URL(url);
+
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 function getBookingLabel(booking: BookingItem) {
@@ -284,6 +329,16 @@ function NewDisputePageContent() {
       .map((item) => item.trim())
       .filter(Boolean);
 
+    if (evidenceUrls.length > MAX_EVIDENCE_URLS) {
+      setError(t.errorTooManyEvidence);
+      return;
+    }
+
+    if (!evidenceUrls.every(isAcceptableEvidenceUrl)) {
+      setError(t.errorInvalidEvidence);
+      return;
+    }
+
     setSubmitting(true);
     setError('');
     setSuccess('');
@@ -334,6 +389,18 @@ function NewDisputePageContent() {
       </section>
 
       <section className="dispute-form-section">
+        <aside className="dispute-guidance-card">
+          <strong>{t.whenToOpenTitle}</strong>
+
+          <ul>
+            <li>{t.whenToOpen1}</li>
+            <li>{t.whenToOpen2}</li>
+            <li>{t.whenToOpen3}</li>
+          </ul>
+
+          <p>{t.whenToOpenNote}</p>
+        </aside>
+
         <form className="dispute-form-card" onSubmit={submitDispute}>
           <div className="form-group">
             <label htmlFor="bookingId">{t.labelBookingConcerned}</label>
@@ -406,6 +473,8 @@ function NewDisputePageContent() {
               disabled={submitting}
               rows={4}
             />
+
+            <small className="dispute-field-help">{t.evidenceHelp}</small>
           </div>
 
           {displayError ? <p className="form-error">{displayError}</p> : null}
@@ -419,7 +488,7 @@ function NewDisputePageContent() {
             <button
               type="submit"
               className="btn primary"
-              disabled={loading || submitting}
+              disabled={loading || submitting || !bookingId}
             >
               {submitting ? t.btnSubmitting : t.btnSubmit}
             </button>

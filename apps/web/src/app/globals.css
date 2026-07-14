@@ -8940,3 +8940,15 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
     padding: 8px 15px;
   }
 }
+
+/* LOT 40-2 — litiges : guidage création, prudence sur les liens fournis */
+.disputes-page .dispute-guidance-card { background: rgba(14,165,233,.06); border: 1px solid rgba(14,165,233,.22); border-radius: 18px; display: grid; gap: 10px; margin-bottom: 18px; padding: 18px 20px; }
+.disputes-page .dispute-guidance-card strong { color: #0b6bb5; font-size: .92rem; font-weight: 800; }
+.disputes-page .dispute-guidance-card ul { color: #3d5a80; display: grid; gap: 6px; font-size: .84rem; line-height: 1.5; margin: 0; padding-left: 18px; }
+.disputes-page .dispute-guidance-card p { color: #5d7090; font-size: .8rem; line-height: 1.55; margin: 0; }
+
+.disputes-page .dispute-field-help { color: #6b85a4; display: block; font-size: .78rem; line-height: 1.5; margin-top: 6px; }
+
+.disputes-page .dispute-evidence-block { background: rgba(245,158,11,.07); border: 1px solid rgba(245,158,11,.3); border-radius: 14px; display: grid; gap: 8px; margin-top: 12px; padding: 14px 16px; }
+.disputes-page .dispute-evidence-title { color: #92400e; font-size: .8rem; font-weight: 800; }
+.disputes-page .dispute-evidence-warning { color: #7c5310; font-size: .78rem; line-height: 1.5; margin: 0; }
