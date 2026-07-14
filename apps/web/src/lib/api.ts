@@ -53,6 +53,18 @@ export type AuthResponse = {
   user?: AuthUser;
 };
 
+export type KycUploadKind =
+  | 'document_front'
+  | 'document_back'
+  | 'selfie_with_document';
+
+export type KycUploadResponse = {
+  fileId: string;
+  kind: KycUploadKind;
+  mimeType: string;
+  sizeBytes: number;
+};
+
 export type ActionBlockedAction = {
   label: string;
   href: string;
@@ -671,41 +683,27 @@ function extractApiErrorPayload(data: unknown): ApiErrorPayload {
   return data as ApiErrorPayload;
 }
 
-export async function apiJson<T>(
-  path: string,
-  options?: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-    body?: unknown;
-    token?: string;
-  },
-): Promise<T> {
-  const headers: HeadersInit = {};
+function buildAuthHeaders(token?: string) {
+  const headers: Record<string, string> = {};
 
-  if (options?.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+  if (!token) return headers;
+
+  headers.Authorization = `Bearer ${normalizeToken(token)}`;
+
+  const storedProfile = getUserProfile();
+
+  if (storedProfile?.id) {
+    headers['X-ColiGo-User-Id'] = storedProfile.id;
   }
 
-  if (options?.token) {
-    headers.Authorization = `Bearer ${normalizeToken(options.token)}`;
-
-    const storedProfile = getUserProfile();
-
-    if (storedProfile?.id) {
-      headers['X-ColiGo-User-Id'] = storedProfile.id;
-    }
-
-    if (storedProfile?.email) {
-      headers['X-ColiGo-User-Email'] = storedProfile.email;
-    }
+  if (storedProfile?.email) {
+    headers['X-ColiGo-User-Email'] = storedProfile.email;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    method: options?.method ?? 'GET',
-    headers,
-    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
-    cache: 'no-store',
-  });
+  return headers;
+}
 
+async function readApiResponse<T>(response: Response): Promise<T> {
   const raw = await response.text();
 
   let data: unknown = null;
@@ -733,4 +731,62 @@ export async function apiJson<T>(
   }
 
   return data as T;
+}
+
+export async function apiJson<T>(
+  path: string,
+  options?: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    body?: unknown;
+    token?: string;
+  },
+): Promise<T> {
+  const headers: Record<string, string> = buildAuthHeaders(options?.token);
+
+  if (options?.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {
+    method: options?.method ?? 'GET',
+    headers,
+    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+    cache: 'no-store',
+  });
+
+  return readApiResponse<T>(response);
+}
+
+/**
+ * Envoi multipart : aucun Content-Type manuel, sinon la boundary generee par le
+ * navigateur est perdue et le corps devient illisible cote backend.
+ */
+export async function apiUpload<T>(
+  path: string,
+  options: { body: FormData; token?: string },
+): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: buildAuthHeaders(options.token),
+    body: options.body,
+    cache: 'no-store',
+  });
+
+  return readApiResponse<T>(response);
+}
+
+export async function uploadKycFile(
+  file: File,
+  kind: KycUploadKind,
+  token?: string,
+): Promise<KycUploadResponse> {
+  const formData = new FormData();
+
+  formData.append('file', file);
+  formData.append('kind', kind);
+
+  return apiUpload<KycUploadResponse>('/kyc/uploads', {
+    body: formData,
+    token,
+  });
 }

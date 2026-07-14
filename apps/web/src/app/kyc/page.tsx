@@ -3,11 +3,14 @@
 import Link from 'next/link';
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import {
+  ApiError,
   apiJson,
   getFriendlyApiErrorMessage,
   getUserProfile,
   getUserToken,
+  uploadKycFile,
   type AuthUser,
+  type KycUploadResponse,
 } from '../../lib/api';
 import ActionFeedback from '../components/ActionFeedback';
 import ConfirmActionModal from '../components/ConfirmActionModal';
@@ -42,6 +45,38 @@ type KycStatusView = {
 };
 
 const USER_PROFILE_KEY = 'coligo-user-profile';
+
+const KYC_MAX_FILE_BYTES = 8 * 1024 * 1024;
+const DOCUMENT_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png'];
+
+/** Statuts pour lesquels le backend refuse un nouveau dossier. */
+const LOCKED_KYC_STATUSES = [
+  'pending',
+  'submitted',
+  'under_review',
+  'approved',
+  'verified',
+];
+
+function getFileExtension(file: File) {
+  return file.name.split('.').pop()?.toLowerCase() ?? '';
+}
+
+function hasAllowedExtension(file: File, extensions: string[]) {
+  return extensions.includes(getFileExtension(file));
+}
+
+function isApprovedKycStatus(status?: string) {
+  const normalized = (status ?? '').toLowerCase();
+
+  return normalized === 'approved' || normalized === 'verified';
+}
+
+/** Verrou derive du dossier KYC reel, jamais de isKycVerified. */
+function isLockedKycStatus(status?: string) {
+  return LOCKED_KYC_STATUSES.includes((status ?? '').toLowerCase());
+}
 
 const kycText = {
   fr: {
@@ -110,17 +145,17 @@ const kycText = {
     optionalTag: 'Optionnel',
     requiredLegend: '* Champs obligatoires',
     autoVerificationNotice:
-      'Les documents seront analysés par le système de vérification ColiGo lorsque l\'envoi sécurisé sera activé. Une validation finale pourra être effectuée par l\'équipe ColiGo si nécessaire.',
+      'Les documents seront analysés par le système de vérification ColiGo, puis une validation finale pourra être effectuée par l\'équipe ColiGo si nécessaire.',
     labelFront: 'Document d\'identité — recto',
     labelBack: 'Document d\'identité — verso',
     selfieLabel: 'Photo du visage avec la pièce d\'identité',
     formatsHelp:
-      'Formats attendus : PDF, JPG ou PNG. Taille maximale prévue : 8 Mo par fichier.',
+      'Formats acceptés : PDF, JPG ou PNG pour la pièce d\'identité, JPG ou PNG pour la photo avec pièce. Taille maximale : 8 Mo par fichier.',
     privacyNotice:
       'Vos documents d\'identité sont utilisés uniquement pour la vérification de votre compte ColiGo. Ils ne doivent jamais être affichés publiquement.',
-    uploadPendingTitle: 'Envoi des documents indisponible pour le moment',
-    uploadPendingDesc:
-      'L\'envoi sécurisé des documents n\'est pas encore activé. Les fichiers que vous sélectionnez restent sur votre appareil et ne sont pas transmis. Vous pourrez soumettre votre vérification dès que l\'envoi sécurisé sera disponible.',
+    secureUploadTitle: 'Envoi sécurisé des documents',
+    secureUploadDesc:
+      'Vos fichiers sont transmis uniquement pour la vérification de votre compte. Ils ne sont jamais affichés publiquement.',
     notSavedYet: 'Non enregistré pour le moment',
     emailReadOnly: 'Le courriel ne peut pas être modifié depuis cette page.',
     noFile: 'Aucun fichier sélectionné',
@@ -129,16 +164,42 @@ const kycText = {
     recordSubmitted: 'Soumise le : ',
     recordUpdated: 'Mise à jour : ',
     backToAccount: 'Retour à mon compte',
-    btnUpdatingProfile: 'Mise à jour du profil...',
-    btnSubmit: 'Enregistrer mes informations de base',
-    confirmTitle: 'Enregistrer vos informations de base ?',
+    btnSubmitting: 'Envoi de la vérification...',
+    btnSubmit: 'Soumettre ma vérification d\'identité',
+    confirmTitle: 'Soumettre votre vérification d\'identité ?',
     confirmMessage:
-      'Seules vos informations de base (prénom, nom, téléphone, pays, ville) seront enregistrées. Vos documents ne sont pas encore transmis.',
-    confirmLabel: 'Enregistrer',
+      'Vos informations de base et vos documents seront envoyés à ColiGo pour vérification. Votre identité ne sera pas validée immédiatement : le dossier doit d\'abord être examiné.',
+    confirmLabel: 'Soumettre',
     cancelLabel: 'Annuler',
     successMessage:
-      'Vos informations de base ont été enregistrées. Vos documents n\'ont pas encore été transmis.',
-    errorSubmit: 'Impossible d\'enregistrer vos informations.',
+      'Votre vérification d\'identité a été soumise. Elle sera examinée par ColiGo avant validation.',
+    stepProfile: 'Enregistrement de vos informations...',
+    stepFront: 'Envoi du recto de votre pièce...',
+    stepBack: 'Envoi du verso de votre pièce...',
+    stepSelfie: 'Envoi de la photo avec pièce...',
+    stepSubmit: 'Finalisation de la vérification...',
+    lockedPendingTitle: 'Vérification déjà en cours',
+    lockedPendingDesc: 'Votre vérification est déjà en cours d\'examen.',
+    lockedApprovedTitle: 'Identité déjà vérifiée',
+    lockedApprovedDesc: 'Votre identité est déjà vérifiée.',
+    errorSubmit: 'Impossible d\'envoyer les documents. Veuillez réessayer.',
+    errorMissingDocumentFields:
+      'Veuillez renseigner le type, le numéro, le pays émetteur et la date d\'expiration de votre pièce.',
+    errorMissingFront:
+      'Veuillez sélectionner le recto de votre pièce d\'identité.',
+    errorMissingSelfie:
+      'Veuillez sélectionner une photo de vous avec votre pièce d\'identité.',
+    errorDocumentFormat:
+      'La pièce d\'identité doit être un fichier PDF, JPG ou PNG.',
+    errorSelfieFormat: 'La photo avec pièce doit être une image JPG ou PNG.',
+    errorFileTooLarge: 'Chaque fichier doit faire 8 Mo maximum.',
+    errorUnauthorized:
+      'Votre session a expiré. Veuillez vous reconnecter, puis réessayer.',
+    errorForbidden: 'Vous n\'êtes pas autorisé à effectuer cette action.',
+    errorTooManyAttempts:
+      'Trop de tentatives. Veuillez patienter quelques instants avant de réessayer.',
+    errorServer:
+      'Le service de vérification est momentanément indisponible. Veuillez réessayer plus tard.',
     errorNoUser: 'Profil utilisateur introuvable.',
     statusApprovedLabel: 'Identité vérifiée',
     statusApprovedDesc:
@@ -222,17 +283,17 @@ const kycText = {
     optionalTag: 'Optional',
     requiredLegend: '* Required fields',
     autoVerificationNotice:
-      'Documents will be analyzed by the ColiGo verification system once secure upload is enabled. A final review may be completed by the ColiGo team if needed.',
+      'Documents will be analyzed by ColiGo\'s verification system, and a final review may be performed by the ColiGo team if needed.',
     labelFront: 'Identity document — front side',
     labelBack: 'Identity document — back side',
     selfieLabel: 'Photo of your face with your ID',
     formatsHelp:
-      'Expected formats: PDF, JPG or PNG. Planned maximum size: 8 MB per file.',
+      'Accepted formats: PDF, JPG or PNG for the identity document, JPG or PNG for the photo with your ID. Maximum size: 8 MB per file.',
     privacyNotice:
       'Your identity documents are used only to verify your ColiGo account. They must never be displayed publicly.',
-    uploadPendingTitle: 'Document upload not available yet',
-    uploadPendingDesc:
-      'Secure document upload is not enabled yet. The files you select stay on your device and are not transmitted. You will be able to submit your verification as soon as secure upload is available.',
+    secureUploadTitle: 'Secure document upload',
+    secureUploadDesc:
+      'Your files are sent only to verify your account. They are never displayed publicly.',
     notSavedYet: 'Not saved yet',
     emailReadOnly: 'Email cannot be changed from this page.',
     noFile: 'No file selected',
@@ -241,16 +302,39 @@ const kycText = {
     recordSubmitted: 'Submitted on: ',
     recordUpdated: 'Updated: ',
     backToAccount: 'Back to my account',
-    btnUpdatingProfile: 'Updating profile...',
-    btnSubmit: 'Save my basic information',
-    confirmTitle: 'Save your basic information?',
+    btnSubmitting: 'Submitting verification...',
+    btnSubmit: 'Submit my identity verification',
+    confirmTitle: 'Submit your identity verification?',
     confirmMessage:
-      'Only your basic information (first name, last name, phone, country, city) will be saved. Your documents are not transmitted yet.',
-    confirmLabel: 'Save',
+      'Your basic information and your documents will be sent to ColiGo for verification. Your identity will not be approved immediately: the request must be reviewed first.',
+    confirmLabel: 'Submit',
     cancelLabel: 'Cancel',
     successMessage:
-      'Your basic information has been saved. Your documents have not been transmitted yet.',
-    errorSubmit: 'Unable to save your information.',
+      'Your identity verification has been submitted. It will be reviewed by ColiGo before approval.',
+    stepProfile: 'Saving your information...',
+    stepFront: 'Uploading the front of your ID...',
+    stepBack: 'Uploading the back of your ID...',
+    stepSelfie: 'Uploading the photo with your ID...',
+    stepSubmit: 'Finalizing your verification...',
+    lockedPendingTitle: 'Verification already in progress',
+    lockedPendingDesc: 'Your verification is already under review.',
+    lockedApprovedTitle: 'Identity already verified',
+    lockedApprovedDesc: 'Your identity is already verified.',
+    errorSubmit: 'Unable to send your documents. Please try again.',
+    errorMissingDocumentFields:
+      'Please provide the type, number, issuing country and expiration date of your document.',
+    errorMissingFront: 'Please select the front side of your identity document.',
+    errorMissingSelfie: 'Please select a photo of yourself with your ID.',
+    errorDocumentFormat: 'The identity document must be a PDF, JPG or PNG file.',
+    errorSelfieFormat: 'The photo with your ID must be a JPG or PNG image.',
+    errorFileTooLarge: 'Each file must be 8 MB or smaller.',
+    errorUnauthorized:
+      'Your session has expired. Please sign in again, then retry.',
+    errorForbidden: 'You are not allowed to perform this action.',
+    errorTooManyAttempts:
+      'Too many attempts. Please wait a moment before trying again.',
+    errorServer:
+      'The verification service is temporarily unavailable. Please try again later.',
     errorNoUser: 'Profile user not found.',
     statusApprovedLabel: 'Identity verified',
     statusApprovedDesc:
@@ -535,7 +619,8 @@ function KycPageContent() {
     useState<File | null>(null);
 
   const [loading, setLoading] = useState(true);
-  const [submittingProfile, setSubmittingProfile] = useState(false);
+  const [submittingKyc, setSubmittingKyc] = useState(false);
+  const [uploadStepLabel, setUploadStepLabel] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -574,6 +659,57 @@ function KycPageContent() {
     () => getKycStatusView(kycRecord?.status, user?.isKycVerified, language),
     [kycRecord?.status, user?.isKycVerified, language],
   );
+
+  const submissionLocked = isLockedKycStatus(kycRecord?.status);
+  const submissionApproved = isApprovedKycStatus(kycRecord?.status);
+
+  const lockedNotice = submissionLocked
+    ? {
+        title: submissionApproved ? t.lockedApprovedTitle : t.lockedPendingTitle,
+        description: submissionApproved
+          ? t.lockedApprovedDesc
+          : t.lockedPendingDesc,
+      }
+    : null;
+
+  function getFileValidationError(
+    frontFile: File,
+    backFile: File | null,
+    selfieFile: File,
+  ) {
+    if (!hasAllowedExtension(frontFile, DOCUMENT_EXTENSIONS)) {
+      return t.errorDocumentFormat;
+    }
+
+    if (backFile && !hasAllowedExtension(backFile, DOCUMENT_EXTENSIONS)) {
+      return t.errorDocumentFormat;
+    }
+
+    // Le PDF est refusé ici, avant tout appel réseau : le backend l'exige aussi.
+    if (!hasAllowedExtension(selfieFile, IMAGE_EXTENSIONS)) {
+      return t.errorSelfieFormat;
+    }
+
+    const files = [frontFile, backFile, selfieFile].filter(Boolean) as File[];
+
+    if (files.some((file) => file.size > KYC_MAX_FILE_BYTES)) {
+      return t.errorFileTooLarge;
+    }
+
+    return '';
+  }
+
+  function getKycErrorMessage(err: unknown) {
+    if (err instanceof ApiError) {
+      if (err.statusCode === 401) return t.errorUnauthorized;
+      if (err.statusCode === 403) return t.errorForbidden;
+      if (err.statusCode === 413) return t.errorFileTooLarge;
+      if (err.statusCode === 429) return t.errorTooManyAttempts;
+      if (err.statusCode >= 500) return t.errorServer;
+    }
+
+    return getFriendlyApiErrorMessage(err, t.errorSubmit);
+  }
 
   useEffect(() => {
     async function loadKycPage() {
@@ -662,6 +798,45 @@ function KycPageContent() {
     setError('');
     setSuccess('');
 
+    // Dossier déjà actif : aucun upload, aucun submit, aucun appel réseau.
+    if (submissionLocked || submittingKyc) {
+      return;
+    }
+
+    if (
+      !documentType ||
+      !documentNumber.trim() ||
+      !documentCountry.trim() ||
+      !documentExpirationDate
+    ) {
+      setError(t.errorMissingDocumentFields);
+      return;
+    }
+
+    const frontFile = documentFrontFile;
+    const selfieFile = selfieWithDocumentFile;
+
+    if (!frontFile) {
+      setError(t.errorMissingFront);
+      return;
+    }
+
+    if (!selfieFile) {
+      setError(t.errorMissingSelfie);
+      return;
+    }
+
+    const fileError = getFileValidationError(
+      frontFile,
+      documentBackFile,
+      selfieFile,
+    );
+
+    if (fileError) {
+      setError(fileError);
+      return;
+    }
+
     const confirmed = await askForConfirmation({
       title: t.confirmTitle,
       message: t.confirmMessage,
@@ -673,15 +848,68 @@ function KycPageContent() {
     if (!confirmed) return;
 
     try {
-      setSubmittingProfile(true);
+      setSubmittingKyc(true);
+
+      setUploadStepLabel(t.stepProfile);
       await submitProfileUpdate();
-      setSubmittingProfile(false);
+
+      setUploadStepLabel(t.stepFront);
+      const front: KycUploadResponse = await uploadKycFile(
+        frontFile,
+        'document_front',
+        token,
+      );
+
+      let backFileId: string | undefined;
+
+      if (documentBackFile) {
+        setUploadStepLabel(t.stepBack);
+
+        const back = await uploadKycFile(
+          documentBackFile,
+          'document_back',
+          token,
+        );
+
+        backFileId = back.fileId;
+      }
+
+      setUploadStepLabel(t.stepSelfie);
+      const selfie = await uploadKycFile(
+        selfieFile,
+        'selfie_with_document',
+        token,
+      );
+
+      setUploadStepLabel(t.stepSubmit);
+
+      // Les fileId ne servent qu'à ce corps de requête : jamais rendus, jamais stockés.
+      const submitted = await apiJson<unknown>('/kyc/submit', {
+        method: 'POST',
+        token,
+        body: {
+          documentType,
+          documentNumber: documentNumber.trim(),
+          documentCountry: documentCountry.trim(),
+          documentExpirationDate,
+          documentFrontFileId: front.fileId,
+          ...(backFileId ? { documentBackFileId: backFileId } : {}),
+          selfieWithDocumentFileId: selfie.fileId,
+        },
+      });
+
+      const record = normalizeKycRecord(submitted);
+
+      if (record) {
+        setKycRecord(record);
+      }
 
       setSuccess(t.successMessage);
     } catch (err) {
-      setSubmittingProfile(false);
-
-      setError(getFriendlyApiErrorMessage(err, t.errorSubmit));
+      setError(getKycErrorMessage(err));
+    } finally {
+      setSubmittingKyc(false);
+      setUploadStepLabel('');
     }
   }
 
@@ -924,6 +1152,7 @@ function KycPageContent() {
                     <input
                       value={documentNumber}
                       onChange={(event) => setDocumentNumber(event.target.value)}
+                      required
                     />
                   </label>
 
@@ -935,6 +1164,7 @@ function KycPageContent() {
                     <input
                       value={documentCountry}
                       onChange={(event) => setDocumentCountry(event.target.value)}
+                      required
                     />
                   </label>
 
@@ -949,13 +1179,14 @@ function KycPageContent() {
                       onChange={(event) =>
                         setDocumentExpirationDate(event.target.value)
                       }
+                      required
                     />
                   </label>
                 </div>
 
-                <div className="kyc-upload-pending" role="status">
-                  <strong>{t.uploadPendingTitle}</strong>
-                  <p>{t.uploadPendingDesc}</p>
+                <div className="kyc-upload-secure" role="note">
+                  <strong>{t.secureUploadTitle}</strong>
+                  <p>{t.secureUploadDesc}</p>
                 </div>
 
                 <div className="kyc-upload-grid two">
@@ -1059,6 +1290,13 @@ function KycPageContent() {
                 </div>
               ) : null}
 
+              {lockedNotice ? (
+                <div className="kyc-upload-secure" role="note">
+                  <strong>{lockedNotice.title}</strong>
+                  <p>{lockedNotice.description}</p>
+                </div>
+              ) : null}
+
               <ActionFeedback type="error" message={error} onDismiss={() => setError('')} />
               <ActionFeedback type="success" message={success} onDismiss={() => setSuccess('')} />
 
@@ -1070,11 +1308,17 @@ function KycPageContent() {
                 <button
                   type="submit"
                   className="btn primary"
-                  disabled={submittingProfile}
+                  disabled={submittingKyc || submissionLocked}
                 >
-                  {submittingProfile ? t.btnUpdatingProfile : t.btnSubmit}
+                  {submittingKyc ? t.btnSubmitting : t.btnSubmit}
                 </button>
               </div>
+
+              {submittingKyc && uploadStepLabel ? (
+                <p className="kyc-upload-help" role="status" aria-live="polite">
+                  {uploadStepLabel}
+                </p>
+              ) : null}
             </form>
           ) : null}
         </section>
