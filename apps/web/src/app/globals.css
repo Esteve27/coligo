@@ -745,6 +745,7 @@ button { cursor: pointer; }
 .kyc-page .kyc-form input:disabled { font-weight: 500; }
 
 .kyc-page .kyc-camera-hint { color: #6b85a4; font-size: .78rem; font-style: italic; line-height: 1.5; margin: 0; }
+.kyc-page .kyc-camera-hint span { display: block; margin-top: 4px; }
 
 /* ===== Responsive ===== */
 @media (max-width: 1400px) {

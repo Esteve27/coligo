@@ -102,6 +102,8 @@ const kycText = {
     selfieCheck4: 'Évitez les photos floues, sombres ou coupées.',
     selfieCameraHint:
       'Prenez la photo directement avec votre téléphone si possible.',
+    selfieDeviceHint:
+      'Sur téléphone, l\'appareil photo peut s\'ouvrir directement. Sur ordinateur, sélectionnez une photo déjà prise.',
     section04Title: 'Confidentialité et vérification',
     section04Desc: 'Comment vos documents sont traités par ColiGo.',
     requiredTag: 'Obligatoire',
@@ -212,6 +214,8 @@ const kycText = {
     selfieCheck3: 'The document should be readable.',
     selfieCheck4: 'Avoid blurry, dark or cropped photos.',
     selfieCameraHint: 'If possible, take the photo directly with your phone.',
+    selfieDeviceHint:
+      'On mobile, the camera may open directly. On desktop, select a photo you already took.',
     section04Title: 'Privacy and verification',
     section04Desc: 'How your documents are handled by ColiGo.',
     requiredTag: 'Required',
@@ -1022,7 +1026,10 @@ function KycPageContent() {
                     onSelect={setSelfieWithDocumentFile}
                   />
 
-                  <p className="kyc-camera-hint">{t.selfieCameraHint}</p>
+                  <p className="kyc-camera-hint">
+                    {t.selfieCameraHint}
+                    <span>{t.selfieDeviceHint}</span>
+                  </p>
                 </div>
               </div>
 
