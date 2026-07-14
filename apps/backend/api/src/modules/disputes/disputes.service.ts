@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -191,7 +192,7 @@ export class DisputesService {
       dispute.travelerId !== user.id &&
       dispute.openedById !== user.id
     ) {
-      throw new BadRequestException('Vous ne pouvez pas consulter ce litige.');
+      throw new ForbiddenException('Vous ne pouvez pas consulter ce litige.');
     }
 
     return dispute;
@@ -390,6 +391,15 @@ export class DisputesService {
     return `${baseUrl.replace(/\/$/, '')}/disputes?disputeId=${disputeId}`;
   }
 
+  /** Refuse une libération voyageur si aucune livraison réelle n'a été confirmée. */
+  private assertDeliveryWasConfirmed(booking: BookingEntity) {
+    if (!booking.deliveryConfirmedAt) {
+      throw new BadRequestException(
+        'Le paiement voyageur ne peut être libéré que si la livraison a été confirmée. Aucune livraison confirmée sur cette réservation : choisissez une autre décision.',
+      );
+    }
+  }
+
   private async applyBookingStatusAfterResolution(
     booking: BookingEntity,
     dto: ResolveDisputeDto,
@@ -398,9 +408,10 @@ export class DisputesService {
       booking.status = BookingStatus.CANCELLED;
     }
 
+    // Un remboursement partiel n'invente aucune livraison : le statut est
+    // reconstruit à partir des confirmations réellement enregistrées.
     if (dto.resolution === DisputeResolution.PARTIAL_REFUND) {
-      booking.status = BookingStatus.DELIVERED;
-      booking.deliveryConfirmedAt = booking.deliveryConfirmedAt ?? new Date();
+      booking.status = this.resolveBookingStatusAfterNoAction(booking);
     }
 
     if (dto.resolution === DisputeResolution.CLOSE_NO_ACTION) {
@@ -461,6 +472,13 @@ export class DisputesService {
         return;
 
       case DisputeResolution.RELEASE_TRAVELER_PAYMENT:
+        // L'ouverture du litige a masqué le statut réel de la réservation : on ne
+        // le restaure que si une livraison a vraiment été confirmée avant.
+        this.assertDeliveryWasConfirmed(booking);
+
+        booking.status = BookingStatus.DELIVERED;
+        await this.bookingsRepository.save(booking);
+
         await this.paymentsService.releasePaidBookingFromDispute(booking, user);
         return;
 
@@ -499,7 +517,7 @@ export class DisputesService {
     }
 
     if (booking.senderId !== user.id && booking.travelerId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas ouvrir un litige sur cette réservation.',
       );
     }
@@ -524,7 +542,7 @@ export class DisputesService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut effectuer cette action.',
       );
     }
@@ -569,6 +587,16 @@ export class DisputesService {
   }
 
   private async notifyDisputeResolved(dispute: DisputeEntity) {
+    if (dispute.resolution === DisputeResolution.CLOSE_NO_ACTION) {
+      await this.notifyBothActors(dispute, {
+        title: 'Litige clôturé sans action',
+        message:
+          'Le litige lié à votre réservation a été clôturé sans action financière. Consultez le dossier pour voir la décision.',
+      });
+
+      return;
+    }
+
     await this.notifyBothActors(dispute, {
       title: 'Litige résolu',
       message:

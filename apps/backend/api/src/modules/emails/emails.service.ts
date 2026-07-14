@@ -598,11 +598,12 @@ export class EmailsService {
       type: EmailLogType.PAYMENT_RELEASED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Paiement voyageur libéré`,
+      subject: `ColiGo — Paiement voyageur libérable`,
       text: [
         `${firstName},`,
         '',
-        'Le paiement voyageur lié à cette réservation a été libéré.',
+        'Le paiement voyageur lié à cette réservation est désormais libérable.',
+        'Le versement sera traité par l’équipe ColiGo. Aucun transfert automatique n’est effectué.',
         '',
         `Référence paiement : ${input.paymentId}`,
         `Référence réservation : ${input.bookingId}`,
@@ -613,9 +614,9 @@ export class EmailsService {
         'ColiGo',
       ].join('\n'),
       html: this.renderBasicEmail({
-        title: 'Paiement voyageur libéré',
+        title: 'Paiement voyageur libérable',
         intro:
-          'Le paiement a été libéré après validation du processus ColiGo.',
+          'Le paiement est désormais libérable après validation du processus ColiGo. Le versement sera traité par l’équipe ColiGo.',
         rows: [
           ['Paiement', input.paymentId],
           ['Réservation', input.bookingId],

@@ -751,8 +751,8 @@ export class PaymentsService {
         ...this.toMetadata(payment.metadata),
         releasedAt: new Date().toISOString(),
         releasedBy: user.id,
-        releaseMode: 'internal_mvp',
-        note: 'Libération interne MVP. Le virement Stripe Connect réel sera ajouté plus tard.',
+        releaseMode: 'payout_prepared',
+        note: 'Payout créé au statut PAYABLE. Aucun transfert automatique : le virement Stripe Connect réel sera ajouté plus tard.',
       };
 
       booking.paymentStatus = BookingPaymentStatus.RELEASED;
@@ -761,19 +761,42 @@ export class PaymentsService {
 
       const savedPayment = await this.paymentsRepository.save(payment);
 
+      // Sans ce payout, le voyageur devient impayable : prepareBookingPayout
+      // refuse un paiement déjà RELEASED.
+      const payout = await this.payoutsRepository.save(
+        this.payoutsRepository.create({
+          bookingId: booking.id,
+          travelerId: booking.travelerId,
+          senderId: booking.senderId,
+          parcelId: booking.parcelId,
+          tripId: booking.tripId,
+          amountUsd: Number(booking.travelerPayoutUsd),
+          status: PayoutStatus.PAYABLE,
+          metadata: {
+            mode: 'dev',
+            source: 'booking_release',
+            note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
+          },
+        }),
+      );
+
       await Promise.all([
         this.notificationsService.createForUser({
           userId: savedPayment.travelerId,
-          title: 'Paiement libéré',
+          title: 'Paiement libérable',
           message: `Votre paiement voyageur de ${Number(
             savedPayment.travelerPayoutUsd,
-          ).toFixed(2)} USD a été libéré.`,
+          ).toFixed(
+            2,
+          )} USD est désormais libérable. Le versement sera traité par l’équipe ColiGo.`,
           type: NotificationType.PAYOUT,
           data: {
             paymentId: savedPayment.id,
             bookingId: savedPayment.bookingId,
             amountUsd: Number(savedPayment.travelerPayoutUsd),
             status: savedPayment.status,
+            payoutId: payout.id,
+            payoutStatus: payout.status,
           },
         }),
 
@@ -781,13 +804,15 @@ export class PaymentsService {
           userId: savedPayment.payerId,
           title: 'Livraison finalisée',
           message:
-            'La livraison est terminée et le paiement du voyageur a été libéré.',
+            'La livraison est terminée. Le versement du voyageur sera traité par l’équipe ColiGo.',
           type: NotificationType.PAYMENT,
           data: {
             paymentId: savedPayment.id,
             bookingId: savedPayment.bookingId,
             amountUsd: Number(savedPayment.amountUsd),
             status: savedPayment.status,
+            payoutId: payout.id,
+            payoutStatus: payout.status,
           },
         }),
       ]);
@@ -1042,9 +1067,9 @@ export class PaymentsService {
       ...this.toMetadata(payment.metadata),
       releasedAt: new Date().toISOString(),
       releasedBy: user.id,
-      releaseMode: 'internal_mvp_dispute',
+      releaseMode: 'payout_prepared_from_dispute',
       disputeResolution: 'release_traveler_payment',
-      note: 'Libération interne MVP après résolution de litige.',
+      note: 'Payout créé au statut PAYABLE après résolution de litige. Aucun transfert automatique effectué.',
     };
 
     booking.paymentStatus = BookingPaymentStatus.RELEASED;
@@ -1053,34 +1078,60 @@ export class PaymentsService {
 
     const savedPayment = await this.paymentsRepository.save(payment);
 
+    // Payout réel, au même statut PAYABLE que le pipeline normal. Sans lui, le
+    // voyageur ne pourrait plus jamais être payé : prepareBookingPayout refuse
+    // un paiement déjà RELEASED.
+    const payout = await this.payoutsRepository.save(
+      this.payoutsRepository.create({
+        bookingId: booking.id,
+        travelerId: booking.travelerId,
+        senderId: booking.senderId,
+        parcelId: booking.parcelId,
+        tripId: booking.tripId,
+        amountUsd: Number(booking.travelerPayoutUsd),
+        status: PayoutStatus.PAYABLE,
+        metadata: {
+          mode: 'dev',
+          source: 'dispute_release',
+          note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
+        },
+      }),
+    );
+
     await Promise.all([
       this.notificationsService.createForUser({
         userId: savedPayment.travelerId,
-        title: 'Litige résolu : paiement libéré',
-        message: `Le litige a été résolu. Votre paiement voyageur de ${Number(
+        title: 'Litige résolu : paiement libérable',
+        message: `Le litige a été résolu en votre faveur. Votre paiement de ${Number(
           savedPayment.travelerPayoutUsd,
-        ).toFixed(2)} USD a été libéré.`,
+        ).toFixed(
+          2,
+        )} USD est désormais libérable. Le versement sera traité par l’équipe ColiGo.`,
         type: NotificationType.PAYOUT,
         data: {
           paymentId: savedPayment.id,
           bookingId: savedPayment.bookingId,
           amountUsd: Number(savedPayment.travelerPayoutUsd),
           status: savedPayment.status,
+          payoutId: payout.id,
+          payoutStatus: payout.status,
           source: 'dispute',
         },
       }),
 
       this.notificationsService.createForUser({
         userId: savedPayment.payerId,
-        title: 'Litige résolu : paiement voyageur libéré',
+        title: 'Litige résolu : paiement voyageur libérable',
         message:
-          'Le litige a été résolu avec libération du paiement au voyageur.',
+          'Le litige a été résolu en faveur du voyageur. Son versement sera traité par l’équipe ColiGo.',
         type: NotificationType.DISPUTE,
         data: {
           paymentId: savedPayment.id,
           bookingId: savedPayment.bookingId,
           amountUsd: Number(savedPayment.amountUsd),
           status: savedPayment.status,
+          payoutId: payout.id,
+          payoutStatus: payout.status,
           source: 'dispute',
         },
       }),
@@ -1094,9 +1145,12 @@ export class PaymentsService {
       payerId: savedPayment.payerId,
       travelerId: savedPayment.travelerId,
       amountUsd: Number(savedPayment.travelerPayoutUsd),
-      reason: 'Paiement voyageur libéré après résolution de litige.',
+      reason:
+        'Payout voyageur créé au statut PAYABLE après résolution de litige. Aucun transfert automatique effectué.',
       metadata: {
-        releaseMode: 'internal_mvp_dispute',
+        releaseMode: 'payout_prepared_from_dispute',
+        payoutId: payout.id,
+        payoutStatus: payout.status,
         source: 'dispute_release',
         disputeResolution: 'release_traveler_payment',
       },
@@ -1106,6 +1160,7 @@ export class PaymentsService {
 
     return {
       released: true,
+      payout,
       booking,
       payment: savedPayment,
     };
