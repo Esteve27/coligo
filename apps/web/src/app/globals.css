@@ -659,6 +659,32 @@ button { cursor: pointer; }
 .kyc-current-record strong { color: #061a3a; display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; }
 .kyc-current-record span { color: #5d7090; display: block; font-size: 0.83rem; font-weight: 500; }
 
+/* LOT 39-C-1 — KYC : selfie, confidentialité, état d'envoi, skeleton */
+.kyc-page .kyc-upload-pending { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.32); border-radius: 16px; padding: 14px 16px; }
+.kyc-page .kyc-upload-pending strong { color: #92400e; display: block; font-size: .86rem; font-weight: 700; margin-bottom: 4px; }
+.kyc-page .kyc-upload-pending p { color: #7c5310; font-size: .82rem; line-height: 1.55; margin: 0; }
+
+.kyc-page .kyc-selfie-block { background: #f8fbff; border: 1px dashed rgba(0,110,219,.28); border-radius: 18px; display: grid; gap: 10px; padding: 18px; }
+.kyc-page .kyc-selfie-block h3 { color: #061a3a; font-size: .92rem; font-weight: 700; margin: 0; }
+.kyc-page .kyc-selfie-block p { color: #5d7090; font-size: .83rem; line-height: 1.55; margin: 0; }
+.kyc-page .kyc-selfie-block label { display: flex; flex-direction: column; gap: 8px; }
+.kyc-page .kyc-selfie-block label > span { color: #3d5a80; font-size: .81rem; font-weight: 600; }
+.kyc-page .kyc-selfie-block input[type="file"] { background: rgba(255,255,255,.9); border: 1px solid rgba(0,110,219,.18); border-radius: 10px; color: #3d5a80; cursor: pointer; font-size: .8rem; padding: 8px 10px; width: 100%; }
+.kyc-page .kyc-selfie-block small { color: #9ab0c8; font-size: .75rem; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.kyc-page .kyc-upload-help { color: #6b85a4; font-size: .8rem; line-height: 1.55; margin: 0; }
+.kyc-page .kyc-privacy-note { background: rgba(14,165,233,.06); border-left: 3px solid var(--primary); border-radius: 10px; padding: 12px 14px; }
+.kyc-page .kyc-privacy-note p { color: #3d5a80; font-size: .82rem; line-height: 1.55; margin: 0; }
+
+.kyc-page .kyc-field-note { color: #9ab0c8; font-size: .73rem; font-style: italic; margin-top: 4px; }
+.kyc-page .kyc-form input[readonly], .kyc-page .kyc-form input:disabled { background: #f1f5f9; color: #7c8ea5; cursor: not-allowed; }
+
+.kyc-page .kyc-skeleton { display: grid; gap: 14px; }
+.kyc-page .kyc-skeleton-line, .kyc-page .kyc-skeleton-block { animation: kyc-skeleton-pulse 1.4s ease-in-out infinite; background: linear-gradient(90deg,#eef4fb,#f7fbff,#eef4fb); border-radius: 10px; display: block; height: 14px; }
+.kyc-page .kyc-skeleton-line.lg { height: 22px; width: 45%; }
+.kyc-page .kyc-skeleton-block { border-radius: 18px; height: 120px; }
+@keyframes kyc-skeleton-pulse { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
+
 /* ===== Responsive ===== */
 @media (max-width: 1400px) {
   .home-v2-hero, .home-v2-trust-panel { grid-template-columns: 1fr; }
@@ -682,6 +708,7 @@ button { cursor: pointer; }
   .parcel-list-details, .booking-card-details, .booking-list-details, .trip-list-details, .booking-summary-grid, .booking-single-row-details, .matching-trip-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .kyc-side-panel { position: static; }
   .kyc-upload-grid { grid-template-columns: 1fr; }
+  .kyc-page .kyc-selfie-block { padding: 16px; }
 }
 @media (max-width: 900px) {
   .home-v2-page { padding: 12px; }

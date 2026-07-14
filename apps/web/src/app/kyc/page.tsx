@@ -89,7 +89,8 @@ const kycText = {
     labelDocCountry: 'Pays émetteur',
     labelDocExpiry: 'Date d\'expiration',
     section03Title: 'Justification des modifications',
-    section03Desc: 'Obligatoire si vous modifiez vos informations personnelles.',
+    section03Desc:
+      'Préparez la justification de vos modifications. Elle n\'est pas encore transmise à ColiGo.',
     labelProofType: 'Type de justification',
     optIdentityUpdate: 'Correction d\'informations personnelles',
     optAddressUpdate: 'Changement d\'adresse',
@@ -101,10 +102,23 @@ const kycText = {
       'Expliquez pourquoi vous modifiez ces informations et quel document permet de le justifier.',
     section04Title: 'Documents à joindre',
     section04Desc:
-      'Ajoutez une image claire de votre document. Les fichiers seront référencés dans la demande de vérification.',
+      'Préparez une image claire de votre document. Les fichiers ne sont pas encore transmis à ColiGo.',
     labelFront: 'Document d\'identité — recto',
     labelBack: 'Document d\'identité — verso',
     labelProofResidence: 'Justificatif de résidence ou de correction',
+    selfieTitle: 'Photo de vérification',
+    selfieDesc:
+      'Prenez une photo de votre visage en tenant votre pièce d\'identité ou passeport à côté de votre visage. Votre visage doit être visible et le document doit être lisible.',
+    selfieLabel: 'Photo du visage avec la pièce d\'identité',
+    formatsHelp:
+      'Formats attendus : PDF, JPG ou PNG. Taille maximale prévue : 8 Mo par fichier.',
+    privacyNotice:
+      'Vos documents d\'identité sont utilisés uniquement pour la vérification de votre compte ColiGo. Ils ne doivent jamais être affichés publiquement.',
+    uploadPendingTitle: 'Envoi des documents indisponible pour le moment',
+    uploadPendingDesc:
+      'L\'envoi sécurisé des documents n\'est pas encore activé. Les fichiers que vous sélectionnez restent sur votre appareil et ne sont pas transmis. Vous pourrez soumettre votre vérification dès que l\'envoi sécurisé sera disponible.',
+    notSavedYet: 'Non enregistré pour le moment',
+    emailReadOnly: 'Le courriel ne peut pas être modifié depuis cette page.',
     noFile: 'Aucun fichier sélectionné',
     optional: 'Optionnel',
     latestRequest: 'Dernière demande',
@@ -113,21 +127,16 @@ const kycText = {
     recordUpdated: 'Mise à jour : ',
     backToAccount: 'Retour à mon compte',
     btnUpdatingProfile: 'Mise à jour du profil...',
-    btnSubmittingKyc: 'Soumission KYC...',
-    btnSubmit: 'Enregistrer et soumettre',
-    confirmTitle: 'Soumettre la vérification KYC ?',
+    btnSubmit: 'Enregistrer mes informations de base',
+    confirmTitle: 'Enregistrer vos informations de base ?',
     confirmMessage:
-      'Vos informations personnelles et documents justificatifs seront envoyés à l\'équipe ColiGo pour examen.',
-    confirmLabel: 'Soumettre la vérification',
+      'Seules vos informations de base (prénom, nom, téléphone, pays, ville) seront enregistrées. Vos documents ne sont pas encore transmis.',
+    confirmLabel: 'Enregistrer',
     cancelLabel: 'Annuler',
     successMessage:
-      'Vos informations ont été enregistrées et votre demande de vérification a été soumise.',
-    errorSubmit: 'Impossible de soumettre la vérification.',
+      'Vos informations de base ont été enregistrées. Vos documents n\'ont pas encore été transmis.',
+    errorSubmit: 'Impossible d\'enregistrer vos informations.',
     errorNoUser: 'Profil utilisateur introuvable.',
-    errorChangeReason:
-      'Veuillez expliquer clairement la raison de la modification de vos informations personnelles.',
-    errorNoDocNumber: 'Veuillez saisir le numéro du document d\'identité.',
-    errorNoFrontFile: 'Veuillez ajouter au moins le recto du document d\'identité.',
     statusApprovedLabel: 'Identité vérifiée',
     statusApprovedDesc:
       'Votre profil est vérifié. Vous pouvez continuer à utiliser ColiGo avec un niveau de confiance renforcé.',
@@ -137,9 +146,13 @@ const kycText = {
     statusRejectedLabel: 'Vérification rejetée',
     statusRejectedDesc:
       'Votre demande précédente a été rejetée. Corrigez les informations et ajoutez une justification claire.',
+    statusUnderReviewLabel: 'Vérification en cours d\'examen',
+    statusUnderReviewDesc:
+      'Votre dossier est actuellement examiné par l\'équipe ColiGo. Aucune action n\'est requise de votre part.',
     statusDraftLabel: 'Vérification à compléter',
     statusDraftDesc:
       'Complétez vos informations, ajoutez un document d\'identité et justifiez tout changement important.',
+    loadingFallback: 'Chargement de la vérification...',
     userFallback: 'Utilisateur',
   },
   en: {
@@ -185,7 +198,8 @@ const kycText = {
     labelDocCountry: 'Issuing country',
     labelDocExpiry: 'Expiration date',
     section03Title: 'Change justification',
-    section03Desc: 'Required if you are modifying your personal information.',
+    section03Desc:
+      'Prepare the justification for your changes. It is not transmitted to ColiGo yet.',
     labelProofType: 'Justification type',
     optIdentityUpdate: 'Personal information correction',
     optAddressUpdate: 'Address change',
@@ -197,10 +211,23 @@ const kycText = {
       'Explain why you are changing this information and which document supports the change.',
     section04Title: 'Documents to attach',
     section04Desc:
-      'Add a clear image of your document. Files will be referenced in the verification request.',
+      'Prepare a clear image of your document. Files are not transmitted to ColiGo yet.',
     labelFront: 'Identity document — front side',
     labelBack: 'Identity document — back side',
     labelProofResidence: 'Proof of residence or correction',
+    selfieTitle: 'Verification photo',
+    selfieDesc:
+      'Take a photo of your face while holding your ID card or passport next to your face. Your face must be visible and the document should be readable.',
+    selfieLabel: 'Photo of your face with your ID',
+    formatsHelp:
+      'Expected formats: PDF, JPG or PNG. Planned maximum size: 8 MB per file.',
+    privacyNotice:
+      'Your identity documents are used only to verify your ColiGo account. They must never be displayed publicly.',
+    uploadPendingTitle: 'Document upload not available yet',
+    uploadPendingDesc:
+      'Secure document upload is not enabled yet. The files you select stay on your device and are not transmitted. You will be able to submit your verification as soon as secure upload is available.',
+    notSavedYet: 'Not saved yet',
+    emailReadOnly: 'Email cannot be changed from this page.',
     noFile: 'No file selected',
     optional: 'Optional',
     latestRequest: 'Latest request',
@@ -209,21 +236,16 @@ const kycText = {
     recordUpdated: 'Updated: ',
     backToAccount: 'Back to my account',
     btnUpdatingProfile: 'Updating profile...',
-    btnSubmittingKyc: 'Submitting KYC...',
-    btnSubmit: 'Save and submit',
-    confirmTitle: 'Submit KYC verification?',
+    btnSubmit: 'Save my basic information',
+    confirmTitle: 'Save your basic information?',
     confirmMessage:
-      'Your personal information and supporting documents will be sent to the ColiGo team for review.',
-    confirmLabel: 'Submit verification',
+      'Only your basic information (first name, last name, phone, country, city) will be saved. Your documents are not transmitted yet.',
+    confirmLabel: 'Save',
     cancelLabel: 'Cancel',
     successMessage:
-      'Your information has been saved and your verification request has been submitted.',
-    errorSubmit: 'Unable to submit the verification.',
+      'Your basic information has been saved. Your documents have not been transmitted yet.',
+    errorSubmit: 'Unable to save your information.',
     errorNoUser: 'Profile user not found.',
-    errorChangeReason:
-      'Please clearly explain the reason for modifying your personal information.',
-    errorNoDocNumber: 'Please enter the identity document number.',
-    errorNoFrontFile: 'Please add at least the front side of the identity document.',
     statusApprovedLabel: 'Identity verified',
     statusApprovedDesc:
       'Your profile is verified. You can continue using ColiGo with a stronger trust level.',
@@ -233,15 +255,19 @@ const kycText = {
     statusRejectedLabel: 'Verification rejected',
     statusRejectedDesc:
       'Your previous request was rejected. Correct the information and add a clear justification.',
+    statusUnderReviewLabel: 'Verification under review',
+    statusUnderReviewDesc:
+      'Your file is currently being reviewed by the ColiGo team. No action is required from you.',
     statusDraftLabel: 'Verification to complete',
     statusDraftDesc:
       'Complete your information, add an identity document and justify any important change.',
+    loadingFallback: 'Loading verification...',
     userFallback: 'User',
   },
 };
 
 function normalizeObject<T>(data: unknown): T | null {
-  if (!data || typeof data !== 'object') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return null;
   }
 
@@ -252,6 +278,38 @@ function normalizeObject<T>(data: unknown): T | null {
   return data as T;
 }
 
+function toTimestamp(value?: string) {
+  if (!value) return 0;
+
+  const time = new Date(value).getTime();
+
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function normalizeKycRecord(data: unknown): KycRecord | null {
+  const unwrapped =
+    data && typeof data === 'object' && !Array.isArray(data) && 'data' in data
+      ? (data as { data: unknown }).data
+      : data;
+
+  if (Array.isArray(unwrapped)) {
+    const records = unwrapped as KycRecord[];
+
+    if (records.length === 0) {
+      return null;
+    }
+
+    // L'API renvoie déjà par date décroissante : reduce garde le premier à égalité.
+    return records.reduce((latest, candidate) =>
+      toTimestamp(candidate.createdAt) > toTimestamp(latest.createdAt)
+        ? candidate
+        : latest,
+    );
+  }
+
+  return normalizeObject<KycRecord>(unwrapped);
+}
+
 function getKycStatusView(
   status?: string,
   isKycVerified?: boolean,
@@ -260,7 +318,7 @@ function getKycStatusView(
   const t = kycText[language];
   const normalized = (status ?? '').toLowerCase();
 
-  if (isKycVerified || normalized === 'approved' || normalized === 'verified') {
+  if (normalized === 'approved' || normalized === 'verified') {
     return {
       label: t.statusApprovedLabel,
       description: t.statusApprovedDesc,
@@ -276,11 +334,28 @@ function getKycStatusView(
     };
   }
 
+  if (normalized === 'under_review') {
+    return {
+      label: t.statusUnderReviewLabel,
+      description: t.statusUnderReviewDesc,
+      className: 'kyc-status-pending',
+    };
+  }
+
   if (normalized === 'rejected') {
     return {
       label: t.statusRejectedLabel,
       description: t.statusRejectedDesc,
       className: 'kyc-status-rejected',
+    };
+  }
+
+  // Aucun dossier connu : on retombe sur le flag de profil, jamais l'inverse.
+  if (isKycVerified) {
+    return {
+      label: t.statusApprovedLabel,
+      description: t.statusApprovedDesc,
+      className: 'kyc-status-approved',
     };
   }
 
@@ -321,10 +396,6 @@ function updateStoredUser(user: EditableUser) {
   window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(user));
 }
 
-function getFileName(file: File | null) {
-  return file?.name ?? '';
-}
-
 function KycPageContent() {
   const searchParams = useSearchParams();
   const mode = searchParams.get('mode');
@@ -356,10 +427,11 @@ function KycPageContent() {
   const [documentFrontFile, setDocumentFrontFile] = useState<File | null>(null);
   const [documentBackFile, setDocumentBackFile] = useState<File | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [selfieWithDocumentFile, setSelfieWithDocumentFile] =
+    useState<File | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [submittingProfile, setSubmittingProfile] = useState(false);
-  const [submittingKyc, setSubmittingKyc] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -459,7 +531,7 @@ function KycPageContent() {
           token: currentToken,
         });
 
-        const record = normalizeObject<KycRecord>(data);
+        const record = normalizeKycRecord(data);
         setKycRecord(record);
 
         if (record?.documentType) setDocumentType(record.documentType);
@@ -480,23 +552,14 @@ function KycPageContent() {
       throw new Error(t.errorNoUser);
     }
 
-    if (hasPersonalChanges && changeReason.trim().length < 12) {
-      throw new Error(t.errorChangeReason);
-    }
-
+    // UpdateUserDto n'accepte que ces champs pour un non-admin : email, role,
+    // trustScore et isKycVerified sont retirés côté backend, on ne les envoie pas.
     const payload = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      email: email.trim(),
+      phone: phone.trim(),
       country: country.trim(),
       city: city.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      nationality: nationality.trim(),
-      dateOfBirth,
-      identityChangeReason: changeReason.trim(),
-      identityProofType: proofType,
-      identityProofFileName: getFileName(proofFile),
     };
 
     const updated = await apiJson<unknown>(`/users/${user.id}`, {
@@ -519,66 +582,6 @@ function KycPageContent() {
     return nextUser;
   }
 
-  async function submitKyc(nextUser: EditableUser) {
-    if (!nextUser.id) {
-      throw new Error(t.errorNoUser);
-    }
-
-    if (!documentNumber.trim()) {
-      throw new Error(t.errorNoDocNumber);
-    }
-
-    if (!documentFrontFile) {
-      throw new Error(t.errorNoFrontFile);
-    }
-
-    const payload = {
-      userId: nextUser.id,
-      firstName: nextUser.firstName,
-      lastName: nextUser.lastName,
-      email: nextUser.email,
-      country: nextUser.country,
-      city: nextUser.city,
-      phone: nextUser.phone,
-      address: nextUser.address,
-      nationality: nextUser.nationality,
-      dateOfBirth: nextUser.dateOfBirth,
-
-      documentType,
-      documentNumber: documentNumber.trim(),
-      documentCountry: documentCountry.trim(),
-      documentExpirationDate,
-
-      documentFrontFileName: getFileName(documentFrontFile),
-      documentBackFileName: getFileName(documentBackFile),
-      proofFileName: getFileName(proofFile),
-
-      changeReason: changeReason.trim(),
-      proofType,
-      submittedFrom: 'web-user-dashboard',
-    };
-
-    const submitted = await apiJson<unknown>('/kyc/submit', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
-
-    const normalizedRecord = normalizeObject<KycRecord>(submitted);
-
-    if (normalizedRecord) {
-      setKycRecord(normalizedRecord);
-    } else {
-      setKycRecord({
-        status: 'pending',
-        userId: nextUser.id,
-        documentType,
-        documentNumber,
-        documentCountry,
-      });
-    }
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -597,17 +600,12 @@ function KycPageContent() {
 
     try {
       setSubmittingProfile(true);
-      const nextUser = await submitProfileUpdate();
+      await submitProfileUpdate();
       setSubmittingProfile(false);
-
-      setSubmittingKyc(true);
-      await submitKyc(nextUser);
-      setSubmittingKyc(false);
 
       setSuccess(t.successMessage);
     } catch (err) {
       setSubmittingProfile(false);
-      setSubmittingKyc(false);
 
       setError(getFriendlyApiErrorMessage(err, t.errorSubmit));
     }
@@ -677,7 +675,11 @@ function KycPageContent() {
                 <p>{t.step3}</p>
               </div>
 
-              <div className={documentFrontFile ? 'active' : ''}>
+              <div
+                className={
+                  documentFrontFile && selfieWithDocumentFile ? 'active' : ''
+                }
+              >
                 <span>4</span>
                 <p>{t.step4}</p>
               </div>
@@ -692,7 +694,18 @@ function KycPageContent() {
 
         <section className="kyc-form-card">
           {loading ? (
-            <div className="account-loading">{t.loading}</div>
+            <div
+              className="kyc-skeleton"
+              role="status"
+              aria-busy="true"
+              aria-label={t.loading}
+            >
+              <span className="kyc-skeleton-line lg" />
+              <span className="kyc-skeleton-line" />
+              <span className="kyc-skeleton-line" />
+              <span className="kyc-skeleton-block" />
+              <span className="kyc-skeleton-block" />
+            </div>
           ) : null}
 
           {!loading ? (
@@ -727,12 +740,8 @@ function KycPageContent() {
 
                   <label>
                     <span>{t.labelEmail}</span>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                    />
+                    <input type="email" value={email} readOnly disabled />
+                    <small className="kyc-field-note">{t.emailReadOnly}</small>
                   </label>
 
                   <label>
@@ -768,6 +777,7 @@ function KycPageContent() {
                       value={nationality}
                       onChange={(event) => setNationality(event.target.value)}
                     />
+                    <small className="kyc-field-note">{t.notSavedYet}</small>
                   </label>
 
                   <label>
@@ -777,6 +787,7 @@ function KycPageContent() {
                       value={dateOfBirth}
                       onChange={(event) => setDateOfBirth(event.target.value)}
                     />
+                    <small className="kyc-field-note">{t.notSavedYet}</small>
                   </label>
                 </div>
 
@@ -787,6 +798,7 @@ function KycPageContent() {
                     onChange={(event) => setAddress(event.target.value)}
                     placeholder={t.placeholderAddress}
                   />
+                  <small className="kyc-field-note">{t.notSavedYet}</small>
                 </label>
               </div>
 
@@ -886,8 +898,8 @@ function KycPageContent() {
                     value={changeReason}
                     onChange={(event) => setChangeReason(event.target.value)}
                     placeholder={t.placeholderExplanation}
-                    required={hasPersonalChanges}
                   />
+                  <small className="kyc-field-note">{t.notSavedYet}</small>
                 </label>
               </div>
 
@@ -900,6 +912,11 @@ function KycPageContent() {
                   </div>
                 </div>
 
+                <div className="kyc-upload-pending" role="status">
+                  <strong>{t.uploadPendingTitle}</strong>
+                  <p>{t.uploadPendingDesc}</p>
+                </div>
+
                 <div className="kyc-upload-grid">
                   <label>
                     <span>{t.labelFront}</span>
@@ -909,7 +926,6 @@ function KycPageContent() {
                       onChange={(event) =>
                         setDocumentFrontFile(event.target.files?.[0] ?? null)
                       }
-                      required
                     />
                     <small>{documentFrontFile?.name ?? t.noFile}</small>
                   </label>
@@ -938,6 +954,29 @@ function KycPageContent() {
                     <small>{proofFile?.name ?? t.optional}</small>
                   </label>
                 </div>
+
+                <div className="kyc-selfie-block">
+                  <h3>{t.selfieTitle}</h3>
+                  <p>{t.selfieDesc}</p>
+
+                  <label>
+                    <span>{t.selfieLabel}</span>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png"
+                      onChange={(event) =>
+                        setSelfieWithDocumentFile(event.target.files?.[0] ?? null)
+                      }
+                    />
+                    <small>{selfieWithDocumentFile?.name ?? t.noFile}</small>
+                  </label>
+                </div>
+
+                <p className="kyc-upload-help">{t.formatsHelp}</p>
+
+                <div className="kyc-privacy-note">
+                  <p>{t.privacyNotice}</p>
+                </div>
               </div>
 
               {kycRecord ? (
@@ -960,13 +999,9 @@ function KycPageContent() {
                 <button
                   type="submit"
                   className="btn primary"
-                  disabled={submittingProfile || submittingKyc}
+                  disabled={submittingProfile}
                 >
-                  {submittingProfile
-                    ? t.btnUpdatingProfile
-                    : submittingKyc
-                      ? t.btnSubmittingKyc
-                      : t.btnSubmit}
+                  {submittingProfile ? t.btnUpdatingProfile : t.btnSubmit}
                 </button>
               </div>
             </form>
@@ -977,15 +1012,19 @@ function KycPageContent() {
   );
 }
 
+function KycPageFallback() {
+  const { language } = useLanguage();
+
+  return (
+    <main className="kyc-page">
+      <div className="account-loading">{kycText[language].loadingFallback}</div>
+    </main>
+  );
+}
+
 export default function KycPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="kyc-page">
-          <div className="account-loading">Chargement...</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<KycPageFallback />}>
       <KycPageContent />
     </Suspense>
   );
