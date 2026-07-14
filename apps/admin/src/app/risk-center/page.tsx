@@ -21,7 +21,7 @@ type UserItem = {
   city?: string;
   trustScore?: number;
   trustLevel?: string;
-  accountStatut?: string;
+  accountStatus?: string;
   isKycVerified?: boolean;
 };
 
@@ -230,7 +230,7 @@ export default function RiskCenterPage() {
 
       const matchesStatut =
         statutFilter === 'all' ||
-        (item.user.accountStatut ?? 'active') === statutFilter;
+        (item.user.accountStatus ?? 'active') === statutFilter;
 
       const searchable = [
         item.user.firstName,
@@ -435,7 +435,7 @@ export default function RiskCenterPage() {
 
                     <div>
                       <span>Statut</span>
-                      <strong>{getStatutLabel(item.user.accountStatut)}</strong>
+                      <strong>{getStatutLabel(item.user.accountStatus)}</strong>
                     </div>
 
                     <div>

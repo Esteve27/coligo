@@ -29,8 +29,8 @@ type UserItem = {
   city?: string;
   trustScore?: number;
   trustLevel?: string;
-  accountStatut?: CompteStatut;
-  accountRestreindreionReason?: string;
+  accountStatus?: CompteStatut;
+  accountRestrictionReason?: string;
   accountModerationNote?: string;
   accountModeratedById?: string;
   accountModeratedAt?: string;
@@ -194,15 +194,15 @@ function CompteModerationContent() {
   const stats = useMemo(() => {
     return {
       total: users.length,
-      active: users.filter((user) => (user.accountStatut ?? 'active') === 'active')
+      active: users.filter((user) => (user.accountStatus ?? 'active') === 'active')
         .length,
-      watchlist: users.filter((user) => user.accountStatut === 'watchlist')
+      watchlist: users.filter((user) => user.accountStatus === 'watchlist')
         .length,
-      restricted: users.filter((user) => user.accountStatut === 'restricted')
+      restricted: users.filter((user) => user.accountStatus === 'restricted')
         .length,
-      suspended: users.filter((user) => user.accountStatut === 'suspended')
+      suspended: users.filter((user) => user.accountStatus === 'suspended')
         .length,
-      banned: users.filter((user) => user.accountStatut === 'banned').length,
+      banned: users.filter((user) => user.accountStatus === 'banned').length,
     };
   }, [users]);
 
@@ -210,7 +210,7 @@ function CompteModerationContent() {
     const query = search.trim().toLowerCase();
 
     return users.filter((user) => {
-      const accountStatut = user.accountStatut ?? 'active';
+      const accountStatut = user.accountStatus ?? 'active';
 
       const matchesStatut =
         statutFilter === 'all' || accountStatut === statutFilter;
@@ -250,8 +250,8 @@ function CompteModerationContent() {
   function getModerationInput(user: UserItem) {
     return (
       moderationState[user.id] ?? {
-        statut: user.accountStatut ?? 'active',
-        reason: user.accountRestreindreionReason ?? '',
+        statut: user.accountStatus ?? 'active',
+        reason: user.accountRestrictionReason ?? '',
         adminNote: user.accountModerationNote ?? '',
         restrictedUntil: toDatetimeLocal(user.restrictedUntil),
       }
@@ -333,8 +333,8 @@ function CompteModerationContent() {
 
       loadedUsers.forEach((user) => {
         nextState[user.id] = {
-          statut: user.accountStatut ?? 'active',
-          reason: user.accountRestreindreionReason ?? '',
+          statut: user.accountStatus ?? 'active',
+          reason: user.accountRestrictionReason ?? '',
           adminNote: user.accountModerationNote ?? '',
           restrictedUntil: toDatetimeLocal(user.restrictedUntil),
         };
@@ -382,7 +382,7 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
       await fetchAdminJson(`/users/${user.id}/moderation`, token, {
         method: 'PATCH',
         body: {
-          statut: input.statut,
+          status: input.statut,
           reason: input.reason.trim() || undefined,
           adminNote: input.adminNote.trim() || undefined,
           restrictedUntil: fromDatetimeLocal(input.restrictedUntil),
@@ -550,8 +550,8 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
               const input = getModerationInput(user);
               const actionLoading = actionLoadingId === user.id;
               const statutChanged =
-                input.statut !== (user.accountStatut ?? 'active') ||
-                input.reason !== (user.accountRestreindreionReason ?? '') ||
+                input.statut !== (user.accountStatus ?? 'active') ||
+                input.reason !== (user.accountRestrictionReason ?? '') ||
                 input.adminNote !== (user.accountModerationNote ?? '') ||
                 input.restrictedUntil !== toDatetimeLocal(user.restrictedUntil);
 
@@ -568,8 +568,8 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
                 >
                   <div className="account-moderation-header">
                     <div>
-                      <span className={getCompteStatutClass(user.accountStatut)}>
-                        {getCompteStatutLabel(user.accountStatut)}
+                      <span className={getCompteStatutClass(user.accountStatus)}>
+                        {getCompteStatutLabel(user.accountStatus)}
                       </span>
 
                       <h3>{getUserName(user)}</h3>
@@ -610,14 +610,14 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
                     </div>
                   </div>
 
-                  {user.accountRestreindreionReason ||
+                  {user.accountRestrictionReason ||
                   user.accountModerationNote ||
                   user.accountModeratedAt ? (
                     <div className="account-moderation-current-note">
                       <div>
                         <span>Raison actuelle</span>
                         <strong>
-                          {user.accountRestreindreionReason ?? 'Aucune raison'}
+                          {user.accountRestrictionReason ?? 'Aucune raison'}
                         </strong>
                       </div>
 

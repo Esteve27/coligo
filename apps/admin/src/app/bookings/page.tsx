@@ -187,7 +187,7 @@ export default function RéservationsPage() {
         item.matchId?.toLowerCase().includes(query);
 
       const matchesStatut =
-        statutFilter === 'all' || item.statut === statutFilter;
+        statutFilter === 'all' || item.status === statutFilter;
 
       const matchesPaiement =
         paymentFilter === 'all' || item.paymentStatut === paymentFilter;
@@ -197,9 +197,9 @@ export default function RéservationsPage() {
   }, [items, search, statutFilter, paymentFilter]);
 
   const stats = useMemo(() => {
-    const delivered = items.filter((item) => item.statut === 'delivered');
-    const pending = items.filter((item) => item.statut === 'pending');
-    const disputed = items.filter((item) => item.statut === 'disputed');
+    const delivered = items.filter((item) => item.status === 'delivered');
+    const pending = items.filter((item) => item.status === 'pending');
+    const disputed = items.filter((item) => item.status === 'disputed');
     const paid = items.filter((item) => item.paymentStatut === 'paid');
 
     const totalRevenue = paid.reduce(
@@ -224,20 +224,20 @@ export default function RéservationsPage() {
   }, [items]);
 
   function getSelectedStatut(booking: Réservation) {
-    return nextStatutByRéservationId[booking.id] ?? booking.statut;
+    return nextStatutByRéservationId[booking.id] ?? booking.status;
   }
 
   function updateRéservationStatut(booking: Réservation) {
     const nextStatut = getSelectedStatut(booking);
 
-    if (nextStatut === booking.statut) {
+    if (nextStatut === booking.status) {
       setError('Choisissez un statut différent avant de mettre à jour.');
       return;
     }
 
     setConfirmAction({
       title: 'Confirmer la mise à jour de la réservation',
-      message: `La réservation passera de "${statutLabel(booking.statut)}" à "${statutLabel(nextStatut)}".`,
+      message: `La réservation passera de "${statutLabel(booking.status)}" à "${statutLabel(nextStatut)}".`,
       details: `Réservation : ${booking.id}
 Expéditeur : ${booking.senderId}
 Voyageur : ${booking.travelerId}`,
@@ -261,7 +261,7 @@ Voyageur : ${booking.travelerId}`,
       await fetchAdminJson(`/bookings/${booking.id}`, token, {
         method: 'PATCH',
         body: {
-          statut: nextStatut,
+          status: nextStatut,
         },
       });
 
@@ -384,8 +384,8 @@ Voyageur : ${booking.travelerId}`,
                   <div className="booking-card-header">
                     <div>
                       <div className="booking-badges">
-                        <span className={statutClass(item.statut)}>
-                          {statutLabel(item.statut)}
+                        <span className={statutClass(item.status)}>
+                          {statutLabel(item.status)}
                         </span>
 
                         <span className={paymentStatutClass(item.paymentStatut)}>

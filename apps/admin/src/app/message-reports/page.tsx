@@ -29,7 +29,7 @@ type ReportedMessage = {
   destinataireId?: string;
   content?: string;
   statut?: string;
-  moderationStatut?: string;
+  moderationStatus?: string;
   isReported?: boolean;
   reportedById?: string;
   reportReason?: string;
@@ -289,13 +289,13 @@ export default function MessageReportsAdminPage() {
     return {
       total: messages.length,
       reported: messages.filter(
-        (message) => message.moderationStatut === 'reported',
+        (message) => message.moderationStatus === 'reported',
       ).length,
       hidden: messages.filter(
-        (message) => message.moderationStatut === 'hidden',
+        (message) => message.moderationStatus === 'hidden',
       ).length,
       resolved: messages.filter(
-        (message) => message.moderationStatut === 'resolved',
+        (message) => message.moderationStatus === 'resolved',
       ).length,
       aiFlagged: messages.filter((message) => message.aiFlagged).length,
       critique: messages.filter((message) => message.aiRiskLevel === 'critique')
@@ -312,7 +312,7 @@ export default function MessageReportsAdminPage() {
 
       const matchesStatut =
         statutFilter === 'all' ||
-        (message.moderationStatut ?? 'clear') === statutFilter;
+        (message.moderationStatus ?? 'clear') === statutFilter;
 
       const searchable = [
         message.id,
@@ -491,7 +491,7 @@ export default function MessageReportsAdminPage() {
       await fetchAdminJson(`/users/${message.senderId}/moderation`, token, {
         method: 'PATCH',
         body: {
-          statut,
+          status: statut,
           reason:
             message.aiReason ||
             message.reportReason ||
@@ -827,8 +827,8 @@ export default function MessageReportsAdminPage() {
                 <article className="admin-message-report-card" key={message.id}>
                   <div className="admin-message-report-header">
                     <div>
-                      <span className={getModerationClass(message.moderationStatut)}>
-                        {getModerationLabel(message.moderationStatut)}
+                      <span className={getModerationClass(message.moderationStatus)}>
+                        {getModerationLabel(message.moderationStatus)}
                       </span>
 
                       {message.aiFlagged ? (

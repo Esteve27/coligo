@@ -51,7 +51,7 @@ function statutLabel(statut?: string) {
   const labels: Record<string, string> = {
     draft: 'Brouillon',
     pending: 'En attente',
-    available: 'Disponible',
+    published: 'Publié',
     matched: 'Matché',
     booked: 'Réservé',
     picked_up: 'Récupéré',
@@ -104,7 +104,7 @@ export default function AdminColissPage() {
   }, []);
 
   const statutOptions = useMemo(() => {
-    return Array.from(new Set(items.map((item) => item.statut).filter(Boolean))) as string[];
+    return Array.from(new Set(items.map((item) => item.status).filter(Boolean))) as string[];
   }, [items]);
 
   const filteredItems = useMemo(() => {
@@ -127,7 +127,7 @@ export default function AdminColissPage() {
         .toLowerCase();
 
       const matchesSearch = !query || searchable.includes(query);
-      const matchesStatut = statutFilter === 'all' || item.statut === statutFilter;
+      const matchesStatut = statutFilter === 'all' || item.status === statutFilter;
 
       return matchesSearch && matchesStatut;
     });
@@ -136,9 +136,9 @@ export default function AdminColissPage() {
   const stats = useMemo(() => {
     return {
       total: items.length,
-      available: items.filter((item) => item.statut === 'available').length,
-      booked: items.filter((item) => item.statut === 'booked').length,
-      delivered: items.filter((item) => item.statut === 'delivered').length,
+      published: items.filter((item) => item.status === 'published').length,
+      booked: items.filter((item) => item.status === 'booked').length,
+      delivered: items.filter((item) => item.status === 'delivered').length,
     };
   }, [items]);
 
@@ -155,7 +155,7 @@ export default function AdminColissPage() {
         </article>
         <article className="card stat-card">
           <p className="stat-label">Disponibles</p>
-          <strong className="stat-value">{stats.available}</strong>
+          <strong className="stat-value">{stats.published}</strong>
           <span className="stat-helper">En attente d’un voyageur</span>
         </article>
         <article className="card stat-card">
@@ -239,7 +239,7 @@ export default function AdminColissPage() {
                     <td>{item.weightKg ?? '—'} kg</td>
                     <td>{formatMoney(item.valueUsd ?? item.declaredValueUsd ?? 0)}</td>
                     <td>
-                      <span className={statutClass(item.statut)}>{statutLabel(item.statut)}</span>
+                      <span className={statutClass(item.status)}>{statutLabel(item.status)}</span>
                     </td>
                     <td>{formatDate(item.createdAt)}</td>
                   </tr>
