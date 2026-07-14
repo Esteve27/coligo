@@ -119,7 +119,22 @@ export class KycService {
     });
 
     // isKycVerified n'est jamais modifié ici : seul PATCH /kyc/:id/review le fait.
-    return this.kycRepository.save(kyc);
+    const savedKyc = await this.kycRepository.save(kyc);
+
+    // Accusé de réception : aucune promesse de validation, aucun fileId exposé.
+    await this.notificationsService.createForUser({
+      userId: user.id,
+      title: 'Vérification d’identité soumise',
+      message:
+        'Votre vérification d’identité a été soumise. Elle sera examinée par l’équipe ColiGo avant validation.',
+      type: NotificationType.KYC,
+      data: {
+        kycId: savedKyc.id,
+        status: savedKyc.status,
+      },
+    });
+
+    return savedKyc;
   }
 
   async findMine(user: AuthenticatedUser) {

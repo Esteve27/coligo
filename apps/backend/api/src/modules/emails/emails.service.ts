@@ -144,9 +144,11 @@ export class EmailsService {
           html: input.html,
         });
 
-        emailLog.status = EmailLogStatus.SENT;
-        emailLog.sentAt = new Date();
-        emailLog.providerMessageId = `console-${emailLog.id}`;
+        // Mode console : rien n'est réellement envoyé. On ne journalise donc
+        // jamais « envoyé », sinon le back-office afficherait un faux succès.
+        emailLog.status = EmailLogStatus.SKIPPED;
+        emailLog.error =
+          'Mode console : email affiché dans les logs serveur, aucun envoi réel. Configurez EMAIL_PROVIDER (resend ou brevo) pour envoyer réellement.';
 
         return this.emailLogsRepository.save(emailLog);
       }

@@ -245,7 +245,7 @@ export default function EmailsPage() {
         <article className="emails-kpi-card">
           <span>Ignorés</span>
           <strong>{stats.skipped}</strong>
-          <small>Non envoyés</small>
+          <small>Aucun envoi réel (mode console)</small>
         </article>
       </section>
 
