@@ -5300,3 +5300,182 @@ textarea:focus {
 .booking-card-header h3 {
   margin-top: 6px !important;
 }
+
+/* LOT 39-D — KYC admin : espace liste + détail, documents privés */
+.kyc-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.kyc-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(21, 101, 192, 0.08);
+}
+
+.kyc-summary,
+.kyc-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.kyc-summary dt,
+.kyc-detail-grid dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kyc-summary dd,
+.kyc-detail-grid dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.kyc-doc-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.kyc-doc-flag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.kyc-doc-flag.missing {
+  background: rgba(120, 144, 156, 0.12);
+  color: var(--muted);
+}
+
+.kyc-detail {
+  position: sticky;
+  top: 18px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: #fbfdff;
+}
+
+.kyc-detail-header {
+  margin-bottom: 18px;
+}
+
+.kyc-detail-header h3 {
+  margin: 12px 0 4px;
+  font-size: 22px;
+}
+
+.kyc-detail-header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.kyc-doc-panel {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+}
+
+.kyc-doc-panel > strong {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kyc-doc-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.kyc-doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kyc-doc-row > span {
+  font-weight: 800;
+}
+
+.kyc-doc-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kyc-doc-row-actions .btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.kyc-review {
+  display: grid;
+  gap: 12px;
+}
+
+.kyc-reject-field {
+  display: grid;
+  gap: 6px;
+}
+
+.kyc-reject-field span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kyc-reject-field textarea {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+  font: inherit;
+  font-weight: 600;
+  outline: none;
+  resize: vertical;
+}
+
+.kyc-reject-field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(21, 101, 192, 0.1);
+}
+
+.kyc-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .kyc-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kyc-detail {
+    position: static;
+  }
+}
