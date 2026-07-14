@@ -11,6 +11,17 @@ export enum PayoutProvider {
   MANUAL = 'manual',
 }
 
+/**
+ * Cycle de vie d'un versement voyageur :
+ *   PAYABLE  → à traiter (aucun argent envoyé)
+ *   PENDING  → en traitement par l'équipe (valeur historique : « processing »)
+ *   PAID     → versement réellement exécuté et marqué payé par un administrateur
+ *   FAILED   → versement échoué
+ *   CANCELLED→ versement annulé
+ *
+ * PAYABLE n'est jamais « payé ». Tant que Stripe Connect n'est pas branché,
+ * PAID signifie « versement effectué hors plateforme puis constaté ici ».
+ */
 export enum PayoutStatus {
   PAYABLE = 'payable',
   PENDING = 'pending',
@@ -45,10 +56,11 @@ export class PayoutTransactionEntity {
   @Column({ default: 'USD' })
   currency!: string;
 
+  /** Stripe Connect n'est pas branché : les versements sont traités manuellement. */
   @Column({
     type: 'enum',
     enum: PayoutProvider,
-    default: PayoutProvider.STRIPE_CONNECT,
+    default: PayoutProvider.MANUAL,
   })
   provider!: PayoutProvider;
 

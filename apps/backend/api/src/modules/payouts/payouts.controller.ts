@@ -12,6 +12,7 @@ import {
   AuthenticatedUser,
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard';
+import { MarkPayoutFailedDto } from './dto/mark-payout-failed.dto';
 import { MarkPayoutPaidDto } from './dto/mark-payout-paid.dto';
 import { PayoutsService } from './payouts.service';
 
@@ -28,6 +29,14 @@ export class PayoutsController {
     return this.payoutsService.prepareBookingPayout(bookingId, user);
   }
 
+  @Patch(':id/processing')
+  markAsProcessing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return this.payoutsService.markAsProcessing(id, user);
+  }
+
   @Patch(':id/mark-paid')
   markAsPaid(
     @CurrentUser() user: AuthenticatedUser,
@@ -35,6 +44,15 @@ export class PayoutsController {
     @Body() dto: MarkPayoutPaidDto,
   ) {
     return this.payoutsService.markAsPaid(id, user, dto);
+  }
+
+  @Patch(':id/failed')
+  markAsFailed(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: MarkPayoutFailedDto,
+  ) {
+    return this.payoutsService.markAsFailed(id, user, dto);
   }
 
   @Get()

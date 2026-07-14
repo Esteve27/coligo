@@ -17,6 +17,7 @@ import {
   PaymentTransactionEntity,
 } from '../../database/entities/payment-transactions.entity';
 import {
+  PayoutProvider,
   PayoutStatus,
   PayoutTransactionEntity,
 } from '../../database/entities/payout-transactions.entity';
@@ -772,8 +773,9 @@ export class PaymentsService {
           tripId: booking.tripId,
           amountUsd: Number(booking.travelerPayoutUsd),
           status: PayoutStatus.PAYABLE,
+          provider: PayoutProvider.MANUAL,
           metadata: {
-            mode: 'dev',
+            stripeConnectEnabled: false,
             source: 'booking_release',
             note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
           },
@@ -1090,8 +1092,9 @@ export class PaymentsService {
         tripId: booking.tripId,
         amountUsd: Number(booking.travelerPayoutUsd),
         status: PayoutStatus.PAYABLE,
+        provider: PayoutProvider.MANUAL,
         metadata: {
-          mode: 'dev',
+          stripeConnectEnabled: false,
           source: 'dispute_release',
           note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
         },

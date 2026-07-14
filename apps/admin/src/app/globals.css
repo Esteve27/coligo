@@ -5529,3 +5529,60 @@ textarea:focus {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* LOT 41-2 — versements admin : Stripe Connect inactif, échecs */
+.payout-connect-note {
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 143, 0, 0.32);
+  border-radius: 20px;
+  background: rgba(255, 143, 0, 0.08);
+}
+
+.payout-connect-note > strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #b26a00;
+  font-size: 14px;
+}
+
+.payout-connect-note > p {
+  margin: 0;
+  color: #8a5a12;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.payout-failure-box {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(211, 47, 47, 0.18);
+  border-radius: 18px;
+  background: rgba(211, 47, 47, 0.06);
+}
+
+.payout-failure-box > strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #b71c1c;
+  font-size: 13px;
+}
+
+.payout-failure-box > p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.payout-processing-actions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr) auto;
+  align-items: center;
+}
+
+@media (max-width: 1000px) {
+  .payout-processing-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

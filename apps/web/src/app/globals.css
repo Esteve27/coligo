@@ -8952,3 +8952,22 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .disputes-page .dispute-evidence-block { background: rgba(245,158,11,.07); border: 1px solid rgba(245,158,11,.3); border-radius: 14px; display: grid; gap: 8px; margin-top: 12px; padding: 14px 16px; }
 .disputes-page .dispute-evidence-title { color: #92400e; font-size: .8rem; font-weight: 800; }
 .disputes-page .dispute-evidence-warning { color: #7c5310; font-size: .78rem; line-height: 1.5; margin: 0; }
+
+/* LOT 41-2 — wallet : versements réels, aucun virement automatique */
+.wallet-page .wallet-payouts-card { background: #fff; border: 1px solid rgba(2,132,199,.14); border-radius: 22px; display: grid; gap: 16px; margin-bottom: 22px; padding: 24px; }
+.wallet-page .wallet-payouts-head h2 { color: #061a3a; font-size: 1.1rem; margin: 0 0 6px; }
+.wallet-page .wallet-payouts-head p { color: #5d7090; font-size: .85rem; line-height: 1.55; margin: 0; }
+.wallet-page .wallet-payouts-summary { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.wallet-page .wallet-payouts-summary div { background: #f6fbff; border-radius: 14px; padding: 12px 14px; }
+.wallet-page .wallet-payouts-summary span { color: #6b85a4; display: block; font-size: .75rem; font-weight: 700; margin-bottom: 4px; text-transform: uppercase; }
+.wallet-page .wallet-payouts-summary strong { color: #061a3a; font-size: 1.05rem; }
+.wallet-page .wallet-connect-note { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3); border-radius: 14px; padding: 14px 16px; }
+.wallet-page .wallet-connect-note strong { color: #92400e; display: block; font-size: .85rem; margin-bottom: 4px; }
+.wallet-page .wallet-connect-note p { color: #7c5310; font-size: .82rem; line-height: 1.55; margin: 0; }
+.wallet-page .wallet-payouts-empty { color: #6b85a4; font-size: .85rem; line-height: 1.55; margin: 0; }
+.wallet-page .wallet-payouts-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.wallet-page .wallet-payouts-list li { align-items: center; border: 1px solid #eef4fb; border-radius: 14px; display: flex; gap: 12px; justify-content: space-between; padding: 12px 14px; }
+.wallet-page .wallet-payouts-list li > div { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.wallet-page .wallet-payouts-list em { color: #6b85a4; font-size: .8rem; font-style: normal; }
+.wallet-page .wallet-payouts-list strong { color: #061a3a; font-size: .95rem; }
+@media (max-width: 860px) { .wallet-page .wallet-payouts-summary { grid-template-columns: repeat(2, minmax(0,1fr)); } }

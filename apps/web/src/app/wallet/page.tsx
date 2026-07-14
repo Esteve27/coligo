@@ -173,10 +173,69 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
   });
 }
 
+type PayoutStatus =
+  | 'payable'
+  | 'pending'
+  | 'paid'
+  | 'failed'
+  | 'cancelled'
+  | string;
+
+type PayoutItem = {
+  id: string;
+  bookingId?: string;
+  amountUsd?: number | string;
+  status?: PayoutStatus;
+  providerTransferId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+function normalizePayouts(data: unknown): PayoutItem[] {
+  if (Array.isArray(data)) return data as PayoutItem[];
+
+  if (typeof data === 'object' && data !== null) {
+    const wrapped = data as { payouts?: unknown; data?: unknown };
+
+    if (Array.isArray(wrapped.payouts)) return wrapped.payouts as PayoutItem[];
+    if (Array.isArray(wrapped.data)) return wrapped.data as PayoutItem[];
+  }
+
+  return [];
+}
+
+/** « À traiter » et « en traitement » ne sont jamais « payé ». */
+function getPayoutStatusLabel(status: PayoutStatus | undefined, language: Language) {
+  if (status === 'paid') return tr(language, 'Versement payé', 'Payout paid');
+
+  if (status === 'pending') {
+    return tr(language, 'Versement en traitement', 'Payout processing');
+  }
+
+  if (status === 'failed') {
+    return tr(language, 'Versement échoué', 'Payout failed');
+  }
+
+  if (status === 'cancelled') {
+    return tr(language, 'Versement annulé', 'Payout cancelled');
+  }
+
+  return tr(language, 'Versement à traiter', 'Payout to process');
+}
+
+function getPayoutBadgeClass(status: PayoutStatus | undefined) {
+  if (status === 'paid') return 'wallet-badge released';
+  if (status === 'pending') return 'wallet-badge pending';
+  if (status === 'failed' || status === 'cancelled') return 'wallet-badge failed';
+
+  return 'wallet-badge neutral';
+}
+
 export default function WalletPage() {
   const { language } = useLanguage();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [wallet, setWallet] = useState<WalletResponse | null>(null);
+  const [payouts, setPayouts] = useState<PayoutItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [restrictedToTraveler, setRestrictedToTraveler] = useState(false);
@@ -187,6 +246,20 @@ export default function WalletPage() {
   const releasedTransactions = useMemo(() => {
     return transactions.filter((item) => item.status === 'released').length;
   }, [transactions]);
+
+  const payoutSummary = useMemo(() => {
+    const sum = (statuses: PayoutStatus[]) =>
+      payouts
+        .filter((item) => statuses.includes(item.status ?? 'payable'))
+        .reduce((total, item) => total + Number(item.amountUsd ?? 0), 0);
+
+    return {
+      toProcessUsd: sum(['payable']),
+      processingUsd: sum(['pending']),
+      paidUsd: sum(['paid']),
+      failedCount: payouts.filter((item) => item.status === 'failed').length,
+    };
+  }, [payouts]);
 
   useEffect(() => {
     async function loadWallet() {
@@ -228,6 +301,18 @@ export default function WalletPage() {
         );
 
         setWallet(normalizeWalletResponse(data));
+
+        // Versements réels : seul le payout dit si l'argent est parti.
+        try {
+          const payoutsData = await apiJson<unknown>('/payouts', {
+            method: 'GET',
+            token,
+          });
+
+          setPayouts(normalizePayouts(payoutsData));
+        } catch {
+          setPayouts([]);
+        }
       } catch (err) {
         setWallet(createEmptyWallet());
         setError(
@@ -338,6 +423,95 @@ export default function WalletPage() {
                 )}
               </p>
             </article>
+          </section>
+
+          <section className="wallet-payouts-card">
+            <div className="wallet-payouts-head">
+              <h2>{tr(language, 'Vos versements', 'Your payouts')}</h2>
+              <p>
+                {tr(
+                  language,
+                  'Un versement n’est « payé » que lorsque l’équipe ColiGo a réellement exécuté le virement.',
+                  'A payout is only “paid” once the ColiGo team has actually executed the transfer.',
+                )}
+              </p>
+            </div>
+
+            <div className="wallet-payouts-summary">
+              <div>
+                <span>{tr(language, 'À traiter', 'To process')}</span>
+                <strong>
+                  {formatMoney(payoutSummary.toProcessUsd, currency, language)}
+                </strong>
+              </div>
+
+              <div>
+                <span>{tr(language, 'En traitement', 'Processing')}</span>
+                <strong>
+                  {formatMoney(payoutSummary.processingUsd, currency, language)}
+                </strong>
+              </div>
+
+              <div>
+                <span>{tr(language, 'Payé', 'Paid')}</span>
+                <strong>
+                  {formatMoney(payoutSummary.paidUsd, currency, language)}
+                </strong>
+              </div>
+
+              <div>
+                <span>{tr(language, 'Échecs', 'Failed')}</span>
+                <strong>{payoutSummary.failedCount}</strong>
+              </div>
+            </div>
+
+            <div className="wallet-connect-note">
+              <strong>
+                {tr(
+                  language,
+                  'Compte de paiement à configurer',
+                  'Payment account to set up',
+                )}
+              </strong>
+              <p>
+                {tr(
+                  language,
+                  'Les virements automatiques ne sont pas encore activés. L’équipe ColiGo vous contactera pour recueillir vos coordonnées bancaires et traiter le versement.',
+                  'Automatic transfers are not enabled yet. The ColiGo team will contact you to collect your bank details and process the payout.',
+                )}
+              </p>
+            </div>
+
+            {payouts.length === 0 ? (
+              <p className="wallet-payouts-empty">
+                {tr(
+                  language,
+                  'Aucun versement pour le moment. Un versement est créé lorsque la livraison est confirmée ou qu’un litige est tranché en votre faveur.',
+                  'No payout yet. A payout is created once delivery is confirmed or a dispute is settled in your favour.',
+                )}
+              </p>
+            ) : (
+              <ul className="wallet-payouts-list">
+                {payouts.map((payout) => (
+                  <li key={payout.id}>
+                    <div>
+                      <span className={getPayoutBadgeClass(payout.status)}>
+                        {getPayoutStatusLabel(payout.status, language)}
+                      </span>
+                      <em>{shortenBookingId(payout.bookingId)}</em>
+                    </div>
+
+                    <strong>
+                      {formatMoney(
+                        Number(payout.amountUsd ?? 0),
+                        currency,
+                        language,
+                      )}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="wallet-info-card">

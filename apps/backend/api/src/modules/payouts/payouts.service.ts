@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,11 +13,13 @@ import {
 } from '../../database/entities/bookings.entity';
 import { NotificationType } from '../../database/entities/notifications.entity';
 import {
+  PayoutProvider,
   PayoutStatus,
   PayoutTransactionEntity,
 } from '../../database/entities/payout-transactions.entity';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MarkPayoutFailedDto } from './dto/mark-payout-failed.dto';
 import { MarkPayoutPaidDto } from './dto/mark-payout-paid.dto';
 
 @Injectable()
@@ -60,33 +63,106 @@ export class PayoutsService {
       tripId: booking.tripId,
       amountUsd: Number(booking.travelerPayoutUsd),
       status: PayoutStatus.PAYABLE,
+      provider: PayoutProvider.MANUAL,
       metadata: {
-        mode: 'dev',
-        stripeConnectReady: true,
-        note: 'Ce payout sera remplacé plus tard par un vrai transfert Stripe Connect.',
+        source: 'admin_prepare',
+        stripeConnectEnabled: false,
+        note: 'Versement à traiter manuellement par l’équipe ColiGo. Aucun transfert automatique.',
       },
     });
 
     const savedPayout = await this.payoutsRepository.save(payout);
 
-    await this.notificationsService.createForUser({
-      userId: savedPayout.travelerId,
-      title: 'Payout disponible',
-      message: `Votre payout de ${Number(savedPayout.amountUsd).toFixed(
-        2,
-      )} USD est maintenant payable.`,
-      type: NotificationType.PAYOUT,
-      data: {
-        payoutId: savedPayout.id,
-        bookingId: savedPayout.bookingId,
-        amountUsd: Number(savedPayout.amountUsd),
-        status: savedPayout.status,
-      },
+    await this.notifyTraveler(savedPayout, {
+      title: 'Versement à traiter',
+      message: `Votre versement de ${this.formatAmount(
+        savedPayout.amountUsd,
+      )} USD est validé. Il sera traité par l’équipe ColiGo : aucun transfert n’a encore été effectué.`,
     });
 
     return savedPayout;
   }
 
+  /** PAYABLE → PENDING : le versement entre en traitement. Aucun argent envoyé. */
+  async markAsProcessing(id: string, user: AuthenticatedUser) {
+    this.validateAdmin(user);
+
+    const payout = await this.findPayoutOrFail(id);
+
+    if (payout.status !== PayoutStatus.PAYABLE) {
+      throw new BadRequestException(
+        `Seul un versement à traiter peut passer en traitement. Statut actuel : ${payout.status}`,
+      );
+    }
+
+    payout.status = PayoutStatus.PENDING;
+    payout.metadata = {
+      ...this.toMetadata(payout.metadata),
+      processingAt: new Date().toISOString(),
+      processingBy: user.id,
+    };
+
+    const savedPayout = await this.payoutsRepository.save(payout);
+
+    await this.notifyTraveler(savedPayout, {
+      title: 'Versement en traitement',
+      message: `Votre versement de ${this.formatAmount(
+        savedPayout.amountUsd,
+      )} USD est en cours de traitement par l’équipe ColiGo.`,
+    });
+
+    return savedPayout;
+  }
+
+  /** PAYABLE | PENDING → FAILED. */
+  async markAsFailed(
+    id: string,
+    user: AuthenticatedUser,
+    dto?: MarkPayoutFailedDto,
+  ) {
+    this.validateAdmin(user);
+
+    const payout = await this.findPayoutOrFail(id);
+
+    if (
+      ![PayoutStatus.PAYABLE, PayoutStatus.PENDING].includes(payout.status)
+    ) {
+      throw new BadRequestException(
+        `Ce versement ne peut plus être marqué en échec. Statut actuel : ${payout.status}`,
+      );
+    }
+
+    const reason = dto?.reason?.trim();
+
+    payout.status = PayoutStatus.FAILED;
+    payout.metadata = {
+      ...this.toMetadata(payout.metadata),
+      failedAt: new Date().toISOString(),
+      failedBy: user.id,
+      failureReason: reason ?? null,
+    };
+
+    const savedPayout = await this.payoutsRepository.save(payout);
+
+    await this.notifyTraveler(savedPayout, {
+      title: 'Versement échoué',
+      message: reason
+        ? `Votre versement de ${this.formatAmount(
+            savedPayout.amountUsd,
+          )} USD a échoué. Motif : ${reason}`
+        : `Votre versement de ${this.formatAmount(
+            savedPayout.amountUsd,
+          )} USD a échoué. L’équipe ColiGo vous recontactera.`,
+    });
+
+    return savedPayout;
+  }
+
+  /**
+   * PENDING → PAID. Constate un versement réellement exécuté hors plateforme :
+   * ColiGo n'effectue aucun transfert automatique tant que Stripe Connect
+   * n'est pas branché. Une référence de virement est donc obligatoire.
+   */
   async markAsPaid(
     id: string,
     user: AuthenticatedUser,
@@ -94,52 +170,44 @@ export class PayoutsService {
   ) {
     this.validateAdmin(user);
 
-    const payout = await this.payoutsRepository.findOne({
-      where: { id },
-    });
-
-    if (!payout) {
-      throw new NotFoundException('Payout introuvable');
-    }
+    const payout = await this.findPayoutOrFail(id);
 
     if (payout.status === PayoutStatus.PAID) {
       return payout;
     }
 
-    if (
-      [PayoutStatus.CANCELLED, PayoutStatus.FAILED].includes(payout.status)
-    ) {
+    if (payout.status !== PayoutStatus.PENDING) {
       throw new BadRequestException(
-        `Ce payout ne peut plus être marqué payé. Statut actuel : ${payout.status}`,
+        `Un versement doit d’abord être mis en traitement avant d’être marqué payé. Statut actuel : ${payout.status}`,
+      );
+    }
+
+    const providerTransferId =
+      dto?.providerTransferId?.trim() || payout.providerTransferId;
+
+    if (!providerTransferId) {
+      throw new BadRequestException(
+        'Une référence de virement est obligatoire pour marquer un versement comme payé.',
       );
     }
 
     payout.status = PayoutStatus.PAID;
-    payout.providerTransferId =
-      dto?.providerTransferId ?? payout.providerTransferId;
+    payout.providerTransferId = providerTransferId;
     payout.metadata = {
-      ...payout.metadata,
+      ...this.toMetadata(payout.metadata),
       paidAt: new Date().toISOString(),
       paidBy: user.id,
-      simulation: true,
+      transferMode: 'manual_external',
+      note: 'Versement exécuté hors plateforme puis constaté ici. Aucun transfert Stripe Connect automatique.',
     };
 
     const savedPayout = await this.payoutsRepository.save(payout);
 
-    await this.notificationsService.createForUser({
-      userId: savedPayout.travelerId,
-      title: 'Payout payé',
-      message: `Votre payout de ${Number(savedPayout.amountUsd).toFixed(
-        2,
-      )} USD a été marqué comme payé.`,
-      type: NotificationType.PAYOUT,
-      data: {
-        payoutId: savedPayout.id,
-        bookingId: savedPayout.bookingId,
-        amountUsd: Number(savedPayout.amountUsd),
-        status: savedPayout.status,
-        providerTransferId: savedPayout.providerTransferId ?? null,
-      },
+    await this.notifyTraveler(savedPayout, {
+      title: 'Versement payé',
+      message: `Votre versement de ${this.formatAmount(
+        savedPayout.amountUsd,
+      )} USD a été effectué par l’équipe ColiGo.`,
     });
 
     return savedPayout;
@@ -172,18 +240,57 @@ export class PayoutsService {
     }
 
     if (user.role !== 'admin' && payout.travelerId !== user.id) {
-      throw new BadRequestException(
-        'Vous ne pouvez pas consulter ce payout',
-      );
+      throw new ForbiddenException('Vous ne pouvez pas consulter ce versement.');
     }
 
     return payout;
   }
 
+  private async findPayoutOrFail(id: string) {
+    const payout = await this.payoutsRepository.findOne({ where: { id } });
+
+    if (!payout) {
+      throw new NotFoundException('Versement introuvable');
+    }
+
+    return payout;
+  }
+
+  private toMetadata(metadata: unknown): Record<string, unknown> {
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+      return {};
+    }
+
+    return metadata as Record<string, unknown>;
+  }
+
+  private formatAmount(amountUsd: number) {
+    return Number(amountUsd).toFixed(2);
+  }
+
+  private async notifyTraveler(
+    payout: PayoutTransactionEntity,
+    payload: { title: string; message: string },
+  ) {
+    await this.notificationsService.createForUser({
+      userId: payout.travelerId,
+      title: payload.title,
+      message: payload.message,
+      type: NotificationType.PAYOUT,
+      data: {
+        payoutId: payout.id,
+        bookingId: payout.bookingId,
+        amountUsd: Number(payout.amountUsd),
+        status: payout.status,
+        providerTransferId: payout.providerTransferId ?? null,
+      },
+    });
+  }
+
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
-        'Seul un administrateur peut effectuer cette action',
+      throw new ForbiddenException(
+        'Seul un administrateur peut effectuer cette action.',
       );
     }
   }
