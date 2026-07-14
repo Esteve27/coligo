@@ -48,20 +48,20 @@ type SupportTicketMessage = {
 
 type SupportTicket = {
   id: string;
-  demandeerId: string;
-  demandeer?: SupportUser;
+  requesterId: string;
+  requester?: SupportUser;
   assignedAdminId?: string;
   assignedAdmin?: SupportUser;
-  statut: SupportTicketStatut;
+  status: SupportTicketStatut;
   priority: SupportTicketPriority;
   category: SupportTicketCategory;
   subject: string;
   description: string;
-  relatedRéservationId?: string;
-  relatedColisId?: string;
-  relatedTrajetId?: string;
-  relatedPaiementId?: string;
-  relatedLitigeId?: string;
+  relatedBookingId?: string;
+  relatedParcelId?: string;
+  relatedTripId?: string;
+  relatedPaymentId?: string;
+  relatedDisputeId?: string;
   lastMessageAt?: string;
   resolvedAt?: string;
   closedAt?: string;
@@ -199,17 +199,17 @@ export default function AdminSupportPage() {
           ticket.id,
           ticket.subject,
           ticket.description,
-          ticket.statut,
+          ticket.status,
           ticket.priority,
           ticket.category,
-          ticket.demandeer?.email,
-          ticket.demandeer?.firstName,
-          ticket.demandeer?.lastName,
-          ticket.relatedRéservationId,
-          ticket.relatedColisId,
-          ticket.relatedTrajetId,
-          ticket.relatedPaiementId,
-          ticket.relatedLitigeId,
+          ticket.requester?.email,
+          ticket.requester?.firstName,
+          ticket.requester?.lastName,
+          ticket.relatedBookingId,
+          ticket.relatedParcelId,
+          ticket.relatedTripId,
+          ticket.relatedPaymentId,
+          ticket.relatedDisputeId,
         ]
           .filter(Boolean)
           .join(' ')
@@ -217,7 +217,7 @@ export default function AdminSupportPage() {
           .includes(query);
 
       const matchesStatut =
-        statutFilter === 'all' || ticket.statut === statutFilter;
+        statutFilter === 'all' || ticket.status === statutFilter;
 
       const matchesPriority =
         priorityFilter === 'all' || ticket.priority === priorityFilter;
@@ -275,7 +275,7 @@ export default function AdminSupportPage() {
 
         if (refreshed) {
           setSelectedTicket(refreshed);
-          setNextStatut(refreshed.statut);
+          setNextStatut(refreshed.status);
           setNextPriority(refreshed.priority);
           setAdminNote(refreshed.adminNote ?? '');
         } else {
@@ -285,7 +285,7 @@ export default function AdminSupportPage() {
         const firstTicket = ticketsResponse[0] ?? null;
         setSelectedTicket(firstTicket);
         if (firstTicket) {
-          setNextStatut(firstTicket.statut);
+          setNextStatut(firstTicket.status);
           setNextPriority(firstTicket.priority);
           setAdminNote(firstTicket.adminNote ?? '');
         }
@@ -315,7 +315,7 @@ export default function AdminSupportPage() {
       );
 
       setSelectedTicket(ticket);
-      setNextStatut(ticket.statut);
+      setNextStatut(ticket.status);
       setNextPriority(ticket.priority);
       setAdminNote(ticket.adminNote ?? '');
       setReply('');
@@ -404,12 +404,12 @@ export default function AdminSupportPage() {
 
     try {
       const updatedTicket = await fetchAdminJson<SupportTicket>(
-        `/support-tickets/admin/${selectedTicket.id}/statut`,
+        `/support-tickets/admin/${selectedTicket.id}/status`,
         token,
         {
           method: 'PATCH',
           body: {
-            statut: nextStatut,
+            status: nextStatut,
             priority: nextPriority,
             adminNote: adminNote.trim() || undefined,
             assignToMe,
@@ -418,7 +418,7 @@ export default function AdminSupportPage() {
       );
 
       setSelectedTicket(updatedTicket);
-      setNextStatut(updatedTicket.statut);
+      setNextStatut(updatedTicket.status);
       setNextPriority(updatedTicket.priority);
       setAdminNote(updatedTicket.adminNote ?? '');
       setSuccess('Ticket support mis à jour.');
@@ -572,8 +572,8 @@ export default function AdminSupportPage() {
                   onClick={() => selectTicket(ticket.id)}
                 >
                   <div className="support-admin-ticket-top">
-                    <span className={getStatutClass(ticket.statut)}>
-                      {getStatutLabel(ticket.statut)}
+                    <span className={getStatutClass(ticket.status)}>
+                      {getStatutLabel(ticket.status)}
                     </span>
 
                     <span className={getPriorityClass(ticket.priority)}>
@@ -587,7 +587,7 @@ export default function AdminSupportPage() {
 
                   <div className="support-admin-ticket-meta">
                     <span>{getCategoryLabel(ticket.category)}</span>
-                    <span>{getUserName(ticket.demandeer)}</span>
+                    <span>{getUserName(ticket.requester)}</span>
                     <span>{formatDate(getLastActivity(ticket))}</span>
                   </div>
                 </button>
@@ -615,8 +615,8 @@ export default function AdminSupportPage() {
                 </div>
 
                 <div className="support-admin-detail-badges">
-                  <span className={getStatutClass(selectedTicket.statut)}>
-                    {getStatutLabel(selectedTicket.statut)}
+                  <span className={getStatutClass(selectedTicket.status)}>
+                    {getStatutLabel(selectedTicket.status)}
                   </span>
 
                   <span className={getPriorityClass(selectedTicket.priority)}>
@@ -628,8 +628,8 @@ export default function AdminSupportPage() {
               <div className="support-admin-info-grid">
                 <article>
                   <span>Demandeur</span>
-                  <strong>{getUserName(selectedTicket.demandeer)}</strong>
-                  <small>{selectedTicket.demandeer?.email ?? '—'}</small>
+                  <strong>{getUserName(selectedTicket.requester)}</strong>
+                  <small>{selectedTicket.requester?.email ?? '—'}</small>
                 </article>
 
                 <article>
@@ -653,11 +653,11 @@ export default function AdminSupportPage() {
                 <span>Références liées</span>
 
                 <div>
-                  <strong>Réservation : {selectedTicket.relatedRéservationId ?? '—'}</strong>
-                  <strong>Colis : {selectedTicket.relatedColisId ?? '—'}</strong>
-                  <strong>Trajet : {selectedTicket.relatedTrajetId ?? '—'}</strong>
-                  <strong>Paiement : {selectedTicket.relatedPaiementId ?? '—'}</strong>
-                  <strong>Litige : {selectedTicket.relatedLitigeId ?? '—'}</strong>
+                  <strong>Réservation : {selectedTicket.relatedBookingId ?? '—'}</strong>
+                  <strong>Colis : {selectedTicket.relatedParcelId ?? '—'}</strong>
+                  <strong>Trajet : {selectedTicket.relatedTripId ?? '—'}</strong>
+                  <strong>Paiement : {selectedTicket.relatedPaymentId ?? '—'}</strong>
+                  <strong>Litige : {selectedTicket.relatedDisputeId ?? '—'}</strong>
                 </div>
               </div>
 

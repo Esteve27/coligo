@@ -119,6 +119,24 @@ const supportText = {
     categoryAccount: 'Compte',
     categoryTechnical: 'Technique',
     categoryOther: 'Autre',
+    newTicketTitle: 'Ouvrir une demande',
+    newTicketDesc:
+      'Décrivez votre problème. L\'équipe ColiGo vous répondra dans ce ticket.',
+    newTicketSubject: 'Sujet',
+    newTicketSubjectPlaceholder: 'Résumez votre demande en une phrase',
+    newTicketCategory: 'Catégorie',
+    newTicketPriority: 'Priorité',
+    newTicketMessage: 'Description',
+    newTicketMessagePlaceholder:
+      'Expliquez votre problème avec le plus de détails utiles possible.',
+    newTicketSubmit: 'Envoyer ma demande',
+    newTicketSending: 'Envoi...',
+    newTicketSuccess:
+      'Votre demande a été reçue. L\'équipe ColiGo vous répondra dans ce ticket.',
+    newTicketErrorSubject: 'Veuillez indiquer un sujet (5 caractères minimum).',
+    newTicketErrorMessage:
+      'Veuillez décrire votre problème (20 caractères minimum).',
+    newTicketError: 'Impossible d\'envoyer votre demande. Veuillez réessayer.',
     metaCreatedOn: 'Créé le',
     metaLastActivity: 'Dernière activité',
     metaAssignedTo: 'Assigné à',
@@ -191,6 +209,24 @@ const supportText = {
     categoryAccount: 'Account',
     categoryTechnical: 'Technical',
     categoryOther: 'Other',
+    newTicketTitle: 'Open a request',
+    newTicketDesc:
+      'Describe your problem. The ColiGo team will answer inside this ticket.',
+    newTicketSubject: 'Subject',
+    newTicketSubjectPlaceholder: 'Summarise your request in one sentence',
+    newTicketCategory: 'Category',
+    newTicketPriority: 'Priority',
+    newTicketMessage: 'Description',
+    newTicketMessagePlaceholder:
+      'Explain your problem with as much useful detail as possible.',
+    newTicketSubmit: 'Send my request',
+    newTicketSending: 'Sending...',
+    newTicketSuccess:
+      'Your request has been received. The ColiGo team will answer inside this ticket.',
+    newTicketErrorSubject: 'Please enter a subject (5 characters minimum).',
+    newTicketErrorMessage:
+      'Please describe your problem (20 characters minimum).',
+    newTicketError: 'Unable to send your request. Please try again.',
     metaCreatedOn: 'Created on',
     metaLastActivity: 'Last activity',
     metaAssignedTo: 'Assigned to',
@@ -442,6 +478,14 @@ export default function SupportPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const [newSubject, setNewSubject] = useState('');
+  const [newCategory, setNewCategory] =
+    useState<SupportTicketCategory>('other');
+  const [newPriority, setNewPriority] =
+    useState<SupportTicketPriority>('normal');
+  const [newDescription, setNewDescription] = useState('');
+  const [creating, setCreating] = useState(false);
+
   const autoOpenedTicketIdRef = useRef<string | null>(null);
   const detailRef = useRef<HTMLElement | null>(null);
 
@@ -581,6 +625,58 @@ export default function SupportPage() {
     }
   }
 
+  async function createTicket(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!token || creating) return;
+
+    const subject = newSubject.trim();
+    const description = newDescription.trim();
+
+    if (subject.length < 5) {
+      setError(t.newTicketErrorSubject);
+      return;
+    }
+
+    if (description.length < 20) {
+      setError(t.newTicketErrorMessage);
+      return;
+    }
+
+    setCreating(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const ticket = await fetchColigoJson<SupportTicket>(
+        '/support-tickets',
+        token,
+        {
+          method: 'POST',
+          body: {
+            subject,
+            description,
+            category: newCategory,
+            priority: newPriority,
+          },
+        },
+      );
+
+      setNewSubject('');
+      setNewDescription('');
+      setNewCategory('other');
+      setNewPriority('normal');
+
+      await loadTickets();
+      setSelectedTicket(ticket);
+      setSuccess(t.newTicketSuccess);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.newTicketError);
+    } finally {
+      setCreating(false);
+    }
+  }
+
   async function replyToTicket(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -697,6 +793,82 @@ export default function SupportPage() {
             <small>{t.statUrgentSub}</small>
           </article>
         </section>
+
+        {token ? (
+          <section className="support-new-card">
+            <div className="support-new-head">
+              <h2>{t.newTicketTitle}</h2>
+              <p>{t.newTicketDesc}</p>
+            </div>
+
+            <form className="support-new-form" onSubmit={createTicket}>
+              <label className="support-new-field">
+                <span>{t.newTicketSubject}</span>
+                <input
+                  value={newSubject}
+                  onChange={(event) => setNewSubject(event.target.value)}
+                  placeholder={t.newTicketSubjectPlaceholder}
+                  maxLength={160}
+                  disabled={creating}
+                />
+              </label>
+
+              <label className="support-new-field">
+                <span>{t.newTicketCategory}</span>
+                <select
+                  value={newCategory}
+                  onChange={(event) =>
+                    setNewCategory(event.target.value as SupportTicketCategory)
+                  }
+                  disabled={creating}
+                >
+                  <option value="booking">{t.categoryBooking}</option>
+                  <option value="payment">{t.categoryPayment}</option>
+                  <option value="dispute">{t.categoryDispute}</option>
+                  <option value="parcel">{t.categoryParcel}</option>
+                  <option value="trip">{t.categoryTrip}</option>
+                  <option value="account">{t.categoryAccount}</option>
+                  <option value="technical">{t.categoryTechnical}</option>
+                  <option value="other">{t.categoryOther}</option>
+                </select>
+              </label>
+
+              <label className="support-new-field">
+                <span>{t.newTicketPriority}</span>
+                <select
+                  value={newPriority}
+                  onChange={(event) =>
+                    setNewPriority(event.target.value as SupportTicketPriority)
+                  }
+                  disabled={creating}
+                >
+                  <option value="low">{t.priorityLow}</option>
+                  <option value="normal">{t.priorityNormal}</option>
+                  <option value="high">{t.priorityHigh}</option>
+                  <option value="urgent">{t.priorityUrgent}</option>
+                </select>
+              </label>
+
+              <label className="support-new-field full">
+                <span>{t.newTicketMessage}</span>
+                <textarea
+                  value={newDescription}
+                  onChange={(event) => setNewDescription(event.target.value)}
+                  placeholder={t.newTicketMessagePlaceholder}
+                  rows={5}
+                  maxLength={4000}
+                  disabled={creating}
+                />
+              </label>
+
+              <div className="support-new-actions">
+                <button type="submit" disabled={creating}>
+                  {creating ? t.newTicketSending : t.newTicketSubmit}
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : null}
 
         <section className="support-layout">
           <aside className="support-list-card">
@@ -1095,6 +1267,90 @@ export default function SupportPage() {
         .support-alert.success {
           background: #dcfce7;
           color: #166534;
+        }
+
+        .support-new-card {
+          background: #fff;
+          border: 1px solid rgba(2, 132, 199, 0.16);
+          border-radius: 20px;
+          display: grid;
+          gap: 16px;
+          margin-bottom: 22px;
+          padding: 24px;
+        }
+
+        .support-new-head h2 {
+          color: #061a3a;
+          font-size: 1.1rem;
+          margin: 0 0 4px;
+        }
+
+        .support-new-head p {
+          color: #5d7090;
+          font-size: 0.86rem;
+          margin: 0;
+        }
+
+        .support-new-form {
+          display: grid;
+          gap: 14px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .support-new-field {
+          display: grid;
+          gap: 6px;
+        }
+
+        .support-new-field.full {
+          grid-column: 1 / -1;
+        }
+
+        .support-new-field span {
+          color: #3d5a80;
+          font-size: 0.78rem;
+          font-weight: 700;
+        }
+
+        .support-new-field input,
+        .support-new-field select,
+        .support-new-field textarea {
+          background: #f8fbff;
+          border: 1px solid rgba(2, 132, 199, 0.18);
+          border-radius: 12px;
+          color: #061a3a;
+          font: inherit;
+          padding: 11px 13px;
+          resize: vertical;
+          width: 100%;
+        }
+
+        .support-new-field input:focus,
+        .support-new-field select:focus,
+        .support-new-field textarea:focus {
+          border-color: rgba(2, 132, 199, 0.55);
+          outline: none;
+        }
+
+        .support-new-actions {
+          display: flex;
+          grid-column: 1 / -1;
+          justify-content: flex-end;
+        }
+
+        .support-new-actions button {
+          background: linear-gradient(135deg, #0284c7, #0ea5e9);
+          border: 0;
+          border-radius: 999px;
+          color: #fff;
+          cursor: pointer;
+          font-weight: 800;
+          padding: 12px 22px;
+        }
+
+        .support-new-actions button:disabled {
+          cursor: not-allowed;
+          opacity: 0.6;
         }
 
         .support-stats {
@@ -1499,6 +1755,10 @@ export default function SupportPage() {
           .support-detail-header {
             align-items: flex-start;
             flex-direction: column;
+          }
+
+          .support-new-form {
+            grid-template-columns: 1fr;
           }
 
           .support-stats {

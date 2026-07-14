@@ -103,12 +103,9 @@ export class SupportService {
   }
 
   async findMyTickets(user: AuthenticatedUser) {
-    return this.ticketsRepository.find({
+    const tickets = await this.ticketsRepository.find({
       where: {
         requesterId: user.id,
-      },
-      relations: {
-        assignedAdmin: true,
       },
       order: {
         lastMessageAt: 'DESC',
@@ -116,6 +113,9 @@ export class SupportService {
       },
       take: 100,
     });
+
+    // La note interne admin ne quitte jamais le back-office.
+    return tickets.map((ticket) => this.sanitizeTicketForRequester(ticket));
   }
 
   async findAllForAdmin(user: AuthenticatedUser) {
@@ -165,7 +165,41 @@ export class SupportService {
       );
     });
 
-    return ticket;
+    if (user.role === 'admin') {
+      return ticket;
+    }
+
+    // Le demandeur ne reçoit ni les notes internes, ni la note admin du dossier.
+    const visibleTicket = this.sanitizeTicketForRequester(ticket);
+
+    visibleTicket.messages = (ticket.messages ?? [])
+      .filter((message) => !message.isInternalNote)
+      .map((message) => this.sanitizeMessageForRequester(message));
+
+    return visibleTicket;
+  }
+
+  /** L'expéditeur d'un message est réduit à son identité affichable. */
+  private sanitizeMessageForRequester(message: SupportTicketMessageEntity) {
+    if (!message.sender) {
+      return message;
+    }
+
+    return {
+      ...message,
+      sender: {
+        id: message.sender.id,
+        firstName: message.sender.firstName,
+        lastName: message.sender.lastName,
+      },
+    } as SupportTicketMessageEntity;
+  }
+
+  /** Retire du ticket tout ce qui appartient au back-office. */
+  private sanitizeTicketForRequester(ticket: SupportTicketEntity) {
+    const { adminNote: _adminNote, ...visible } = ticket;
+
+    return visible as SupportTicketEntity;
   }
 
   async replyToTicket(
