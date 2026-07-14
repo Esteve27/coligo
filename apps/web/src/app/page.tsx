@@ -2,7 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { apiJson, clearUserSession, getUserToken } from '../lib/api';
+import {
+  apiJson,
+  clearUserSession,
+  getUserProfile,
+  getUserToken,
+  resolveStoredFrontendRole,
+  type UserRole,
+} from '../lib/api';
 import type { Language } from '../lib/i18n';
 import { translations } from '../lib/i18n';
 import { useLanguage } from '../lib/useLanguage';
@@ -194,6 +201,7 @@ function HomeBellIcon() {
 export default function HomePage() {
   const { language, setLanguage } = useLanguage();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [activeRole, setActiveRole] = useState<UserRole>('sender');
   const [parcelIndex, setParcelIndex] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const t = translations[language];
@@ -207,15 +215,19 @@ export default function HomePage() {
         : ['Secure payment', 'Clear tracking', 'Protected information'],
   };
 
-  // Badge marketing neutre : aucun statut de vérification n'est affirmé ici.
+  // Badge neutre : espace actif réel, aucun statut de vérification affirmé ici.
   const roleBadgeVariant = isAuthenticated ? 'green' : 'blue';
-  const roleBadgeLabel = isAuthenticated
+  const roleBadgeLabel = !isAuthenticated
     ? language === 'fr'
-      ? 'Voyageur ou expéditeur'
-      : 'Traveler or sender'
-    : language === 'fr'
       ? 'Voyageur - Expéditeur'
-      : 'Traveler - Sender';
+      : 'Traveler - Sender'
+    : activeRole === 'traveler'
+      ? language === 'fr'
+        ? 'Je suis un voyageur'
+        : 'I am a traveler'
+      : language === 'fr'
+        ? 'Je suis un expéditeur'
+        : 'I am a sender';
 
   const parcelSlides = parcelExamples[language];
   const parcelCarouselLabel = language === 'fr' ? 'Colis disponible' : 'Available parcel';
@@ -252,6 +264,9 @@ export default function HomePage() {
     const currentToken = getUserToken();
 
     setIsAuthenticated(Boolean(currentToken));
+
+    // Rôle résolu par le helper existant : profil stocké, puis JWT, puis repli expéditeur.
+    setActiveRole(resolveStoredFrontendRole(getUserProfile(), currentToken) ?? 'sender');
 
     async function refreshUnreadCount(token?: string | null) {
       if (!token) {
