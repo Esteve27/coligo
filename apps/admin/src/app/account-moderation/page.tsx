@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { AdminConfirmAction, AdminConfirmModal } from '../../components/AdminConfirmModal';
 import { AdminLayout } from '../../components/AdminLayout';
 import {
@@ -174,7 +174,7 @@ function userMatchesFocusedId(user: UserItem, focusedUserId: string) {
   return user.id === focusedUserId;
 }
 
-export default function CompteModerationPage() {
+function CompteModerationContent() {
   const searchParams = useSearchParams();
   const focusedUserId = searchParams.get('userId') ?? '';
 
@@ -726,5 +726,29 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
         onClose={() => setConfirmAction(null)}
       />
     </AdminLayout>
+  );
+}
+
+/**
+ * useSearchParams() n'est résolu qu'au client : la frontière Suspense permet à
+ * Next.js de prérendre la page sans attendre les query params.
+ */
+export default function CompteModerationPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminLayout
+          title="Modération des comptes"
+          subtitle="Surveillez, restreignez, suspendez ou bannissez les comptes selon les risques détectés."
+          requireAuth={false}
+        >
+          <p className="table-message">
+            Chargement de la modération des comptes...
+          </p>
+        </AdminLayout>
+      }
+    >
+      <CompteModerationContent />
+    </Suspense>
   );
 }
