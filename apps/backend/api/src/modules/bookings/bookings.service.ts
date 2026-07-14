@@ -30,7 +30,7 @@ import { NotificationType } from '../../database/entities/notifications.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailsService } from '../emails/emails.service';
 import { AccountAccessService } from '../account-access/account-access.service';
-import { COLIGO_PRICING } from '../../common/constants/pricing.constants';
+import { calculateColigoPrice } from '../../common/constants/pricing.constants';
 
 const BOOKING_CURRENCY = 'USD';
 
@@ -190,7 +190,7 @@ export class BookingsService {
         platformCommissionLocal: computed.platformCommissionUsd,
         platformCommissionRate: computed.platformCommissionRate,
         travelerPayoutLocal: computed.travelerPayoutUsd,
-        weightFeeLocal: 0,
+        weightFeeLocal: computed.weightFeeUsd,
 
         priceUsd: computed.senderTotalUsd,
         transportPriceUsd: computed.transportPriceUsd,
@@ -198,7 +198,7 @@ export class BookingsService {
         platformFixedFeeUsd: computed.platformFixedFeeUsd,
         platformCommissionUsd: computed.platformCommissionUsd,
         travelerPayoutUsd: computed.travelerPayoutUsd,
-        weightFeeUsd: 0,
+        weightFeeUsd: computed.weightFeeUsd,
       });
 
       const parcelWeightKg = Number(parcel.weightKg ?? 0);
@@ -461,33 +461,15 @@ export class BookingsService {
     return refreshedBooking;
   }
 
+  /**
+   * Source de vérité unique du prix : voir calculateColigoPrice.
+   * Un trajet peut proposer son propre tarif au kilo ; la commission et les
+   * frais fixes ColiGo restent ceux des règles officielles.
+   */
   private computeBookingAmounts(parcel: ParcelEntity, trip: TripEntity) {
     const weightKg = Number(parcel.weightKg ?? 0);
 
-    const customRate = Number(trip.pricePerKgUsd);
-    const pricePerKgUsd =
-      Number.isFinite(customRate) && customRate > 0
-        ? customRate
-        : COLIGO_PRICING.PRICE_PER_KG_USD;
-
-    const transportPriceUsd = weightKg * pricePerKgUsd;
-    const platformFixedFeeUsd = COLIGO_PRICING.PLATFORM_FIXED_FEE_USD;
-    const platformCommissionUsd =
-      transportPriceUsd * COLIGO_PRICING.PLATFORM_COMMISSION_RATE;
-
-    const platformFeeUsd = platformCommissionUsd + platformFixedFeeUsd;
-    const senderTotalUsd = transportPriceUsd + platformFixedFeeUsd;
-    const travelerPayoutUsd = transportPriceUsd - platformCommissionUsd;
-
-    return {
-      transportPriceUsd: Number(transportPriceUsd.toFixed(2)),
-      platformFixedFeeUsd: Number(platformFixedFeeUsd.toFixed(2)),
-      platformCommissionUsd: Number(platformCommissionUsd.toFixed(2)),
-      platformCommissionRate: COLIGO_PRICING.PLATFORM_COMMISSION_RATE,
-      platformFeeUsd: Number(platformFeeUsd.toFixed(2)),
-      senderTotalUsd: Number(senderTotalUsd.toFixed(2)),
-      travelerPayoutUsd: Number(travelerPayoutUsd.toFixed(2)),
-    };
+    return calculateColigoPrice(weightKg, Number(trip.pricePerKgUsd));
   }
 
   private validateBookingCreation(trip: TripEntity, parcel: ParcelEntity) {

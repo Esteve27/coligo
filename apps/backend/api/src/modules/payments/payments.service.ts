@@ -1439,6 +1439,14 @@ export class PaymentsService {
         paymentId: payment.id,
         senderId: booking.senderId,
         travelerId: booking.travelerId,
+        currency: 'usd',
+        senderTotalUsd: String(amountUsd),
+        platformFixedFeeUsd: String(Number(payment.platformFixedFeeUsd ?? 0)),
+        platformCommissionUsd: String(
+          Number(payment.platformCommissionUsd ?? 0),
+        ),
+        platformFeeUsd: String(Number(payment.platformFeeUsd ?? 0)),
+        travelerPayoutUsd: String(Number(payment.travelerPayoutUsd ?? 0)),
       },
       line_items: [
         {

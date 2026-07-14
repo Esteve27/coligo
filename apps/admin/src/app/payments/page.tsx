@@ -10,7 +10,14 @@ import {
   getSavedToken,
 } from '../../lib/api';
 
-type PaiementStatut = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded';
+type PaiementStatut =
+  | 'pending'
+  | 'requires_action'
+  | 'paid'
+  | 'released'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded';
 
 type Paiement = {
   id: string;
@@ -27,8 +34,8 @@ type Paiement = {
   travelerPayoutUsd: number | string;
   currency: string;
   provider: string;
-  providerPaiementIntentId?: string | null;
-  statut: PaiementStatut;
+  providerPaymentIntentId?: string | null;
+  status: PaiementStatut;
   metadata?: unknown;
   createdAt?: string;
   updatedAt?: string;
@@ -60,10 +67,17 @@ function normalizePaiementsResponse(response: unknown): Paiement[] {
   return [];
 }
 
+/**
+ * « paid » = payé par l'expéditeur, sous séquestre ColiGo.
+ * « released » = libérable : un payout PAYABLE existe, le versement au voyageur
+ * reste à traiter. Jamais « voyageur payé ».
+ */
 function statutLabel(statut: PaiementStatut) {
   const labels: Record<PaiementStatut, string> = {
-    pending: 'En attente',
-    paid: 'Payé',
+    pending: 'En attente de paiement',
+    requires_action: 'Checkout en cours',
+    paid: 'Payé par l’expéditeur',
+    released: 'Libérable — versement à traiter',
     failed: 'Échoué',
     cancelled: 'Annulé',
     refunded: 'Remboursé',
@@ -74,9 +88,12 @@ function statutLabel(statut: PaiementStatut) {
 
 function statutClass(statut: PaiementStatut) {
   if (statut === 'paid') return 'badge badge-success';
-  if (statut === 'pending') return 'badge badge-warning';
+  if (statut === 'released') return 'badge badge-admin';
+  if (statut === 'pending' || statut === 'requires_action') {
+    return 'badge badge-warning';
+  }
   if (statut === 'failed') return 'badge badge-danger';
-  if (statut === 'refunded') return 'badge badge-muted';
+
   return 'badge badge-muted';
 }
 
@@ -133,19 +150,19 @@ export default function PaiementsPage() {
         item.payerId.toLowerCase().includes(query) ||
         item.travelerId.toLowerCase().includes(query) ||
         item.provider.toLowerCase().includes(query) ||
-        item.providerPaiementIntentId?.toLowerCase().includes(query);
+        item.providerPaymentIntentId?.toLowerCase().includes(query);
 
       const matchesStatut =
-        statutFilter === 'all' || item.statut === statutFilter;
+        statutFilter === 'all' || item.status === statutFilter;
 
       return matchesSearch && matchesStatut;
     });
   }, [items, search, statutFilter]);
 
   const stats = useMemo(() => {
-    const paid = items.filter((item) => item.statut === 'paid');
-    const pending = items.filter((item) => item.statut === 'pending');
-    const failed = items.filter((item) => item.statut === 'failed');
+    const paid = items.filter((item) => item.status === 'paid');
+    const pending = items.filter((item) => item.status === 'pending');
+    const failed = items.filter((item) => item.status === 'failed');
 
     const grossRevenue = paid.reduce(
       (sum, item) => sum + Number(item.amountUsd ?? 0),
@@ -174,24 +191,27 @@ export default function PaiementsPage() {
   }, [items]);
 
   function markAsPayé(payment: Paiement) {
-    const providerPaiementIntentId =
+    const providerPaymentIntentId =
       providerIdByPaiementId[payment.id]?.trim() ||
-      payment.providerPaiementIntentId ||
+      payment.providerPaymentIntentId ||
       `pi_admin_${payment.id.slice(0, 8)}`;
 
     setConfirmAction({
-      title: 'Marquer le payment comme payé',
-      message: 'Cette action mettra à jour le statut financier de la booking côté admin.',
-      details: `Paiement : ${payment.id}\nRéservation : ${payment.bookingId}\nMontant : ${formatMoney(payment.amountUsd)}\nRéférence : ${providerPaiementIntentId}`,
-      confirmLabel: 'Mark as paid',
+      title: 'Marquer le paiement comme payé par l’expéditeur',
+      message:
+        'Le paiement passera au statut « payé par l’expéditeur ». Les fonds restent sous séquestre : aucun versement au voyageur n’est déclenché.',
+      details: `Réservation : ${payment.bookingId}\nMontant payé : ${formatMoney(
+        payment.amountUsd,
+      )}\nRéférence Stripe : ${providerPaymentIntentId}`,
+      confirmLabel: 'Marquer comme payé',
       variant: 'success',
-      onConfirm: () => performMarkAsPayé(payment, providerPaiementIntentId),
+      onConfirm: () => performMarkAsPayé(payment, providerPaymentIntentId),
     });
   }
 
   async function performMarkAsPayé(
     payment: Paiement,
-    providerPaiementIntentId: string,
+    providerPaymentIntentId: string,
   ) {
     setActionLoadingId(payment.id);
     setError('');
@@ -200,14 +220,19 @@ export default function PaiementsPage() {
     try {
       const token = getSavedToken();
 
+      if (!token) {
+        throw new Error('Accès administrateur requis.');
+      }
+
+      // Le backend attend providerPaymentIntentId (MarkPaymentPaidDto).
       await fetchAdminJson(`/payments/${payment.id}/mark-paid`, token, {
         method: 'PATCH',
         body: {
-          providerPaiementIntentId,
+          providerPaymentIntentId,
         },
       });
 
-      setSuccess('Paiement marked comme payé avec succès.');
+      setSuccess('Paiement marqué comme payé par l’expéditeur.');
       await loadPaiements();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inconnue.');
@@ -245,7 +270,7 @@ export default function PaiementsPage() {
           <strong className="stat-value money-value">
             {formatMoney(stats.grossRevenue)}
           </strong>
-          <span className="stat-helper">Somme payée par les senders</span>
+          <span className="stat-helper">Somme payée par les expéditeurs</span>
         </article>
 
         <article className="card stat-card">
@@ -253,15 +278,15 @@ export default function PaiementsPage() {
           <strong className="stat-value money-value">
             {formatMoney(stats.platformFees)}
           </strong>
-          <span className="stat-helper">Revenus ColiGo</span>
+          <span className="stat-helper">Commission + frais fixes conservés</span>
         </article>
       </section>
 
       <section className="card table-card">
         <div className="table-toolbar">
           <div>
-            <h2>Liste des payments</h2>
-            <p>{filteredItems.length} payment(s) affiché(s)</p>
+            <h2>Liste des paiements</h2>
+            <p>{filteredItems.length} paiement(s) affiché(s)</p>
           </div>
 
           <div className="table-actions">
@@ -305,8 +330,8 @@ export default function PaiementsPage() {
                 <article className="finance-card" key={item.id}>
                   <div className="finance-card-header">
                     <div>
-                      <span className={statutClass(item.statut)}>
-                        {statutLabel(item.statut)}
+                      <span className={statutClass(item.status)}>
+                        {statutLabel(item.status)}
                       </span>
                       <h3>{formatMoney(item.amountUsd)}</h3>
                       <p>Réservation : {item.bookingId}</p>
@@ -336,23 +361,38 @@ export default function PaiementsPage() {
 
                     <div>
                       <span>Paiement Intent</span>
-                      <strong>{item.providerPaiementIntentId ?? '—'}</strong>
+                      <strong>{item.providerPaymentIntentId ?? '—'}</strong>
                     </div>
                   </div>
 
                   <div className="finance-amount-grid">
                     <div>
-                      <span>Montant total</span>
+                      <span>Payé par l’expéditeur</span>
                       <strong>{formatMoney(item.amountUsd)}</strong>
                     </div>
 
                     <div>
-                      <span>Frais plateforme</span>
+                      <span>Transport (au kilo)</span>
+                      <strong>{formatMoney(item.weightFeeUsd)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Frais fixes ColiGo</span>
+                      <strong>{formatMoney(item.platformFixedFeeUsd)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Commission ColiGo (15 %)</span>
+                      <strong>{formatMoney(item.platformCommissionUsd)}</strong>
+                    </div>
+
+                    <div>
+                      <span>Total conservé par ColiGo</span>
                       <strong>{formatMoney(item.platformFeeUsd)}</strong>
                     </div>
 
                     <div>
-                      <span>Reversement voyageur</span>
+                      <span>Part voyageur (à verser plus tard)</span>
                       <strong>{formatMoney(item.travelerPayoutUsd)}</strong>
                     </div>
 
@@ -360,9 +400,20 @@ export default function PaiementsPage() {
                       <span>Devise</span>
                       <strong>{item.currency}</strong>
                     </div>
+
+                    <div>
+                      <span>Versement voyageur</span>
+                      <strong>
+                        {item.status === 'released'
+                          ? 'Libérable — à traiter'
+                          : item.status === 'refunded'
+                            ? 'Remboursé à l’expéditeur'
+                            : 'Sous séquestre'}
+                      </strong>
+                    </div>
                   </div>
 
-                  {item.statut === 'pending' ? (
+                  {item.status === 'pending' ? (
                     <div className="finance-actions">
                       <input
                         value={providerIdByPaiementId[item.id] ?? ''}

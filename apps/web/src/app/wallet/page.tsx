@@ -256,22 +256,22 @@ export default function WalletPage() {
           <p>
             {tr(
               language,
-              'Suivez les montants reçus pour vos livraisons, les paiements en attente de libération et les gains déjà libérés.',
-              'Track the amounts received for your deliveries, pending releases and already released earnings.',
+              'Suivez les paiements de vos livraisons : ceux encore sous séquestre et ceux devenus libérables, dont le versement reste à traiter.',
+              'Track the payments for your deliveries: those still held and those now releasable, whose transfer is still to be processed.',
             )}
           </p>
         </div>
 
         <div className="account-profile-card">
-          <span>{tr(language, 'Solde disponible', 'Available balance')}</span>
+          <span>{tr(language, 'Montant libérable', 'Releasable amount')}</span>
           <strong>
             {formatMoney(wallet?.summary.availableUsd ?? 0, currency, language)}
           </strong>
           <p>
             {tr(
               language,
-              `${getFirstName(user, language)}, ce montant correspond aux paiements libérés.`,
-              `${getFirstName(user, language)}, this amount corresponds to released payouts.`,
+              `${getFirstName(user, language)}, ce montant est libérable. Le versement sera traité par l'équipe ColiGo : il ne vous a pas encore été transféré.`,
+              `${getFirstName(user, language)}, this amount is releasable. The transfer will be processed by the ColiGo team: it has not been sent to you yet.`,
             )}
           </p>
         </div>
@@ -304,11 +304,11 @@ export default function WalletPage() {
         <>
           <section className="wallet-summary-grid">
             <article className="wallet-summary-card">
-              <span>{tr(language, 'En attente', 'Pending')}</span>
+              <span>{tr(language, 'Sous séquestre', 'Held')}</span>
               <strong>
                 {formatMoney(wallet?.summary.pendingUsd ?? 0, currency, language)}
               </strong>
-              <p>{tr(language, 'Paiements payés mais pas encore libérés.', 'Payments paid but not yet released.')}</p>
+              <p>{tr(language, 'Payés par l’expéditeur, pas encore libérables.', 'Paid by the sender, not releasable yet.')}</p>
             </article>
 
             <article className="wallet-summary-card">
@@ -333,8 +333,8 @@ export default function WalletPage() {
               <p>
                 {tr(
                   language,
-                  `${releasedTransactions} paiement(s) libéré(s).`,
-                  `${releasedTransactions} released payment(s).`,
+                  `${releasedTransactions} paiement(s) libérable(s).`,
+                  `${releasedTransactions} releasable payment(s).`,
                 )}
               </p>
             </article>
@@ -346,9 +346,9 @@ export default function WalletPage() {
             </span>
             <h2>{tr(language, 'Comment fonctionnent vos gains', 'How your earnings work')}</h2>
             <ul className="wallet-info-list">
-              <li>{tr(language, 'Les gains disponibles correspondent aux montants déjà libérés après livraison.', 'Available earnings are the amounts already released after delivery.')}</li>
-              <li>{tr(language, 'Les versements automatisés ne sont pas encore disponibles dans cette version MVP.', 'Automated payouts are not available in this MVP version yet.')}</li>
-              <li>{tr(language, 'Aucun retrait manuel n’est disponible pour le moment.', 'Manual withdrawals are not available yet.')}</li>
+              <li>{tr(language, 'Votre part correspond au transport payé par l’expéditeur, moins la commission ColiGo de 15 %. Les frais fixes de 4,99 USD reviennent à ColiGo.', 'Your share is the transport paid by the sender, minus the 15% ColiGo commission. The 4.99 USD fixed fee goes to ColiGo.')}</li>
+              <li>{tr(language, 'Un montant libérable est validé mais pas encore versé : l’équipe ColiGo traite le versement manuellement.', 'A releasable amount is approved but not transferred yet: the ColiGo team processes the payout manually.')}</li>
+              <li>{tr(language, 'Les versements automatisés et les retraits ne sont pas encore disponibles dans cette version.', 'Automated payouts and withdrawals are not available in this version yet.')}</li>
             </ul>
 
             {user && user.isKycVerified === false ? (
