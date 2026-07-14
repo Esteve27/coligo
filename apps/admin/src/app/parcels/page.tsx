@@ -10,7 +10,7 @@ type ColisItem = {
   title?: string;
   description?: string;
   category?: string;
-  statut?: string;
+  status?: string;
   departureCountry?: string;
   departureCity?: string;
   arrivalCountry?: string;

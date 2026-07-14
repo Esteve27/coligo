@@ -18,8 +18,8 @@ type Person = {
 
 type RéservationItem = {
   id?: string;
-  statut?: string;
-  paymentStatut?: string;
+  status?: string;
+  paymentStatus?: string;
 };
 
 type ReportedMessage = {
@@ -28,7 +28,7 @@ type ReportedMessage = {
   senderId?: string;
   destinataireId?: string;
   content?: string;
-  statut?: string;
+  status?: string;
   moderationStatus?: string;
   isReported?: boolean;
   reportedById?: string;

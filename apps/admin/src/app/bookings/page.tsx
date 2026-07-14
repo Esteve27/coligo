@@ -40,8 +40,8 @@ type Réservation = {
   priceUsd: number | string;
   platformFeeUsd: number | string;
   travelerPayoutUsd: number | string;
-  statut: RéservationStatut;
-  paymentStatut: RéservationPaiementStatut;
+  status: RéservationStatut;
+  paymentStatus: RéservationPaiementStatut;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -190,7 +190,7 @@ export default function RéservationsPage() {
         statutFilter === 'all' || item.status === statutFilter;
 
       const matchesPaiement =
-        paymentFilter === 'all' || item.paymentStatut === paymentFilter;
+        paymentFilter === 'all' || item.paymentStatus === paymentFilter;
 
       return matchesSearch && matchesStatut && matchesPaiement;
     });
@@ -200,7 +200,7 @@ export default function RéservationsPage() {
     const delivered = items.filter((item) => item.status === 'delivered');
     const pending = items.filter((item) => item.status === 'pending');
     const disputed = items.filter((item) => item.status === 'disputed');
-    const paid = items.filter((item) => item.paymentStatut === 'paid');
+    const paid = items.filter((item) => item.paymentStatus === 'paid');
 
     const totalRevenue = paid.reduce(
       (sum, item) => sum + Number(item.priceUsd ?? 0),
@@ -388,8 +388,8 @@ Voyageur : ${booking.travelerId}`,
                           {statutLabel(item.status)}
                         </span>
 
-                        <span className={paymentStatutClass(item.paymentStatut)}>
-                          {paymentStatutLabel(item.paymentStatut)}
+                        <span className={paymentStatutClass(item.paymentStatus)}>
+                          {paymentStatutLabel(item.paymentStatus)}
                         </span>
                       </div>
 
