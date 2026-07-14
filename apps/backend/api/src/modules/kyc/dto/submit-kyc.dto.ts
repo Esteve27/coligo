@@ -1,10 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDateString,
   IsEnum,
-  IsNotEmpty,
   IsOptional,
   IsString,
-  IsUrl,
+  IsUUID,
+  MaxLength,
 } from 'class-validator';
 import { KycDocumentType } from '../../../database/entities/kyc-verifications.entity';
 
@@ -17,26 +18,40 @@ export class SubmitKycDto {
   documentType!: KycDocumentType;
 
   @ApiProperty({
-    example: 'https://example.com/passport-front.jpg',
+    description: 'fileId renvoyé par POST /kyc/uploads (kind: document_front)',
+    example: '2f1c9a7e-9d2f-4f0f-9a1e-6a2b3c4d5e6f',
   })
-  @IsString()
-  @IsNotEmpty()
-  @IsUrl()
-  documentFrontUrl!: string;
+  @IsUUID()
+  documentFrontFileId!: string;
 
   @ApiPropertyOptional({
-    example: 'https://example.com/passport-back.jpg',
+    description: 'fileId renvoyé par POST /kyc/uploads (kind: document_back)',
   })
   @IsOptional()
-  @IsString()
-  @IsUrl()
-  documentBackUrl?: string;
+  @IsUUID()
+  documentBackFileId?: string;
 
   @ApiProperty({
-    example: 'https://example.com/selfie.jpg',
+    description:
+      'fileId renvoyé par POST /kyc/uploads (kind: selfie_with_document). Obligatoire.',
   })
+  @IsUUID()
+  selfieWithDocumentFileId!: string;
+
+  @ApiPropertyOptional({ example: 'X1234567' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @IsUrl()
-  selfieUrl!: string;
+  @MaxLength(64)
+  documentNumber?: string;
+
+  @ApiPropertyOptional({ example: 'Canada' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  documentCountry?: string;
+
+  @ApiPropertyOptional({ example: '2030-01-31' })
+  @IsOptional()
+  @IsDateString()
+  documentExpirationDate?: string;
 }

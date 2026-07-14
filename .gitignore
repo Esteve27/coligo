@@ -33,4 +33,8 @@ install-lot22.ps1
 .turbo/
 .cache/
 
+# Documents KYC : fichiers privés, jamais versionnés, jamais servis publiquement
+storage/
+**/storage/kyc/
+
 /src/

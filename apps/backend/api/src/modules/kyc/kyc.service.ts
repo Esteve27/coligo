@@ -9,10 +9,16 @@ import {
   KycStatus,
   KycVerificationEntity,
 } from '../../database/entities/kyc-verifications.entity';
+import { KycFileKind } from '../../database/entities/kyc-files.entity';
 import { UserEntity } from '../../database/entities/users.entity';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { ReviewKycDto } from './dto/review-kyc.dto';
 import { SubmitKycDto } from './dto/submit-kyc.dto';
+import { UploadKycFileDto } from './dto/upload-kyc-file.dto';
+import {
+  KycStorageService,
+  type UploadedKycFile,
+} from './kyc-storage.service';
 import { NotificationType } from '../../database/entities/notifications.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailsService } from '../emails/emails.service';
@@ -29,11 +35,30 @@ export class KycService {
     private readonly notificationsService: NotificationsService,
 
     private readonly emailsService: EmailsService,
+
+    private readonly kycStorageService: KycStorageService,
   ) {}
 
-  async submit(user: AuthenticatedUser, dto: SubmitKycDto) {
-    this.validateSubmitDto(dto);
+  async uploadFile(
+    user: AuthenticatedUser,
+    dto: UploadKycFileDto,
+    file?: UploadedKycFile,
+  ) {
+    return this.kycStorageService.store(user, dto.kind, file);
+  }
 
+  async readFile(fileId: string, actor: AuthenticatedUser) {
+    const record = await this.kycStorageService.findAuthorizedFile(
+      fileId,
+      actor,
+    );
+
+    const stream = await this.kycStorageService.openStream(record);
+
+    return { record, stream };
+  }
+
+  async submit(user: AuthenticatedUser, dto: SubmitKycDto) {
     const existingActiveKyc = await this.kycRepository.findOne({
       where: {
         userId: user.id,
@@ -60,23 +85,51 @@ export class KycService {
       );
     }
 
+    // Les fichiers doivent exister, appartenir à l'utilisateur et être du bon type.
+    await this.assertOwnedFile(
+      dto.documentFrontFileId,
+      KycFileKind.DOCUMENT_FRONT,
+      user,
+    );
+
+    await this.assertOwnedFile(
+      dto.selfieWithDocumentFileId,
+      KycFileKind.SELFIE_WITH_DOCUMENT,
+      user,
+    );
+
+    if (dto.documentBackFileId) {
+      await this.assertOwnedFile(
+        dto.documentBackFileId,
+        KycFileKind.DOCUMENT_BACK,
+        user,
+      );
+    }
+
     const kyc = this.kycRepository.create({
       userId: user.id,
       documentType: dto.documentType,
-      documentFrontUrl: dto.documentFrontUrl,
-      documentBackUrl: dto.documentBackUrl,
-      selfieUrl: dto.selfieUrl,
+      documentFrontFileId: dto.documentFrontFileId,
+      documentBackFileId: dto.documentBackFileId,
+      selfieWithDocumentFileId: dto.selfieWithDocumentFileId,
+      documentNumber: dto.documentNumber,
+      documentCountry: dto.documentCountry,
+      documentExpirationDate: dto.documentExpirationDate,
       status: KycStatus.PENDING,
     });
 
+    // isKycVerified n'est jamais modifié ici : seul PATCH /kyc/:id/review le fait.
     return this.kycRepository.save(kyc);
   }
 
   async findMine(user: AuthenticatedUser) {
-    return this.kycRepository.find({
+    // Route utilisateur : renvoie le dossier le plus récent, ou null.
+    const kyc = await this.kycRepository.findOne({
       where: { userId: user.id },
       order: { createdAt: 'DESC' },
     });
+
+    return kyc ?? null;
   }
 
   async findAll(user: AuthenticatedUser) {
@@ -207,16 +260,31 @@ export class KycService {
     return `${baseUrl.replace(/\/$/, '')}/kyc`;
   }
 
-  private validateSubmitDto(dto: SubmitKycDto) {
-    if (!dto.documentType) {
-      throw new BadRequestException('Le type de document est obligatoire');
+  /**
+   * Vérifie qu'un fileId existe, appartient bien à l'utilisateur qui soumet,
+   * et correspond au type de document attendu.
+   */
+  private async assertOwnedFile(
+    fileId: string,
+    expectedKind: KycFileKind,
+    user: AuthenticatedUser,
+  ) {
+    const record = await this.kycStorageService.findAuthorizedFile(
+      fileId,
+      user,
+    );
+
+    if (record.userId !== user.id) {
+      throw new BadRequestException('Fichier invalide.');
     }
 
-    if (!dto.documentFrontUrl || dto.documentFrontUrl.trim().length < 5) {
+    if (record.kind !== expectedKind) {
       throw new BadRequestException(
-        'Le recto du document est obligatoire',
+        `Le fichier fourni n'est pas du type attendu (${expectedKind}).`,
       );
     }
+
+    return record;
   }
 
   private validateReviewDto(dto: ReviewKycDto) {
