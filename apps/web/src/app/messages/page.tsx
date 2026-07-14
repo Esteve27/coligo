@@ -138,7 +138,7 @@ const msgText = {
     selectConversation: 'Sélectionnez une conversation.',
     selectConversationDesc:
       'Choisissez une réservation à gauche pour afficher les messages.',
-    conversationLabel: 'Conversation',
+    conversationLabel: 'Conversation liée à une réservation',
     bookingLabel: 'Réservation',
     loadingMessages: 'Chargement des messages...',
     noMessage: 'Aucun message.',
@@ -188,7 +188,7 @@ const msgText = {
     selectConversation: 'Select a conversation.',
     selectConversationDesc:
       'Choose a booking on the left to view messages.',
-    conversationLabel: 'Conversation',
+    conversationLabel: 'Conversation linked to a booking',
     bookingLabel: 'Booking',
     loadingMessages: 'Loading messages...',
     noMessage: 'No message.',

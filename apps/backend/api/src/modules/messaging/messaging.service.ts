@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import {
   MessageStatus,
 } from '../../database/entities/messages.entity';
 import { NotificationType } from '../../database/entities/notifications.entity';
+import { ParcelEntity } from '../../database/entities/parcels.entity';
 import {
   UserEntity,
   UserRole,
@@ -147,12 +149,16 @@ export class MessagingService {
                 },
               });
 
+        const isAdmin = user.role === 'admin';
+
         return {
           bookingId: booking.id,
-          booking,
-          lastMessage,
+          booking: isAdmin ? booking : this.sanitizeBooking(booking),
+          lastMessage: isAdmin ? lastMessage : this.sanitizeMessage(lastMessage),
           unreadCount,
-          otherUser: this.getOtherUserForBooking(booking, user),
+          otherUser: isAdmin
+            ? this.getOtherUserForBooking(booking, user)
+            : this.sanitizeUser(this.getOtherUserForBooking(booking, user)),
           updatedAt: lastMessage?.createdAt ?? booking.updatedAt,
         };
       }),
@@ -194,10 +200,18 @@ export class MessagingService {
       },
     });
 
+    if (user.role === 'admin') {
+      return {
+        booking,
+        otherUser: this.getOtherUserForBooking(booking, user),
+        messages,
+      };
+    }
+
     return {
-      booking,
-      otherUser: this.getOtherUserForBooking(booking, user),
-      messages,
+      booking: this.sanitizeBooking(booking),
+      otherUser: this.sanitizeUser(this.getOtherUserForBooking(booking, user)),
+      messages: messages.map((message) => this.sanitizeMessage(message)),
     };
   }
 
@@ -421,14 +435,18 @@ export class MessagingService {
 
     await this.notifyRecipient(savedMessage, booking, user);
 
-    return this.findOneMessage(savedMessage.id);
+    const fullMessage = await this.findOneMessage(savedMessage.id);
+
+    return user.role === 'admin'
+      ? fullMessage
+      : this.sanitizeMessage(fullMessage);
   }
 
   async markMessageAsRead(id: string, user: AuthenticatedUser) {
     const message = await this.findOneMessage(id);
 
     if (user.role !== 'admin' && message.recipientId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas marquer ce message comme lu.',
       );
     }
@@ -440,7 +458,11 @@ export class MessagingService {
         : MessageStatus.READ;
     message.readAt = new Date();
 
-    return this.messagesRepository.save(message);
+    const savedMessage = await this.messagesRepository.save(message);
+
+    return user.role === 'admin'
+      ? savedMessage
+      : this.sanitizeMessage(savedMessage);
   }
 
   async reportMessage(
@@ -497,7 +519,11 @@ export class MessagingService {
 
     await this.notifyAdminsOfReport(savedMessage, user);
 
-    return this.findOneMessage(savedMessage.id);
+    const reportedMessage = await this.findOneMessage(savedMessage.id);
+
+    return user.role === 'admin'
+      ? reportedMessage
+      : this.sanitizeMessage(reportedMessage);
   }
 
   async analyzeMessageWithAi(id: string, user: AuthenticatedUser) {
@@ -734,6 +760,81 @@ export class MessagingService {
     }
   }
 
+  /**
+   * Identité publique d'un participant : ni email, ni téléphone.
+   * Le correspondant n'a besoin que d'un nom pour la conversation.
+   */
+  private sanitizeUser(user?: UserEntity | null) {
+    if (!user) return undefined;
+
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+  }
+
+  /** Contexte colis sans destinataire ni téléphone. */
+  private sanitizeParcel(parcel?: ParcelEntity | null) {
+    if (!parcel) return undefined;
+
+    return {
+      id: parcel.id,
+      title: parcel.title,
+      category: parcel.category,
+      weightKg: parcel.weightKg,
+      departureCountry: parcel.departureCountry,
+      departureCity: parcel.departureCity,
+      arrivalCountry: parcel.arrivalCountry,
+      arrivalCity: parcel.arrivalCity,
+      status: parcel.status,
+    };
+  }
+
+  /** Contexte opérationnel de la conversation : aucun code, aucun montant. */
+  private sanitizeBooking(booking?: BookingEntity | null) {
+    if (!booking) return undefined;
+
+    return {
+      id: booking.id,
+      senderId: booking.senderId,
+      travelerId: booking.travelerId,
+      parcelId: booking.parcelId,
+      tripId: booking.tripId,
+      status: booking.status,
+      paymentStatus: booking.paymentStatus,
+      parcel: this.sanitizeParcel(booking.parcel),
+      trip: booking.trip,
+      createdAt: booking.createdAt,
+      updatedAt: booking.updatedAt,
+    };
+  }
+
+  /**
+   * Message vu par un participant : le verdict de modération interne
+   * (analyse IA, motif de signalement, note admin) ne quitte pas le back-office.
+   */
+  private sanitizeMessage(message?: MessageEntity | null) {
+    if (!message) return undefined;
+
+    return {
+      id: message.id,
+      bookingId: message.bookingId,
+      senderId: message.senderId,
+      recipientId: message.recipientId,
+      content: message.content,
+      status: message.status,
+      moderationStatus: message.moderationStatus,
+      isReported: message.isReported,
+      isRead: message.isRead,
+      readAt: message.readAt,
+      createdAt: message.createdAt,
+      updatedAt: message.updatedAt,
+      sender: this.sanitizeUser(message.sender),
+      recipient: this.sanitizeUser(message.recipient),
+    };
+  }
+
   private validateBookingAccess(
     booking: BookingEntity,
     user: AuthenticatedUser,
@@ -743,7 +844,7 @@ export class MessagingService {
     }
 
     if (booking.senderId !== user.id && booking.travelerId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas accéder à cette conversation.',
       );
     }
@@ -751,7 +852,7 @@ export class MessagingService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut effectuer cette action.',
       );
     }
