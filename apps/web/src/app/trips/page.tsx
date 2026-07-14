@@ -540,6 +540,17 @@ export default function TripsPage() {
 
                 {canDeleteTrip(trip) ? (
                   <div className="parcel-list-actions trips-card-actions">
+                    {(trip.status ?? '').toLowerCase() === 'published' ? (
+                      <Link
+                        href={`/matching?tripId=${trip.id}`}
+                        className="btn primary"
+                      >
+                        {language === 'en'
+                          ? 'Compatible parcels'
+                          : 'Colis compatibles'}
+                      </Link>
+                    ) : null}
+
                     <Link href={`/trips/${trip.id}/edit`} className="btn secondary">
                       {t.edit}
                     </Link>

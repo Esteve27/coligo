@@ -8971,3 +8971,42 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .wallet-page .wallet-payouts-list em { color: #6b85a4; font-size: .8rem; font-style: normal; }
 .wallet-page .wallet-payouts-list strong { color: #061a3a; font-size: .95rem; }
 @media (max-width: 860px) { .wallet-page .wallet-payouts-summary { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+/* LOT 42-2 — matching : score, raisons, cartes de correspondance */
+.matching-page .matching-selected-card { background: #fff; border: 1px solid rgba(2,132,199,.16); border-radius: 20px; display: grid; gap: 8px; margin-bottom: 18px; padding: 22px; }
+.matching-page .matching-selected-card h2 { color: #061a3a; font-size: 1.15rem; margin: 0; }
+.matching-page .matching-selected-card > p { color: #5d7090; font-size: .88rem; margin: 0; }
+.matching-page .matching-selected-details { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 6px; }
+.matching-page .matching-selected-details span { color: #6b85a4; display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.matching-page .matching-selected-details strong { color: #061a3a; font-size: .95rem; }
+
+.matching-page .matching-list { display: grid; gap: 16px; }
+.matching-page .matching-card { background: #fff; border: 1px solid #e6eef7; border-radius: 20px; display: grid; gap: 14px; padding: 22px; transition: border-color .18s ease, box-shadow .18s ease; }
+.matching-page .matching-card:hover { border-color: rgba(2,132,199,.35); box-shadow: 0 14px 34px rgba(15,23,42,.07); }
+.matching-page .matching-card-head { align-items: flex-start; display: flex; gap: 16px; justify-content: space-between; }
+.matching-page .matching-card-head h2 { color: #061a3a; font-size: 1.1rem; margin: 6px 0 4px; }
+.matching-page .matching-card-head p { color: #5d7090; font-size: .85rem; margin: 0; }
+
+.matching-page .matching-score { align-items: center; background: #eef4fb; border-radius: 16px; display: flex; flex-direction: column; flex: none; justify-content: center; min-width: 74px; padding: 10px 12px; }
+.matching-page .matching-score strong { color: #0b6bb5; font-size: 1.25rem; line-height: 1; }
+.matching-page .matching-score span { color: #6b85a4; font-size: .68rem; font-weight: 700; letter-spacing: .04em; margin-top: 4px; text-transform: uppercase; }
+.matching-page .matching-score.strong { background: rgba(22,163,74,.1); }
+.matching-page .matching-score.strong strong { color: #15803d; }
+.matching-page .matching-score.good { background: rgba(14,165,233,.1); }
+.matching-page .matching-score.fair { background: rgba(245,158,11,.12); }
+.matching-page .matching-score.fair strong { color: #b45309; }
+
+.matching-page .matching-card-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.matching-page .matching-card-grid span { color: #6b85a4; display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; margin-bottom: 3px; text-transform: uppercase; }
+.matching-page .matching-card-grid strong { color: #061a3a; font-size: .92rem; }
+
+.matching-page .matching-reasons { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.matching-page .matching-reasons li { background: rgba(14,165,233,.08); border: 1px solid rgba(14,165,233,.22); border-radius: 999px; color: #0b6bb5; font-size: .78rem; font-weight: 700; padding: 5px 12px; }
+
+.matching-page .matching-estimate-note { color: #6b85a4; font-size: .78rem; line-height: 1.5; margin: 0; }
+.matching-page .matching-card-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 860px) {
+  .matching-page .matching-card-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .matching-page .matching-card-head { flex-direction: column; }
+}

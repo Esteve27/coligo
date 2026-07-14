@@ -2,21 +2,18 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import {
   apiJson,
+  getFriendlyApiErrorMessage,
   getUserProfile,
   getUserToken,
+  resolveStoredFrontendRole,
   type AuthUser,
 } from '../../lib/api';
 import AppNavbar from '../components/AppNavbar';
 import { type Language } from '../../lib/i18n';
 import { useLanguage } from '../../lib/useLanguage';
-import {
-  computeColigoPricing,
-  DEFAULT_PRICE_PER_KG_USD,
-  PRICING_CURRENCY,
-} from '../../lib/pricing';
 
 type ParcelItem = {
   id: string;
@@ -26,14 +23,10 @@ type ParcelItem = {
   description?: string;
   status?: string;
   weightKg?: number;
-  declaredValueLocal?: number;
-  declaredValueCurrency?: string;
   departureCountry?: string;
   departureCity?: string;
   arrivalCountry?: string;
   arrivalCity?: string;
-  recipientName?: string;
-  recipientPhone?: string;
 };
 
 type TripItem = {
@@ -46,28 +39,38 @@ type TripItem = {
   departureDate?: string;
   arrivalDate?: string;
   availableWeightKg?: number;
-  pricePerKgUsd?: number;
-  pricePerKgLocal?: number;
-  pricePerKgCurrency?: string;
-  paymentCurrency?: string;
   notes?: string;
   status?: string;
-  traveler?: {
-    id?: string;
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    trustScore?: number;
-    trustLevel?: string;
-    isKycVerified?: boolean;
-  };
+};
+
+/** Raisons brutes renvoyées par le backend avant construction des libellés. */
+type RawMatchReasons = {
+  sameDepartureCountry?: boolean;
+  sameArrivalCountry?: boolean;
+  sameDepartureCity?: boolean;
+  sameArrivalCity?: boolean;
+  enoughWeight?: boolean;
+  acceptedCategory?: boolean;
+};
+
+/**
+ * Contrat du backend (LOT 42-1). `trip` est présent côté expéditeur,
+ * `parcel` côté voyageur. Les champs match* sont additifs.
+ */
+type MatchSuggestion = {
+  trip?: TripItem;
+  parcel?: ParcelItem;
+  score?: number;
+  reasons?: RawMatchReasons;
+  matchScore?: number;
+  matchReasons?: string[];
+  availableWeightKg?: number;
+  estimatedPriceUsd?: number | null;
+  isCompatible?: boolean;
 };
 
 type CreatedBooking = {
   id: string;
-  parcelId?: string;
-  tripId?: string;
-  status?: string;
 };
 
 function normalizeList<T>(data: unknown): T[] {
@@ -75,63 +78,29 @@ function normalizeList<T>(data: unknown): T[] {
     return data as T[];
   }
 
-  if (
-    typeof data === 'object' &&
-    data !== null &&
-    'items' in data &&
-    Array.isArray((data as { items: unknown }).items)
-  ) {
-    return (data as { items: T[] }).items;
-  }
+  if (typeof data === 'object' && data !== null) {
+    const wrapped = data as { items?: unknown; data?: unknown };
 
-  if (
-    typeof data === 'object' &&
-    data !== null &&
-    'data' in data &&
-    Array.isArray((data as { data: unknown }).data)
-  ) {
-    return (data as { data: T[] }).data;
+    if (Array.isArray(wrapped.items)) return wrapped.items as T[];
+    if (Array.isArray(wrapped.data)) return wrapped.data as T[];
   }
 
   return [];
 }
 
-function normalizeText(value?: string) {
-  return (value ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .trim();
+function tr(language: Language, fr: string, en: string) {
+  return language === 'en' ? en : fr;
 }
 
-function getPersonName(
-  person?: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-  },
-  language: Language = 'fr',
-) {
-  const fullName = `${person?.firstName ?? ''} ${person?.lastName ?? ''}`.trim();
-
-  return fullName || person?.email || (language === 'en' ? 'Traveler' : 'Voyageur');
-}
-
-function formatMoney(
-  value?: number,
-  currency = PRICING_CURRENCY,
-  language: Language = 'fr',
-) {
+function formatMoney(value?: number | null, language: Language = 'fr') {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return '—';
   }
 
-  const locale = language === 'en' ? 'en-US' : 'fr-FR';
-
-  return `${value.toLocaleString(locale, {
+  return `${value.toLocaleString(language === 'en' ? 'en-US' : 'fr-FR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  })} ${currency}`;
+  })} USD`;
 }
 
 function formatDate(value?: string, language: Language = 'fr') {
@@ -139,9 +108,7 @@ function formatDate(value?: string, language: Language = 'fr') {
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
+  if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleDateString(language === 'en' ? 'en-CA' : 'fr-CA', {
     year: 'numeric',
@@ -150,464 +117,560 @@ function formatDate(value?: string, language: Language = 'fr') {
   });
 }
 
-function getTripPricePerKgUsd(trip: TripItem) {
-  const directUsdPrice = Number(trip.pricePerKgUsd ?? 0);
+function formatWeight(value?: number) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${value} kg`
+    : '—';
+}
 
-  if (Number.isFinite(directUsdPrice) && directUsdPrice > 0) {
-    return directUsdPrice;
+function formatRoute(
+  item?: { departureCity?: string; departureCountry?: string; arrivalCity?: string; arrivalCountry?: string },
+) {
+  const departure = item?.departureCity || item?.departureCountry || '—';
+  const arrival = item?.arrivalCity || item?.arrivalCountry || '—';
+
+  return `${departure} → ${arrival}`;
+}
+
+/**
+ * Les raisons viennent du backend. Si `matchReasons` est absent, on retombe sur
+ * l'objet `reasons` — sans jamais recalculer une compatibilité côté client.
+ */
+function getMatchReasons(suggestion: MatchSuggestion, language: Language) {
+  if (suggestion.matchReasons?.length) {
+    return suggestion.matchReasons;
   }
 
-  const currency = trip.pricePerKgCurrency ?? trip.paymentCurrency;
-  const localPrice = Number(trip.pricePerKgLocal ?? 0);
+  const reasons = suggestion.reasons;
 
-  if (
-    currency === PRICING_CURRENCY &&
-    Number.isFinite(localPrice) &&
-    localPrice > 0
-  ) {
-    return localPrice;
+  if (!reasons) return [];
+
+  const readable: string[] = [];
+
+  if (reasons.sameDepartureCountry && reasons.sameArrivalCountry) {
+    readable.push(
+      tr(language, 'Pays compatibles', 'Compatible countries'),
+    );
   }
 
-  return DEFAULT_PRICE_PER_KG_USD;
+  if (reasons.sameDepartureCity) {
+    readable.push(tr(language, 'Même ville de départ', 'Same departure city'));
+  }
+
+  if (reasons.sameArrivalCity) {
+    readable.push(tr(language, 'Même ville d’arrivée', 'Same arrival city'));
+  }
+
+  if (reasons.enoughWeight) {
+    readable.push(tr(language, 'Capacité suffisante', 'Enough capacity'));
+  }
+
+  if (reasons.acceptedCategory) {
+    readable.push(tr(language, 'Catégorie acceptée', 'Category accepted'));
+  }
+
+  return readable;
 }
 
-function computePricing(parcel: ParcelItem, trip: TripItem) {
-  return computeColigoPricing({
-    weightKg: Number(parcel.weightKg ?? 0),
-    pricePerKgUsd: getTripPricePerKgUsd(trip),
-  });
+function getScore(suggestion: MatchSuggestion) {
+  const score = suggestion.matchScore ?? suggestion.score;
+
+  return typeof score === 'number' && Number.isFinite(score) ? score : null;
 }
 
-function isParcelBookable(parcel: ParcelItem | null) {
-  const status = normalizeText(parcel?.status);
+function getScoreClass(score: number | null) {
+  if (score === null) return 'matching-score';
+  if (score >= 90) return 'matching-score strong';
+  if (score >= 75) return 'matching-score good';
 
-  return !status || status === 'published' || status === 'matched';
-}
-
-function isTripCompatible(parcel: ParcelItem, trip: TripItem) {
-  const parcelDepartureCountry = normalizeText(parcel.departureCountry);
-  const parcelArrivalCountry = normalizeText(parcel.arrivalCountry);
-  const tripDepartureCountry = normalizeText(trip.departureCountry);
-  const tripArrivalCountry = normalizeText(trip.arrivalCountry);
-
-  const sameCountries =
-    parcelDepartureCountry &&
-    parcelArrivalCountry &&
-    tripDepartureCountry &&
-    tripArrivalCountry &&
-    parcelDepartureCountry === tripDepartureCountry &&
-    parcelArrivalCountry === tripArrivalCountry;
-
-  const parcelWeight = Number(parcel.weightKg ?? 0);
-  const tripCapacity = Number(trip.availableWeightKg ?? 0);
-
-  const tripStatus = normalizeText(trip.status);
-  const tripIsAvailable = !tripStatus || tripStatus === 'published';
-
-  return Boolean(
-    sameCountries &&
-      tripIsAvailable &&
-      tripCapacity >= parcelWeight,
-  );
+  return 'matching-score fair';
 }
 
 function MatchingPageContent() {
   const searchParams = useSearchParams();
-  const parcelId = searchParams.get('parcelId');
+  const parcelId = searchParams.get('parcelId') ?? '';
+  const tripId = searchParams.get('tripId') ?? '';
 
   const { language } = useLanguage();
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [parcel, setParcel] = useState<ParcelItem | null>(null);
-  const [trips, setTrips] = useState<TripItem[]>([]);
+  const [trip, setTrip] = useState<TripItem | null>(null);
+  const [suggestions, setSuggestions] = useState<MatchSuggestion[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [bookingLoadingId, setBookingLoadingId] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const parcelCanBeBooked = isParcelBookable(parcel);
-
-  const compatibleTrips = useMemo(() => {
-    if (!parcel) return [];
-
-    return trips.filter((trip) => isTripCompatible(parcel, trip));
-  }, [parcel, trips]);
+  // Le mode découle de l'URL : un colis choisi (expéditeur) ou un trajet (voyageur).
+  const mode: 'parcel' | 'trip' | 'none' = parcelId
+    ? 'parcel'
+    : tripId
+      ? 'trip'
+      : 'none';
 
   useEffect(() => {
-    async function loadMatchingData() {
-      const currentToken = getUserToken();
+    async function loadSuggestions() {
+      const token = getUserToken();
       const profile = getUserProfile();
 
-      if (!currentToken) {
+      if (!token) {
         window.location.href = '/login';
         return;
       }
 
-      if (!parcelId) {
-        setError('no_parcel');
+      setUser(profile);
+      setError('');
+      setSuccess('');
+      setSuggestions([]);
+      setParcel(null);
+      setTrip(null);
+
+      if (mode === 'none') {
         setLoading(false);
         return;
       }
 
-      setUser(profile);
       setLoading(true);
-      setError('');
-      setSuccess('');
 
       try {
-        const [parcelsData, tripsData] = await Promise.all([
-          apiJson<unknown>('/parcels', {
-            method: 'GET',
-            token: currentToken,
-          }),
-          apiJson<unknown>('/trips', {
-            method: 'GET',
-            token: currentToken,
-          }),
-        ]);
-
-        const parcels = normalizeList<ParcelItem>(parcelsData);
-        const loadedTrips = normalizeList<TripItem>(tripsData);
-
-        const selectedParcel = parcels.find((item) => item.id === parcelId);
-
-        if (!selectedParcel) {
-          setError(
-            language === 'en'
-              ? 'Selected parcel was not found.'
-              : 'Le colis selectionne est introuvable.',
+        if (mode === 'parcel') {
+          // Toutes les règles dures sont appliquées par le backend.
+          const data = await apiJson<unknown>(
+            `/matching/parcel/${parcelId}/suggestions`,
+            { method: 'GET', token },
           );
-          setParcel(null);
-        } else {
-          setParcel(selectedParcel);
-        }
 
-        setTrips(loadedTrips);
+          const items = normalizeList<MatchSuggestion>(data);
+
+          setSuggestions(items);
+          setParcel(items[0]?.parcel ?? null);
+
+          if (!items[0]?.parcel) {
+            const parcelsData = await apiJson<unknown>('/parcels', {
+              method: 'GET',
+              token,
+            });
+
+            const parcels = normalizeList<ParcelItem>(parcelsData);
+
+            setParcel(parcels.find((item) => item.id === parcelId) ?? null);
+          }
+        } else {
+          const data = await apiJson<unknown>(
+            `/matching/trip/${tripId}/suggestions`,
+            { method: 'GET', token },
+          );
+
+          setSuggestions(normalizeList<MatchSuggestion>(data));
+
+          const tripsData = await apiJson<unknown>('/trips', {
+            method: 'GET',
+            token,
+          });
+
+          const trips = normalizeList<TripItem>(tripsData);
+
+          setTrip(trips.find((item) => item.id === tripId) ?? null);
+        }
       } catch (err) {
         setError(
-          err instanceof Error
-            ? err.message
-            : language === 'en'
-              ? 'Unable to load matching data.'
-              : 'Impossible de charger les donnees de matching.',
+          getFriendlyApiErrorMessage(
+            err,
+            tr(
+              language,
+              'Impossible de charger les correspondances.',
+              'Unable to load matches.',
+            ),
+          ),
         );
       } finally {
         setLoading(false);
       }
     }
 
-    loadMatchingData();
-  }, [parcelId]);
+    loadSuggestions();
+  }, [mode, parcelId, tripId, language]);
 
-  async function createBooking(trip: TripItem) {
-    const currentToken = getUserToken();
+  /**
+   * Le backend recalcule tous les montants (règles ColiGo) : le client
+   * n'envoie que les identifiants, jamais un prix.
+   */
+  async function createBooking(suggestion: MatchSuggestion) {
+    const token = getUserToken();
 
-    if (!parcel || !user?.id) {
+    const targetParcelId = suggestion.parcel?.id ?? parcel?.id ?? parcelId;
+    const targetTripId = suggestion.trip?.id ?? trip?.id ?? tripId;
+
+    if (!token || !targetParcelId || !targetTripId) {
       setError(
-        language === 'en'
-          ? 'Unable to create booking. Missing parcel or user.'
-          : 'Impossible de creer la reservation. Colis ou utilisateur manquant.',
+        tr(
+          language,
+          'Impossible de créer la réservation : colis ou trajet manquant.',
+          'Unable to create the booking: missing parcel or trip.',
+        ),
       );
       return;
     }
 
-    if (!isParcelBookable(parcel)) {
-      setError(
-        language === 'en'
-          ? 'This parcel already has a booking.'
-          : 'Ce colis a deja une reservation. Vous ne pouvez pas le reserver une deuxieme fois.',
-      );
-      return;
-    }
-
-    const pricing = computePricing(parcel, trip);
-
-    setBookingLoadingId(trip.id);
+    setBookingLoadingId(suggestion.trip?.id ?? suggestion.parcel?.id ?? '');
     setError('');
     setSuccess('');
-
-    const payload = {
-      parcelId: parcel.id,
-      tripId: trip.id,
-      senderId: parcel.senderId ?? user.id,
-      travelerId: trip.travelerId ?? trip.traveler?.id,
-
-      status: 'pending',
-      paymentStatus: 'pending',
-
-      currency: PRICING_CURRENCY,
-
-      priceLocal: pricing.senderTotalUsd,
-      transportPriceLocal: pricing.transportPriceUsd,
-      platformFeeLocal: pricing.platformFeeUsd,
-      platformFixedFeeLocal: pricing.platformFixedFeeUsd,
-      platformCommissionLocal: pricing.platformCommissionUsd,
-      platformCommissionRate: pricing.platformCommissionRate,
-      travelerPayoutLocal: pricing.travelerPayoutUsd,
-
-      priceUsd: pricing.senderTotalUsd,
-      transportPriceUsd: pricing.transportPriceUsd,
-      platformFeeUsd: pricing.platformFeeUsd,
-      platformFixedFeeUsd: pricing.platformFixedFeeUsd,
-      platformCommissionUsd: pricing.platformCommissionUsd,
-      travelerPayoutUsd: pricing.travelerPayoutUsd,
-    };
 
     try {
       const created = await apiJson<CreatedBooking>('/bookings', {
         method: 'POST',
-        token: currentToken,
-        body: payload,
+        token,
+        body: {
+          parcelId: targetParcelId,
+          tripId: targetTripId,
+        },
       });
 
       setSuccess(
-        language === 'en'
-          ? `Booking created successfully. Reference: ${created.id}`
-          : `Reservation creee avec succes. Reference : ${created.id}`,
+        tr(
+          language,
+          `Réservation créée. Référence : ${created.id.slice(0, 8).toUpperCase()}`,
+          `Booking created. Reference: ${created.id.slice(0, 8).toUpperCase()}`,
+        ),
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : language === 'en'
-            ? 'Unable to create booking.'
-            : 'Impossible de creer la reservation.',
+        getFriendlyApiErrorMessage(
+          err,
+          tr(
+            language,
+            'Impossible de créer la réservation.',
+            'Unable to create the booking.',
+          ),
+        ),
       );
     } finally {
       setBookingLoadingId('');
     }
   }
 
+  const role = resolveStoredFrontendRole(user, getUserToken());
+
+  const headerRoute =
+    mode === 'parcel' ? formatRoute(parcel ?? undefined) : formatRoute(trip ?? undefined);
+
   return (
-    <main className="account-page">
-      <AppNavbar subtitle={language === 'fr' ? 'Trajets compatibles' : 'Matching trips'} />
+    <main className="account-page matching-page">
+      <AppNavbar
+        subtitle={tr(language, 'Correspondances', 'Matches')}
+      />
 
       <section className="account-hero">
         <div>
-          <span className="eyebrow">{language === 'en' ? 'MATCHING' : 'TRAJETS COMPATIBLES'}</span>
+          <span className="eyebrow">
+            {tr(language, 'CORRESPONDANCES', 'MATCHES')}
+          </span>
 
           <h1>
-            {language === 'en'
-              ? 'Find a compatible trip.'
-              : 'Trouver un trajet compatible.'}
+            {mode === 'trip'
+              ? tr(language, 'Colis compatibles.', 'Compatible parcels.')
+              : tr(language, 'Trajets compatibles.', 'Compatible trips.')}
           </h1>
 
           <p>
-            {language === 'en'
-              ? 'Select a traveler trip that matches your parcel route and available weight.'
-              : 'Selectionnez un trajet dont le pays de depart, le pays d\'arrivee et le poids disponible correspondent a votre colis.'}
+            {mode === 'trip'
+              ? tr(
+                  language,
+                  'Les colis affichés respectent la route, le poids disponible et la catégorie acceptée de votre trajet.',
+                  'The parcels shown match your trip route, available weight and accepted categories.',
+                )
+              : tr(
+                  language,
+                  'Les trajets affichés respectent la route de votre colis, son poids et sa catégorie. La compatibilité est vérifiée par ColiGo.',
+                  'The trips shown match your parcel route, weight and category. Compatibility is verified by ColiGo.',
+                )}
           </p>
         </div>
 
         <div className="account-profile-card">
           <span>
-            {language === 'en' ? 'Compatible trips' : 'Trajets compatibles'}
+            {mode === 'trip'
+              ? tr(language, 'Colis compatibles', 'Compatible parcels')
+              : tr(language, 'Trajets compatibles', 'Compatible trips')}
           </span>
-          <strong>{compatibleTrips.length}</strong>
-          <p>
-            {parcel
-              ? `${parcel.departureCity ?? parcel.departureCountry ?? '—'} → ${
-                  parcel.arrivalCity ?? parcel.arrivalCountry ?? '—'
-                }`
-              : language === 'en'
-                ? 'No parcel selected'
-                : 'Aucun colis sélectionné'}
-          </p>
+          <strong>{suggestions.length}</strong>
+          <p>{mode === 'none' ? tr(language, 'Aucune sélection', 'Nothing selected') : headerRoute}</p>
         </div>
       </section>
 
       <section className="matching-section">
         {loading ? (
           <div className="account-loading">
-            {language === 'en'
-              ? 'Loading compatible trips...'
-              : 'Chargement des trajets compatibles...'}
+            {tr(
+              language,
+              'Chargement des correspondances...',
+              'Loading matches...',
+            )}
           </div>
         ) : null}
 
-        {error ? (
-          <p className="form-error">
-            {error === 'no_parcel'
-              ? (language === 'en' ? 'No parcel selected.' : 'Aucun colis sélectionné.')
-              : error}
-          </p>
-        ) : null}
+        {error ? <p className="form-error">{error}</p> : null}
         {success ? <p className="form-success">{success}</p> : null}
 
-        {!loading && parcel && !parcelCanBeBooked ? (
-          <p className="form-error">
-            {language === 'en'
-              ? 'This parcel already has a booking. You can view it in My bookings.'
-              : 'Ce colis a deja une reservation. Vous pouvez la consulter dans Mes reservations.'}
-          </p>
-        ) : null}
-
-        {!loading && parcel ? (
-          <article className="matching-parcel-card">
-            <span className="account-card-label">
-              {language === 'en' ? 'Selected parcel' : 'Colis selectionne'}
-            </span>
-
-            <h2>{parcel.title ?? 'Parcel'}</h2>
+        {!loading && mode === 'none' ? (
+          <div className="empty-state-card">
+            <h2>
+              {tr(
+                language,
+                'Choisissez un colis ou un trajet.',
+                'Select a parcel or a trip.',
+              )}
+            </h2>
 
             <p>
-              {parcel.departureCity ?? parcel.departureCountry ?? '—'} →{' '}
-              {parcel.arrivalCity ?? parcel.arrivalCountry ?? '—'}
+              {tr(
+                language,
+                'Les correspondances sont calculées par ColiGo à partir d’un colis publié ou d’un trajet publié.',
+                'Matches are computed by ColiGo from a published parcel or a published trip.',
+              )}
             </p>
 
-            <div className="matching-parcel-details">
+            <div className="empty-state-actions">
+              <Link
+                href={role === 'traveler' ? '/trips' : '/parcels'}
+                className="btn primary"
+              >
+                {role === 'traveler'
+                  ? tr(language, 'Voir mes trajets', 'View my trips')
+                  : tr(language, 'Voir mes colis', 'View my parcels')}
+              </Link>
+
+              <Link
+                href={role === 'traveler' ? '/parcels' : '/trips'}
+                className="btn secondary"
+              >
+                {role === 'traveler'
+                  ? tr(language, 'Voir les colis', 'View parcels')
+                  : tr(language, 'Voir les trajets', 'View trips')}
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
+        {!loading && mode === 'parcel' && parcel ? (
+          <article className="matching-selected-card">
+            <span className="account-card-label">
+              {tr(language, 'Colis sélectionné', 'Selected parcel')}
+            </span>
+
+            <h2>{parcel.title ?? tr(language, 'Colis', 'Parcel')}</h2>
+            <p>{formatRoute(parcel)}</p>
+
+            <div className="matching-selected-details">
               <div>
-                <span>{language === 'en' ? 'Weight' : 'Poids'}</span>
-                <strong>
-                  {typeof parcel.weightKg === 'number'
-                    ? `${parcel.weightKg} kg`
-                    : '—'}
-                </strong>
+                <span>{tr(language, 'Poids', 'Weight')}</span>
+                <strong>{formatWeight(parcel.weightKg)}</strong>
               </div>
 
               <div>
-                <span>{language === 'en' ? 'Category' : 'Categorie'}</span>
+                <span>{tr(language, 'Catégorie', 'Category')}</span>
                 <strong>{parcel.category ?? '—'}</strong>
-              </div>
-
-              <div>
-                <span>
-                  {language === 'en' ? 'Declared value' : 'Valeur declaree'}
-                </span>
-                <strong>
-                  {formatMoney(
-                    parcel.declaredValueLocal,
-                    parcel.declaredValueCurrency,
-                    language,
-                  )}
-                </strong>
               </div>
             </div>
           </article>
         ) : null}
 
-        {!loading && !error && parcel && compatibleTrips.length === 0 ? (
+        {!loading && mode === 'trip' && trip ? (
+          <article className="matching-selected-card">
+            <span className="account-card-label">
+              {tr(language, 'Trajet sélectionné', 'Selected trip')}
+            </span>
+
+            <h2>{formatRoute(trip)}</h2>
+            <p>
+              {tr(language, 'Départ', 'Departure')} :{' '}
+              {formatDate(trip.departureDate, language)}
+            </p>
+
+            <div className="matching-selected-details">
+              <div>
+                <span>{tr(language, 'Capacité restante', 'Remaining capacity')}</span>
+                <strong>{formatWeight(trip.availableWeightKg)}</strong>
+              </div>
+
+              <div>
+                <span>{tr(language, 'Arrivée', 'Arrival')}</span>
+                <strong>{formatDate(trip.arrivalDate, language)}</strong>
+              </div>
+            </div>
+          </article>
+        ) : null}
+
+        {!loading && !error && mode !== 'none' && suggestions.length === 0 ? (
           <div className="empty-state-card">
             <h2>
-              {language === 'en'
-                ? 'No compatible trip yet.'
-                : 'Aucun trajet compatible pour le moment.'}
+              {tr(
+                language,
+                'Aucune correspondance compatible pour le moment.',
+                'No compatible match for now.',
+              )}
             </h2>
 
             <p>
-              {language === 'en'
-                ? 'A trip must match the same departure country, arrival country and available weight.'
-                : 'Un trajet doit correspondre au meme pays de depart, au meme pays d\'arrivee et au poids disponible.'}
+              {mode === 'trip'
+                ? tr(
+                    language,
+                    'Aucun colis compatible avec ce trajet actuellement. Un colis doit suivre la même route, tenir dans la capacité restante et appartenir à une catégorie acceptée.',
+                    'No parcel is compatible with this trip right now. A parcel must follow the same route, fit the remaining capacity and belong to an accepted category.',
+                  )
+                : tr(
+                    language,
+                    'Aucun trajet ne peut transporter ce colis actuellement. Un trajet doit suivre la même route, être à venir et disposer d’assez de capacité.',
+                    'No trip can carry this parcel right now. A trip must follow the same route, be upcoming and have enough capacity.',
+                  )}
             </p>
 
             <div className="empty-state-actions">
-              <Link href="/trips/new" className="btn primary">
-                {language === 'en' ? 'Publish a trip' : 'Publier un trajet'}
-              </Link>
-
-              <Link href="/parcels" className="btn secondary">
-                {language === 'en' ? 'Back to parcels' : 'Retour aux colis'}
+              <Link
+                href={mode === 'trip' ? '/trips' : '/parcels'}
+                className="btn secondary"
+              >
+                {mode === 'trip'
+                  ? tr(language, 'Retour aux trajets', 'Back to trips')
+                  : tr(language, 'Retour aux colis', 'Back to parcels')}
               </Link>
             </div>
           </div>
         ) : null}
 
-        {!loading && compatibleTrips.length > 0 ? (
+        {!loading && suggestions.length > 0 ? (
           <div className="matching-list">
-            {compatibleTrips.map((trip) => {
-              const pricing = parcel ? computePricing(parcel, trip) : null;
+            {suggestions.map((suggestion) => {
+              const target = mode === 'trip' ? suggestion.parcel : suggestion.trip;
+
+              if (!target) return null;
+
+              const score = getScore(suggestion);
+              const reasons = getMatchReasons(suggestion, language);
+              const busy =
+                bookingLoadingId ===
+                (suggestion.trip?.id ?? suggestion.parcel?.id ?? '');
 
               return (
-                <article className="matching-trip-card" key={trip.id}>
-                  <div className="matching-trip-main">
-                    <span className="account-card-label">
-                      {language === 'en'
-                        ? 'Compatible trip'
-                        : 'Trajet compatible'}
-                    </span>
+                <article className="matching-card" key={target.id}>
+                  <div className="matching-card-head">
+                    <div>
+                      <span className="account-card-label">
+                        {mode === 'trip'
+                          ? tr(language, 'Colis compatible', 'Compatible parcel')
+                          : tr(language, 'Trajet compatible', 'Compatible trip')}
+                      </span>
 
-                    <h2>
-                      {trip.departureCity ?? trip.departureCountry ?? '—'} →{' '}
-                      {trip.arrivalCity ?? trip.arrivalCountry ?? '—'}
-                    </h2>
+                      <h2>
+                        {mode === 'trip'
+                          ? suggestion.parcel?.title ??
+                            tr(language, 'Colis', 'Parcel')
+                          : formatRoute(suggestion.trip)}
+                      </h2>
 
-                    <p>
-                      {language === 'en' ? 'Traveler' : 'Voyageur'} :{' '}
-                      {getPersonName(trip.traveler, language)}
-                    </p>
+                      {mode === 'trip' ? (
+                        <p>{formatRoute(suggestion.parcel)}</p>
+                      ) : (
+                        <p>
+                          {tr(language, 'Départ', 'Departure')} :{' '}
+                          {formatDate(suggestion.trip?.departureDate, language)}
+                        </p>
+                      )}
+                    </div>
+
+                    {score !== null ? (
+                      <div className={getScoreClass(score)}>
+                        <strong>{score}</strong>
+                        <span>{tr(language, 'compatibilité', 'match')}</span>
+                      </div>
+                    ) : null}
                   </div>
 
-                  {pricing ? (
-                    <div className="matching-trip-summary">
-                      <div>
-                        <span>{language === 'en' ? 'Departure' : 'Depart'}</span>
-                        <strong>{formatDate(trip.departureDate, language)}</strong>
-                      </div>
+                  <div className="matching-card-grid">
+                    {mode === 'trip' ? (
+                      <>
+                        <div>
+                          <span>{tr(language, 'Poids', 'Weight')}</span>
+                          <strong>
+                            {formatWeight(suggestion.parcel?.weightKg)}
+                          </strong>
+                        </div>
 
-                      <div>
-                        <span>{language === 'en' ? 'Arrival' : 'Arrivee'}</span>
-                        <strong>{formatDate(trip.arrivalDate, language)}</strong>
-                      </div>
+                        <div>
+                          <span>{tr(language, 'Catégorie', 'Category')}</span>
+                          <strong>{suggestion.parcel?.category ?? '—'}</strong>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <span>{tr(language, 'Arrivée', 'Arrival')}</span>
+                          <strong>
+                            {formatDate(suggestion.trip?.arrivalDate, language)}
+                          </strong>
+                        </div>
 
-                      <div>
-                        <span>{language === 'en' ? 'Capacity' : 'Capacite'}</span>
-                        <strong>
-                          {typeof trip.availableWeightKg === 'number'
-                            ? `${trip.availableWeightKg} kg`
-                            : '—'}
-                        </strong>
-                      </div>
+                        <div>
+                          <span>{tr(language, 'Route', 'Route')}</span>
+                          <strong>{formatRoute(suggestion.trip)}</strong>
+                        </div>
+                      </>
+                    )}
 
-                      <div>
-                        <span>{language === 'en' ? 'Delivery fee' : 'Frais de livraison'}</span>
-                        <strong>
-                          {formatMoney(
-                            pricing.senderTotalUsd,
-                            pricing.currency,
-                            language,
-                          )}
-                        </strong>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {trip.notes ? (
-                    <div className="matching-trip-note">
+                    <div>
                       <span>
-                        {language === 'en'
-                          ? 'Traveler notes'
-                          : 'Notes du voyageur'}
+                        {tr(language, 'Capacité restante', 'Remaining capacity')}
                       </span>
-                      <p>{trip.notes}</p>
+                      <strong>
+                        {formatWeight(
+                          suggestion.availableWeightKg ??
+                            suggestion.trip?.availableWeightKg,
+                        )}
+                      </strong>
                     </div>
+
+                    <div>
+                      <span>{tr(language, 'Prix estimé', 'Estimated price')}</span>
+                      <strong>
+                        {formatMoney(suggestion.estimatedPriceUsd, language)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {reasons.length > 0 ? (
+                    <ul className="matching-reasons">
+                      {reasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
                   ) : null}
 
-                  <div className="matching-trip-actions">
-                    {parcelCanBeBooked ? (
-                      <button
-                        type="button"
-                        className="btn primary"
-                        disabled={bookingLoadingId === trip.id}
-                        onClick={() => createBooking(trip)}
-                      >
-                        {bookingLoadingId === trip.id
-                          ? language === 'en'
-                            ? 'Creating...'
-                            : 'Creation...'
-                          : language === 'en'
-                            ? 'Choose this trip'
-                            : 'Choisir ce trajet'}
-                      </button>
-                    ) : null}
+                  <p className="matching-estimate-note">
+                    {tr(
+                      language,
+                      'Prix indicatif. Le montant définitif est calculé par ColiGo à la réservation.',
+                      'Indicative price. The final amount is computed by ColiGo at booking time.',
+                    )}
+                  </p>
 
-                    <Link href="/parcels" className="btn secondary">
-                      {language === 'en' ? 'Back to parcels' : 'Retour aux colis'}
-                    </Link>
+                  <div className="matching-card-actions">
+                    <button
+                      type="button"
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() => createBooking(suggestion)}
+                    >
+                      {busy
+                        ? tr(language, 'Création...', 'Creating...')
+                        : mode === 'trip'
+                          ? tr(language, 'Proposer le transport', 'Offer to carry')
+                          : tr(language, 'Choisir ce trajet', 'Choose this trip')}
+                    </button>
 
                     <Link href="/bookings" className="btn secondary">
-                      {language === 'en'
-                        ? 'View bookings'
-                        : 'Voir les reservations'}
+                      {tr(language, 'Voir mes réservations', 'View my bookings')}
                     </Link>
                   </div>
                 </article>
@@ -624,7 +687,7 @@ export default function MatchingPage() {
   return (
     <Suspense
       fallback={
-        <main className="account-page">
+        <main className="account-page matching-page">
           <div className="account-loading">Chargement...</div>
         </main>
       }
