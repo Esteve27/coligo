@@ -51,5 +51,13 @@ flutter pub get
 flutter run
 ```
 
+## Commercialisation / lancement
+ColiGo n'est pas encore lancé (aucun utilisateur ni revenu réel). Préparation :
+- [Stratégie go-to-market](docs/commercial/go-to-market.md)
+- [Argumentaires commerciaux](docs/commercial/sales-pitch.md)
+- [Checklist pré-lancement](docs/commercial/launch-checklist.md)
+- [Déploiement technique](docs/deployment/technical-deployment.md)
+- [Checklist QA](docs/qa/critical-paths.md)
+
 ## Statut
 Base professionnelle initiale générée pour itération MVP: architecture, modules, écrans statiques, documentation et configuration locale.
