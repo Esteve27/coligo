@@ -6,15 +6,15 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomUUID } from 'crypto';
-import { createReadStream } from 'fs';
-import { access, mkdir, writeFile } from 'fs/promises';
-import { join, resolve, sep } from 'path';
+import { join } from 'path';
 import { Repository } from 'typeorm';
 import {
   KycFileEntity,
   KycFileKind,
 } from '../../database/entities/kyc-files.entity';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
+import { PrivateStorageService } from '../storage/private-storage.service';
+import { PrivateStorageDriver } from '../storage/private-storage.types';
 
 /**
  * Type local minimal du fichier fourni par FileInterceptor.
@@ -43,14 +43,9 @@ export class KycStorageService {
   constructor(
     @InjectRepository(KycFileEntity)
     private readonly kycFilesRepository: Repository<KycFileEntity>,
-  ) {}
 
-  private get rootDir() {
-    return (
-      process.env.KYC_STORAGE_DIR?.trim() ||
-      resolve(process.cwd(), 'storage', 'kyc')
-    );
-  }
+    private readonly privateStorage: PrivateStorageService,
+  ) {}
 
   async store(
     user: AuthenticatedUser,
@@ -96,12 +91,12 @@ export class KycStorageService {
       );
     }
 
+    // La clé reste `<userId>/<fileId>.<ext>` : chemin relatif en local, nom de
+    // blob sur Azure. Le fileId aléatoire empêche tout écrasement ciblé.
     const fileId = randomUUID();
-    const relativePath = join(user.id, `${fileId}.${detected.extension}`);
-    const absolutePath = this.resolveSafePath(relativePath);
+    const storageKey = join(user.id, `${fileId}.${detected.extension}`);
 
-    await mkdir(join(this.rootDir, user.id), { recursive: true });
-    await writeFile(absolutePath, file.buffer, { mode: 0o600 });
+    const { driver } = await this.privateStorage.save(storageKey, file.buffer);
 
     const record = this.kycFilesRepository.create({
       id: fileId,
@@ -109,7 +104,8 @@ export class KycStorageService {
       kind,
       mimeType: detected.mimeType,
       sizeBytes: file.buffer.length,
-      storagePath: relativePath,
+      storagePath: storageKey,
+      storageProvider: driver,
       checksumSha256: createHash('sha256').update(file.buffer).digest('hex'),
     });
 
@@ -146,28 +142,11 @@ export class KycStorageService {
   }
 
   async openStream(record: KycFileEntity) {
-    const absolutePath = this.resolveSafePath(record.storagePath);
+    // Chaque fichier est relu par le driver qui l'a écrit : un fichier local
+    // reste lisible même après bascule en mode azure. Driver absent = local.
+    const driver = (record.storageProvider ?? 'local') as PrivateStorageDriver;
 
-    try {
-      await access(absolutePath);
-    } catch {
-      // On ne divulgue jamais le chemin, ni dans l'erreur ni dans les logs.
-      throw new NotFoundException('Fichier introuvable.');
-    }
-
-    return createReadStream(absolutePath);
-  }
-
-  /** Garantit qu'aucun chemin résolu ne peut sortir du répertoire de stockage. */
-  private resolveSafePath(relativePath: string) {
-    const root = resolve(this.rootDir);
-    const absolutePath = resolve(root, relativePath);
-
-    if (absolutePath !== root && !absolutePath.startsWith(root + sep)) {
-      throw new NotFoundException('Fichier introuvable.');
-    }
-
-    return absolutePath;
+    return this.privateStorage.createReadStream(record.storagePath, driver);
   }
 
   private detectType(buffer: Buffer): DetectedType | null {

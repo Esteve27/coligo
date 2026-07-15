@@ -5,6 +5,7 @@ import { KycVerificationEntity } from '../../database/entities/kyc-verifications
 import { UserEntity } from '../../database/entities/users.entity';
 import { EmailsModule } from '../emails/emails.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { StorageModule } from '../storage/storage.module';
 import { KycController } from './kyc.controller';
 import { KycStorageService } from './kyc-storage.service';
 import { KycService } from './kyc.service';
@@ -18,6 +19,7 @@ import { KycService } from './kyc.service';
     ]),
     NotificationsModule,
     EmailsModule,
+    StorageModule,
   ],
   controllers: [KycController],
   providers: [KycService, KycStorageService],

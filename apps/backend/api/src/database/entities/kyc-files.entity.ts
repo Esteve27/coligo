@@ -34,9 +34,19 @@ export class KycFileEntity {
   @Column({ type: 'int' })
   sizeBytes!: number;
 
-  /** Chemin relatif interne (<userId>/<fileId>.<ext>). Jamais renvoyé au client. */
+  /**
+   * Clé de stockage interne (<userId>/<fileId>.<ext>). Jamais renvoyée au client.
+   * Sert de chemin relatif en local et de nom de blob sur Azure.
+   */
   @Column()
   storagePath!: string;
+
+  /**
+   * Driver ayant écrit le fichier (local | azure). Nullable pour compatibilité :
+   * les anciens fichiers (valeur absente) sont relus en local.
+   */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  storageProvider?: string;
 
   @Column({ length: 64 })
   checksumSha256!: string;
