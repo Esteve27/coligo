@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -262,7 +267,7 @@ export class AuditLogsService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut consulter le journal d’audit.',
       );
     }

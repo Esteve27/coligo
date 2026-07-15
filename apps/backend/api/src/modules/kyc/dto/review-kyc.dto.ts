@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { KycStatus } from '../../../database/entities/kyc-verifications.entity';
 
 export class ReviewKycDto {
@@ -15,5 +20,6 @@ export class ReviewKycDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   rejectionReason?: string;
 }

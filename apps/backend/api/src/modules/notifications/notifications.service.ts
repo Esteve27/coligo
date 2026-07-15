@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -96,7 +97,7 @@ export class NotificationsService {
     }
 
     if (user.role !== 'admin' && notification.userId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas consulter cette notification',
       );
     }
@@ -173,7 +174,7 @@ export class NotificationsService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut effectuer cette action',
       );
     }

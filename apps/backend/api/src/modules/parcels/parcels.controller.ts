@@ -27,14 +27,18 @@ export class ParcelsController {
     return this.parcelsService.create(dto, user.id, user.role);
   }
 
+  // Authentification requise : un colis porte le nom et le téléphone du
+  // destinataire. Ces champs ne sont renvoyés qu'au propriétaire ou à un admin.
   @Get()
-  findAll() {
-    return this.parcelsService.findAll();
+  @UseGuards(JwtAuthGuard)
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.parcelsService.findAll(user);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.parcelsService.findOne(id);
+  @UseGuards(JwtAuthGuard)
+  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.parcelsService.findOne(id, user);
   }
 
   @Patch(':id')

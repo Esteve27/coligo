@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -523,7 +524,7 @@ export class BookingsService {
     }
 
     if (booking.senderId !== user.id && booking.travelerId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas consulter cette réservation',
       );
     }
@@ -542,7 +543,7 @@ export class BookingsService {
     const isTraveler = user.id === booking.travelerId;
 
     if (!isSender && !isTraveler) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas modifier cette réservation',
       );
     }

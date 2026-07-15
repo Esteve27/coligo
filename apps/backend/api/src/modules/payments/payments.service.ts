@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -400,7 +401,7 @@ export class PaymentsService {
       payment.payerId !== user.id &&
       payment.travelerId !== user.id
     ) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas consulter cette transaction',
       );
     }
@@ -1857,7 +1858,7 @@ export class PaymentsService {
 
   private validateBookingReleaseAccess(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut libérer le paiement voyageur.',
       );
     }
@@ -1865,7 +1866,7 @@ export class PaymentsService {
 
   private validateManualPaymentMarkPaidAccess(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut marquer manuellement un paiement comme payé.',
       );
     }

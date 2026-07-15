@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -165,7 +166,7 @@ export class KycService {
     }
 
     if (user.role !== 'admin' && kyc.userId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas consulter cette vérification KYC',
       );
     }
@@ -324,7 +325,7 @@ export class KycService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut effectuer cette action',
       );
     }

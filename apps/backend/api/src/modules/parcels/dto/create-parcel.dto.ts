@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { InsuranceLevel } from '../../../database/entities/parcels.entity';
@@ -18,14 +19,17 @@ export class CreateParcelDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(120)
   title!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
   category!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   description!: string;
 
   @IsNumber()

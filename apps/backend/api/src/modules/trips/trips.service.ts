@@ -116,7 +116,7 @@ export class TripsService {
   }
 
   async findAll() {
-    return this.tripsRepository.find({
+    const trips = await this.tripsRepository.find({
       relations: {
         traveler: true,
       },
@@ -124,6 +124,8 @@ export class TripsService {
         createdAt: 'DESC',
       },
     });
+
+    return trips.map((trip) => this.toVisibleTrip(trip));
   }
 
   async findOne(id: string) {
@@ -138,7 +140,28 @@ export class TripsService {
       throw new NotFoundException('Trajet introuvable');
     }
 
-    return trip;
+    return this.toVisibleTrip(trip);
+  }
+
+  /** Identité publique du voyageur : ni email, ni téléphone, ni adresse. */
+  private toVisibleTrip(trip: TripEntity) {
+    if (!trip.traveler) {
+      return trip;
+    }
+
+    return {
+      ...trip,
+      traveler: {
+        id: trip.traveler.id,
+        firstName: trip.traveler.firstName,
+        lastName: trip.traveler.lastName,
+        country: trip.traveler.country,
+        city: trip.traveler.city,
+        trustScore: trip.traveler.trustScore,
+        trustLevel: trip.traveler.trustLevel,
+        isKycVerified: trip.traveler.isKycVerified,
+      },
+    };
   }
 
   async update(

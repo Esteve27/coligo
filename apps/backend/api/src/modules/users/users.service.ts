@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -51,7 +52,7 @@ export class UsersService {
 
   async findAll(actor: AuthenticatedUser) {
     if (actor.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut consulter la liste des utilisateurs.',
       );
     }
@@ -235,7 +236,7 @@ export class UsersService {
     }
 
     if (actor.id !== targetId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas accéder à ce compte utilisateur.',
       );
     }
@@ -337,7 +338,7 @@ export class UsersService {
 
   private validateAdmin(user: AuthenticatedUser) {
     if (user.role !== 'admin') {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul un administrateur peut modifier le statut d’un compte.',
       );
     }

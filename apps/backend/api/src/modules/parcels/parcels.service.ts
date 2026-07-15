@@ -15,6 +15,8 @@ import {
   ParcelEntity,
   ParcelStatus,
 } from '../../database/entities/parcels.entity';
+import { UserEntity } from '../../database/entities/users.entity';
+import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { AccountAccessService } from '../account-access/account-access.service';
@@ -185,8 +187,8 @@ export class ParcelsService {
     return this.parcelsRepository.save(parcel);
   }
 
-  async findAll() {
-    return this.parcelsRepository.find({
+  async findAll(actor?: AuthenticatedUser) {
+    const parcels = await this.parcelsRepository.find({
       relations: {
         sender: true,
       },
@@ -194,9 +196,11 @@ export class ParcelsService {
         createdAt: 'DESC',
       },
     });
+
+    return parcels.map((parcel) => this.toVisibleParcel(parcel, actor));
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, actor?: AuthenticatedUser) {
     const parcel = await this.parcelsRepository.findOne({
       where: { id },
       relations: {
@@ -208,7 +212,47 @@ export class ParcelsService {
       throw new NotFoundException('Colis introuvable');
     }
 
-    return parcel;
+    return this.toVisibleParcel(parcel, actor);
+  }
+
+  /** Identité publique de l'expéditeur : ni email, ni téléphone, ni adresse. */
+  private toPublicSender(sender?: UserEntity | null) {
+    if (!sender) return undefined;
+
+    return {
+      id: sender.id,
+      firstName: sender.firstName,
+      lastName: sender.lastName,
+      country: sender.country,
+      city: sender.city,
+      trustScore: sender.trustScore,
+      trustLevel: sender.trustLevel,
+      isKycVerified: sender.isKycVerified,
+    };
+  }
+
+  /**
+   * Le nom et le téléphone du destinataire n'appartiennent qu'au propriétaire
+   * du colis (et aux admins). Ils ne sont jamais exposés au marché.
+   */
+  private toVisibleParcel(parcel: ParcelEntity, actor?: AuthenticatedUser) {
+    const isOwner = Boolean(actor?.id) && parcel.senderId === actor?.id;
+    const isAdmin = actor?.role === 'admin';
+
+    const visibleParcel = {
+      ...parcel,
+      sender: this.toPublicSender(parcel.sender),
+    };
+
+    if (isOwner || isAdmin) {
+      return visibleParcel;
+    }
+
+    return {
+      ...visibleParcel,
+      recipientName: undefined,
+      recipientPhone: undefined,
+    };
   }
 
   async update(

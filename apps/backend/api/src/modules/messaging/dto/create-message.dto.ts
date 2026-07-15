@@ -8,5 +8,6 @@ export class CreateMessageDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   clientReference?: string;
 }
