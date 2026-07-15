@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 
-export default function LegalRedirectPage() {
-  redirect('/legal');
+// Le cadre légal ColiGo est un document unique : cette entrée ouvre la section
+// « Règles de sécurité et objets interdits » du document consolidé.
+export default function LegalSafetyPage() {
+  redirect('/legal#article-8');
 }

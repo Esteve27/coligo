@@ -335,9 +335,40 @@ export default function LegalHubPage() {
         <p>{content.updated}</p>
       </section>
 
+      <nav
+        className="legal-document-toc"
+        aria-label={isFrench ? 'Accès rapide par thème' : 'Quick access by topic'}
+      >
+        <span className="legal-toc-title">
+          {isFrench ? 'Accès rapide' : 'Quick access'}
+        </span>
+
+        <div className="legal-toc-links">
+          <a href="#article-1">
+            {isFrench ? 'Conditions d’utilisation' : 'Terms of use'}
+          </a>
+          <a href="#article-16">
+            {isFrench ? 'Confidentialité' : 'Privacy'}
+          </a>
+          <a href="#article-8">
+            {isFrench ? 'Sécurité & objets interdits' : 'Safety & prohibited items'}
+          </a>
+          <a href="#article-10">
+            {isFrench ? 'Paiements & litiges' : 'Payments & disputes'}
+          </a>
+          <a href="/support">
+            {isFrench ? 'Contacter le support' : 'Contact support'}
+          </a>
+        </div>
+      </nav>
+
       <section className="legal-document-list" aria-label={isFrench ? 'Articles du cadre légal' : 'Legal framework articles'}>
         {content.articles.map((article) => (
-          <article className="legal-document-article" key={article.number}>
+          <article
+            className="legal-document-article"
+            id={`article-${article.number}`}
+            key={article.number}
+          >
             <header>
               <span>{String(article.number).padStart(2, '0')}</span>
               <h2>
