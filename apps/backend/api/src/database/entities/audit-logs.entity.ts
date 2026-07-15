@@ -26,6 +26,9 @@ export enum AuditAction {
   SUPPORT_TICKET_CREATED = 'support_ticket_created',
   SUPPORT_TICKET_REPLIED = 'support_ticket_replied',
   SUPPORT_TICKET_STATUS_UPDATED = 'support_ticket_status_updated',
+
+  KYC_FILE_RETENTION_CLEANUP = 'kyc_file_retention_cleanup',
+  KYC_FILE_DELETED = 'kyc_file_deleted',
 }
 
 export enum AuditTargetType {
@@ -35,6 +38,7 @@ export enum AuditTargetType {
   PAYMENT = 'payment',
   BOOKING = 'booking',
   SUPPORT_TICKET = 'support_ticket',
+  KYC_FILE = 'kyc_file',
   SYSTEM = 'system',
 }
 

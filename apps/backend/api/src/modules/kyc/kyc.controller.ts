@@ -18,6 +18,7 @@ import {
   AuthenticatedUser,
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard';
+import { KycRetentionCleanupDto } from './dto/kyc-retention-cleanup.dto';
 import { ReviewKycDto } from './dto/review-kyc.dto';
 import { SubmitKycDto } from './dto/submit-kyc.dto';
 import { UploadKycFileDto } from './dto/upload-kyc-file.dto';
@@ -25,6 +26,7 @@ import {
   KYC_MAX_FILE_BYTES,
   type UploadedKycFile,
 } from './kyc-storage.service';
+import { KycRetentionService } from './kyc-retention.service';
 import { KycService } from './kyc.service';
 
 type HeaderResponse = {
@@ -34,7 +36,23 @@ type HeaderResponse = {
 @Controller('kyc')
 @UseGuards(JwtAuthGuard)
 export class KycController {
-  constructor(private readonly kycService: KycService) {}
+  constructor(
+    private readonly kycService: KycService,
+    private readonly kycRetentionService: KycRetentionService,
+  ) {}
+
+  /**
+   * Maintenance admin : nettoyage prudent des fichiers KYC obsolètes.
+   * dryRun par défaut ; la suppression réelle exige ENABLE_RETENTION_MAINTENANCE.
+   * IMPORTANT : déclarée avant @Post('submit') et les routes ':id' génériques.
+   */
+  @Post('admin/retention/cleanup')
+  runRetentionCleanup(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: KycRetentionCleanupDto,
+  ) {
+    return this.kycRetentionService.cleanup(dto, user);
+  }
 
   @Post('uploads')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
