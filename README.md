@@ -58,6 +58,8 @@ ColiGo n'est pas encore lancé (aucun utilisateur ni revenu réel). Préparation
 - [Checklist pré-lancement](docs/commercial/launch-checklist.md)
 - [Déploiement technique](docs/deployment/technical-deployment.md)
 - [Checklist QA](docs/qa/critical-paths.md)
+- [Rapport de QA manuelle (PHASE 50-1)](docs/qa/manual-qa-run.md)
+- [Contrat API mobile (PHASE 50-1)](docs/mobile/mobile-api-contract.md)
 
 ## Statut
 Base professionnelle initiale générée pour itération MVP: architecture, modules, écrans statiques, documentation et configuration locale.
