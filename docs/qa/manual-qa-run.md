@@ -756,3 +756,214 @@ SELECT id, email, role FROM users WHERE email LIKE '%@coligo.test';
    wallet, payout (`PAYABLE` ≠ `PAID`), messagerie, litige.
 3. BUG-08 (403), BUG-07 (contrôleurs morts), BUG-09, DOC-01.
 4. Purger les données de test **et le compte admin QA**.
+
+> ✅ **Fait en PHASE 50-4 — voir §13.**
+
+---
+
+# 13. PHASE 50-4 — Corrections marketplace après QA complète
+
+**Date :** 2026-07-16 · **Nature :** corrections + QA runtime.
+**Bugs :** [`phase-50-3-bugs.md`](./phase-50-3-bugs.md)
+
+> **Aucun build lancé** (interdit en 50-4). Vérifications faites sur le serveur de
+> dev déjà démarré (rechargement à chaud). **Builds à lancer : voir §13.8.**
+
+## 13.1 Corrections appliquées
+
+| Bug | Statut | Correction |
+|---|---|---|
+| **BUG-06** | ✅ **corrigé** | `relations: { traveler: true }` retiré de la requête verrouillée. **Verrou conservé.** |
+| **BUG-08** | ✅ **corrigé** | 11 refus d'autorisation → `ForbiddenException` (403) dans 4 fichiers |
+| **BUG-07** | ✅ **Option B** | Contrôleurs *stubs* **non routés**, documentés hors MVP |
+| **BUG-09** | ⏸️ **reporté** | Refonte du module KYC requise — hors périmètre |
+| **DOC-01** | ✅ **corrigé** | `critical-paths.md` Parcours 9 |
+
+## 13.2 BUG-06 — réservation ✅ **testé OK**
+
+`POST /bookings` : **500 → 201**.
+
+| Vérification | Résultat réel |
+|---|---|
+| Création | **201** ✅ |
+| Statut initial | `pending` / `unpaid` ✅ |
+| Montants (backend) | `priceUsd` **18.99** = transport 14 + fixe 4,99 ; commission **2,10** (15 % de 14) ; payout **11,90** ✅ |
+| `senderId` / `travelerId` | conformes ✅ |
+| Capacité du trajet | **20 → 18** ✅ |
+| Statut du colis | → `booked` ✅ |
+| Codes pickup/delivery | générés ✅ |
+| Accès sender / traveler / **tiers** / admin | 200 / 200 / **403** / 200 ✅ |
+| Notification | « Nouvelle réservation » ✅ |
+| Emails | **`skipped`** — aucun envoi réel ✅ |
+
+### Le verrou de capacité est **conservé et prouvé**
+
+**Test de concurrence** — deux `POST /bookings` **simultanés** de 6 kg sur un
+trajet de **10 kg** :
+
+```
+requête A -> HTTP 201
+requête B -> HTTP 400  "Le poids disponible du trajet est insuffisant pour ce colis"
+capacité finale = 4    (= 10 - 6 ; jamais négative, jamais restée à 10)
+```
+
+➡️ Les transactions restent **sérialisées** par `FOR UPDATE`. **Aucune
+surréservation** : le 500 n'a pas été échangé contre un overbooking.
+
+**Autres garde-fous vérifiés :** capacité insuffisante → **400** + capacité
+inchangée · doublon colis/trajet → **400**.
+
+## 13.3 Paiement / wallet / payout — ⚠️ **partiellement testé**
+
+| # | Étape | Résultat |
+|---|---|---|
+| 1 | `GET /payments/me/wallet` (sender & traveler) | **200**, structure cohérente ✅ |
+| 2 | Paiement d'une réservation `pending` | **400** « autorisé seulement après acceptation » — règle métier ✅ |
+| 3 | `PATCH /bookings/:id` `accepted` par le **sender** | **403** ✅ (seul le voyageur peut) |
+| 4 | Acceptation par le **voyageur** | **200**, `status: accepted` ✅ |
+| 5 | `POST /payments/bookings/:id/initiate` | **201** ✅ — paiement créé, `status: requires_action` |
+| 6 | Montants du paiement | 18,99 / fixe 4,99 / commission 2,10 / payout 11,90 ✅ |
+| 7 | **Session Stripe Checkout de test** | ✅ **créée réellement** — `cs_test_…` + URL `checkout.stripe.com` (**mode test**, `sk_test_`, **zéro `sk_live`**) |
+| 8 | Secrets exposés dans la réponse | ✅ **aucun** |
+| 9 | **Complétion du paiement** | ⛔ **NON TESTÉ** — exige un navigateur + carte test sur la page hébergée Stripe |
+| 10 | Payout : `POST /payouts/bookings/:id/prepare` avant paiement | **400** « ne peut être préparé que pour un paiement au statut PAID » ✅ |
+| 11 | `GET /payouts` traveler / admin | 200 `[]` / 200 ✅ |
+| 12 | **Wallet voyageur — aucun faux « payé »** | ✅ `releasedUsd: 0`, `availableUsd: 0`, `inactiveUsd: 11.9` — **rien n'est présenté comme versé** |
+| 13 | Cycle `PAYABLE → PROCESSING → PAID` | ⛔ **NON TESTÉ** — dépend du point 9 |
+
+> **Blocage honnête.** Stripe Checkout est une **page hébergée** : la complétion
+> exige un navigateur et la carte test `4242…`. Impossible en curl. **Aucun
+> paiement réel n'a eu lieu ; aucun statut `PAID` n'a été simulé.**
+
+## 13.4 Messagerie — ✅ **testé OK**
+
+| # | Étape | Résultat |
+|---|---|---|
+| 1 | Conversations (sender & traveler) | **200** ✅ |
+| 2 | Envoi message **sender** | **201** ✅ |
+| 3 | Réponse **traveler** | **201** ✅ |
+| 4 | Liste des messages (2 messages) | **200** ✅ |
+| 5 | **Non-participant** (lecture) | **403** ✅ |
+| 6 | Signaler le message d'autrui | **200** ✅ |
+| 7 | **Signaler son propre message** | **400** refusé ✅ |
+| 8 | `GET /messaging/reports` (admin) | **200**, signalement visible ✅ |
+| 9 | `unread-count` | **200** ✅ |
+| 10 | **Fuite email / téléphone** | ✅ **aucune** — `sender`/`recipient` projetés en `firstName`/`lastName` |
+| 11 | **Analyse IA interne** (`aiReason`, `aiRiskLevel`, `aiAnalysis`) | ✅ **jamais exposée** — absente des clés du message |
+
+## 13.5 Litiges — ✅ **testé OK** (décisions financières exclues)
+
+| # | Étape | Résultat |
+|---|---|---|
+| 1 | Preuve `javascript:alert(1)` | **400** « must be a URL address » ✅ |
+| 2 | Ouverture par un **tiers** | **403** ✅ |
+| 3 | Ouverture par un **participant** + preuve `https://` | **201** ✅ |
+| 4 | Statut de la réservation | → **`disputed`** ✅ |
+| 5 | `PATCH /disputes/:id/review` (admin) | **200**, `status: under_review` ✅ |
+| 6 | **`release_traveler_payment` sans livraison confirmée** | ✅ **400 REFUSÉ** — « Le paiement voyageur ne peut être libéré que si la livraison a été confirmée » |
+| 7 | Résolution par un **non-admin** | **403** ✅ |
+| 8 | Payouts créés à tort | ✅ **aucun** |
+| 9 | `refund_sender` / `partial_refund` | ⛔ **NON TESTÉ** — exigent un paiement réellement encaissé (§13.3) |
+
+> **Le garde-fou le plus important du produit tient** : impossible de libérer le
+> paiement d'un voyageur sans livraison confirmée. Aucune fausse livraison,
+> aucun faux payout.
+>
+> **Précision méthodologique.** `PATCH /disputes/:id/review` **ne prend aucun
+> `@Body()`** : il bascule seulement en `under_review`. Une `adminNote` envoyée à
+> cet endpoint est ignorée — **ce n'est pas un bug**, la note s'ajoute via
+> `resolve`. Vérifié en base : `adminNote = NULL`, cohérent.
+
+## 13.6 BUG-08 — codes HTTP ✅ **testé OK**
+
+**Autorisation → 403 :**
+
+```
+sender publie un trajet          -> 403
+colis pour le compte d'autrui    -> 403
+trajet d'autrui : PATCH          -> 403
+sender avance statut livraison   -> 403
+```
+
+**Non-régression — métier → 400, absent → 404 :**
+
+```
+paiement d'une résa non acceptée -> 400
+capacité insuffisante            -> 400
+ressource introuvable            -> 404
+```
+
+## 13.7 Bugs restants
+
+| # | Sujet | Statut |
+|---|---|---|
+| **BUG-09** | Champs KYC hérités `null` | ⏸️ reporté — refonte KYC requise, **aucune fuite** |
+| **BUG-07** | 4 contrôleurs *stubs* | ✅ décision : **non routés** (hors MVP). Suppression à envisager |
+| — | Complétion paiement Stripe | ⛔ non testé — **exige un navigateur** |
+| — | `refund_sender` / `partial_refund` / cycle payout | ⛔ non testés — dépendent du paiement encaissé |
+| — | `trips.service.ts:40/:44` | Contrôle de rôle dupliqué **inatteignable** (400), inoffensif |
+| — | Règles d'exclusion du matching | ⛔ non testées (poids/date passée/pays) |
+| — | Interface **web/admin** (navigateur) | ⛔ non testée — API seulement |
+
+## 13.8 Commandes
+
+```bash
+# Builds (NON lancés en 50-4 — à exécuter pour confirmer)
+pnpm --filter @coligo/backend-api build
+pnpm --filter @coligo/web build
+pnpm --filter @coligo/admin build
+```
+
+**Rejouer la preuve BUG-06 (réservation + verrou) :**
+
+```bash
+# 1) Réservation nominale -> 201 attendu
+curl -i -X POST http://localhost:4000/api/v1/bookings \
+  -H "Authorization: Bearer <TOKEN_SENDER>" -H "Content-Type: application/json" \
+  -d '{"parcelId":"<PARCEL_ID>","tripId":"<TRIP_ID>"}'
+
+# 2) Preuve du verrou : 2 réservations SIMULTANÉES qui dépassent la capacité
+#    -> exactement une 201, une 400, capacité jamais négative
+curl -s -o /dev/null -w "A=%{http_code}\n" -X POST http://localhost:4000/api/v1/bookings \
+  -H "Authorization: Bearer <TOKEN_SENDER>" -H "Content-Type: application/json" \
+  -d '{"parcelId":"<COLIS_A>","tripId":"<TRIP_10KG>"}' &
+curl -s -o /dev/null -w "B=%{http_code}\n" -X POST http://localhost:4000/api/v1/bookings \
+  -H "Authorization: Bearer <TOKEN_SENDER>" -H "Content-Type: application/json" \
+  -d '{"parcelId":"<COLIS_B>","tripId":"<TRIP_10KG>"}' &
+wait
+
+# 3) BUG-08 : refus d'autorisation -> 403
+curl -i -X PATCH http://localhost:4000/api/v1/trips/<TRIP_ID> \
+  -H "Authorization: Bearer <TOKEN_TIERS>" -H "Content-Type: application/json" -d '{"notes":"x"}'
+```
+
+## 13.9 Données de test créées en 50-4 (à purger)
+
+S'ajoutent à celles de §12.11, toutes en base **locale** :
+
+| Type | Identification | Quantité |
+|---|---|---|
+| Réservations | dont 1 sur le trajet Montreal→Paris (`disputed`) et 1 sur le trajet de concurrence | 2 |
+| Trajet | « concurrence » Montreal→Paris 10 kg (01/10/2026) | 1 |
+| Colis QA 50-4 | « 19kg », « concurrent A 6kg », « concurrent B 6kg » | 3 |
+| Paiement | 1 en `requires_action` + **1 session Stripe test** `cs_test_…` (expire seule) | 1 |
+| Messages | 2 (dont 1 signalé) | 2 |
+| Litige | 1 en `under_review` | 1 |
+
+> ⚠️ Rappel : **le compte admin QA `qa-admin-phase50@coligo.test` doit être
+> supprimé** avant toute recette. La session Stripe est en **mode test** et
+> expire d'elle-même — aucun encaissement.
+
+## 13.10 Prochaine étape
+
+1. **Lancer les 3 builds** (§13.8) — non lancés ici.
+2. **Compléter un paiement Stripe test dans un navigateur** (carte `4242 4242
+   4242 4242`) pour débloquer : `PAID` → payout `PAYABLE` → `PROCESSING` →
+   `PAID`, `refund_sender`, `partial_refund`, `release_traveler_payment` après
+   livraison confirmée. **C'est le dernier maillon non validé.**
+3. Tester l'**interface web/admin** dans un navigateur (jamais fait).
+4. BUG-09 et suppression des contrôleurs *stubs* (BUG-07) — hors urgence.
+5. **Purger les données de test et le compte admin QA.**
+6. Flutter : auth, profil, KYC, colis, trajets, matching, **réservation**,
+   messagerie, support, notifications et litiges sont désormais **vérifiés au
+   runtime**. Seule la **complétion du paiement** reste à confirmer.

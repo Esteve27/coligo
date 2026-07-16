@@ -159,12 +159,19 @@ Légende statut : `[ ]` à tester · `[m]` validé manuellement · `[a]` automat
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| 1 | Créer un ticket (sujet ≥ 5, description ≥ 20) | 201 ; message « Votre demande a été reçue » | [ ] |
-| 2 | `GET /support-tickets/me` | Uniquement ses tickets | [ ] |
-| 3 | `GET /support-tickets/:id` d'un autre utilisateur | 403 | [ ] |
-| 4 | Réponse admin (non interne) | Notification à l'utilisateur | [ ] |
-| 5 | Note interne admin | **Jamais** renvoyée à l'utilisateur | [ ] |
-| 6 | `PATCH .../admin/:id/status` (route `/status`, corps `{ status }`) | Statut mis à jour, notification honnête | [ ] |
+| 1 | Créer un ticket (`category` + `subject` + `description` non vides) | 201 ; message « Votre demande a été reçue » | [m] |
+| 2 | `GET /support-tickets/me` | Uniquement ses tickets | [m] |
+| 3 | `GET /support-tickets/:id` d'un autre utilisateur | 403 | [m] |
+| 4 | Réponse admin (non interne) | Notification à l'utilisateur | [m] |
+| 5 | Note interne admin (`isInternalNote: true`) | **Jamais** renvoyée à l'utilisateur | [m] |
+| 6 | `PATCH .../admin/:id/status` (route `/status`, corps `{ status }`) | Statut mis à jour, notification honnête | [m] |
+
+> **Correction DOC-01 (PHASE 50-4).** Cette checklist annonçait « sujet ≥ 5,
+> description ≥ 20 » : **c'était faux**. `CreateSupportTicketDto` n'impose
+> **aucun `MinLength`** — seulement `@IsNotEmpty()`, `subject` max 180 et
+> `description` max 4000. Vérifié en runtime : une description de 10 caractères
+> est acceptée (**201**). Le champ de note interne admin est **`isInternalNote`**.
+> Parcours validé manuellement en PHASE 50-3 (voir `manual-qa-run.md` §12.6).
 
 ---
 

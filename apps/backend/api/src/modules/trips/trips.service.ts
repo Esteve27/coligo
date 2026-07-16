@@ -1,5 +1,6 @@
 ﻿import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -177,7 +178,7 @@ export class TripsService {
     });
 
     if (userRole !== 'admin' && userId !== trip.travelerId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez modifier que vos propres trajets',
       );
     }
@@ -197,7 +198,7 @@ export class TripsService {
     });
 
     if (userRole !== 'admin' && userId !== trip.travelerId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez supprimer que vos propres trajets',
       );
     }

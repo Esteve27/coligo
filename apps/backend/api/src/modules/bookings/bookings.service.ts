@@ -132,11 +132,19 @@ export class BookingsService {
         throw new NotFoundException('Colis introuvable');
       }
 
+      /**
+       * Verrou pessimiste sur la ligne du trajet : il protège `availableWeightKg`
+       * contre deux réservations concurrentes (surréservation). Il doit rester.
+       *
+       * Aucune relation ne doit être chargée ici : TypeORM traduirait
+       * `relations` en LEFT JOIN, et PostgreSQL refuse `FOR UPDATE` sur le côté
+       * nullable d'une jointure externe (erreur 500 — BUG-06). Le voyageur est
+       * de toute façon inutile dans cette transaction : seule la colonne
+       * `trip.travelerId` est lue, et les relations complètes sont rechargées
+       * après le commit par `findOne(bookingId)`.
+       */
       const trip = await manager.findOne(TripEntity, {
         where: { id: tripId },
-        relations: {
-          traveler: true,
-        },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -512,7 +520,7 @@ export class BookingsService {
     }
 
     if (user.id !== parcel.senderId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul l’expéditeur du colis peut créer cette réservation',
       );
     }
@@ -556,7 +564,7 @@ export class BookingsService {
     ];
 
     if (travelerOnlyStatuses.includes(nextStatus) && !isTraveler) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul le voyageur peut avancer ce statut de livraison',
       );
     }
@@ -641,7 +649,7 @@ export class BookingsService {
     const isTraveler = user.id === booking.travelerId;
 
     if (!isSender && !isTraveler) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas annuler cette réservation',
       );
     }
@@ -656,7 +664,7 @@ export class BookingsService {
     }
 
     if (booking.travelerId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul le voyageur peut confirmer cette étape.',
       );
     }

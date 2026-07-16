@@ -1850,7 +1850,7 @@ export class PaymentsService {
     }
 
     if (booking.senderId !== user.id && booking.travelerId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez pas rembourser cette réservation',
       );
     }
@@ -1881,7 +1881,7 @@ export class PaymentsService {
     }
 
     if (booking.senderId !== user.id) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Seul l’expéditeur du colis peut initier ce paiement',
       );
     }

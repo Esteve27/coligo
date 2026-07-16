@@ -16,25 +16,30 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 
 ---
 
-## 🔴 STOP — À lire avant tout développement Flutter
+## ✅ État après PHASE 50-4 — à lire avant tout développement Flutter
 
-**Mise à jour PHASE 50-3 (2026-07-16) — QA marketplace runtime exécutée.**
+**Mise à jour PHASE 50-4 (2026-07-16) — BUG-06 corrigé, marketplace exercée.**
 
-> ### `POST /bookings` renvoie **500**. Aucune réservation n'est créable.
+> ### `POST /bookings` fonctionne — **201** (était 500)
 >
-> **BUG-06** — cause racine identifiée et prouvée (`FOR UPDATE` sur le côté
-> nullable d'un `LEFT JOIN`, refusé par PostgreSQL —
-> `bookings.service.ts:135-140`). Reproduit **3/3**, confirmé par les logs
-> PostgreSQL. Détail : [`phase-50-3-bugs.md`](../qa/phase-50-3-bugs.md).
+> **BUG-06 est corrigé** et le **verrou de capacité est conservé** (prouvé par un
+> test de concurrence : 2 réservations simultanées de 6 kg sur 10 kg → une 201,
+> une 400, capacité finale 4, **aucune surréservation**).
 >
-> **Conséquence directe pour le mobile :** les écrans **réservation, paiement,
-> wallet voyageur, payout, messagerie et litige** reposent sur un chemin qui
-> **n'a jamais fonctionné en runtime**. Leurs contrats (sections G à L) sont des
-> **lectures de code**, pas des faits vérifiés. **Ne codez pas ces écrans avant
-> la PHASE 50-4.**
+> **Désormais vérifiés au runtime :** réservation, messagerie, litiges, support,
+> notifications, KYC, colis, trajets, matching, auth, profil.
 >
-> **Ce qui est solide et prêt à coder :** auth, profil, KYC, colis, trajets,
-> matching, support, notifications — **tous vérifiés au runtime** ci-dessous.
+> ### ⚠️ Le seul maillon non validé : la **complétion du paiement**
+>
+> L'initiation fonctionne (**201**) et crée une **vraie session Stripe Checkout de
+> test** (`cs_test_…`). Mais Checkout est une **page hébergée** : la complétion
+> exige un navigateur + carte test. **Non testée.** En conséquence restent
+> **non vérifiés** : `PAID`, le cycle payout `PAYABLE → PROCESSING → PAID`, les
+> remboursements et `release_traveler_payment`.
+>
+> **Vous pouvez coder** : auth, profil, KYC, colis, trajets, matching,
+> **réservation**, messagerie, support, notifications, litiges.
+> **Attendez** pour : l'écran de **paiement** et le **wallet voyageur**.
 
 **Les deux blocages de PHASE 50-2 sont levés :**
 
@@ -89,19 +94,28 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
   `Token invalide ou expiré`) → purger le token, retour à l'écran de connexion.
 - **403** — authentifié mais non autorisé → message « accès refusé », **sans**
   déconnexion.
-- ⚠️ **Piège partiellement corrigé (BUG-03, PHASE 50-2)** — état réel vérifié :
+- ✅ **Sémantique 400/403 harmonisée (BUG-03 + BUG-08, PHASES 50-2 et 50-4)** —
+  état réel **vérifié au runtime** :
 
-  | Cas | Code | Statut |
-  |---|---|---|
-  | `PATCH` / `DELETE` colis d'autrui | **403** | ✅ corrigé |
-  | `POST /parcels` pour le compte d'autrui | **400** | ⚠️ reste 400 |
-  | Refus de propriété sur **trajets** | **400** | ⚠️ reste 400 |
+  | Cas | Code |
+  |---|---|
+  | `PATCH` / `DELETE` colis d'autrui | **403** ✅ |
+  | `POST /parcels` pour le compte d'autrui | **403** ✅ |
+  | `POST /trips` par un `sender` (rôle) | **403** ✅ |
+  | `PATCH` / `DELETE` trajet d'autrui | **403** ✅ |
+  | Paiement par un non-expéditeur | **403** ✅ |
+  | Avancer le statut de livraison sans être le voyageur | **403** ✅ |
+  | Capacité insuffisante / réservation non acceptée / payout prématuré | **400** (métier) ✅ |
+  | Ressource inexistante | **404** ✅ |
 
-  Les deux cas restants viennent de `account-access.service.ts` et
-  `trips.service.ts`, **hors périmètre de PHASE 50-2**.
-  **Règle mobile :** ne **pas** supposer que 400 = « erreur de formulaire ».
-  Certains 400 sont encore des refus d'autorisation. Afficher le `message` de
-  l'API plutôt qu'un texte générique déduit du code HTTP.
+  **La règle est désormais fiable :** **403** = authentifié mais interdit ·
+  **400** = payload invalide **ou règle métier non satisfaite** · **404** =
+  absent. Un intercepteur Flutter peut s'y fier.
+
+  ⚠️ **Nuance persistante :** un **400** peut signifier « corrige ton formulaire »
+  **ou** « l'état métier ne le permet pas encore » (ex. réservation pas encore
+  acceptée). **Afficher le `message` de l'API** plutôt qu'un texte générique
+  déduit du seul code HTTP.
 
 ---
 
@@ -381,29 +395,59 @@ aligné avec `packages/shared/src/index.ts`) :
 
 ## G. Réservations
 
-> ## 🔴 `POST /bookings` est CASSÉ — **500** (BUG-06)
-> Vérifié 3/3 en PHASE 50-3. **Aucune réservation n'est créable aujourd'hui.**
-> Cause : `FOR UPDATE` + `LEFT JOIN` refusé par PostgreSQL
-> (`bookings.service.ts:135-140`). **Toute cette section est donc théorique**, de
-> même que les sections H (paiements), J (messagerie) et L (litiges) qui en
-> dépendent. Correction prévue en **PHASE 50-4**.
+> ✅ **BUG-06 corrigé en PHASE 50-4** — `POST /bookings` renvoie **201**.
+> Section vérifiée au runtime.
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/bookings` | 🔴 **500 — CASSÉ (BUG-06)** |
-| GET | `/bookings` | ✅ 200 (`[]`) |
-| GET | `/bookings/:id` | ✅ **403** pour un non-participant (vérifié) |
-| PATCH | `/bookings/:id` | 🧪 |
+| POST | `/bookings` | ✅ **201** |
+| GET | `/bookings` | ✅ 200 |
+| GET | `/bookings/:id` | ✅ 200 participant / **403** tiers / 200 admin |
+| PATCH | `/bookings/:id` (`status`) | ✅ **200** (voyageur) · **403** (sender) |
 | PATCH | `/bookings/:id/cancel` | 🧪 |
 | PATCH | `/bookings/:id/cancel-with-refund` | 🧪 |
 | PATCH | `/bookings/:id/confirm-pickup` | 🧪 |
 | PATCH | `/bookings/:id/confirm-delivery` | 🧪 |
 | PATCH | `/bookings/:id/release-payment` | 🧪 |
 
-**Création** (❌ actuellement 500) : `{ "parcelId": "…", "tripId": "…" }` — tous
-les champs du DTO sont optionnels ❓ (`matchId`, `senderId`, `travelerId` aussi
-acceptés). Testé avec `{parcelId, tripId}` **et** avec `senderId`/`travelerId`
-explicites : **500 dans les deux cas**.
+**Création** ✅ : `{ "parcelId": "…", "tripId": "…" }` suffit (`matchId`,
+`senderId`, `travelerId` également acceptés — tous optionnels).
+
+**Réponse `201` — valeurs réelles observées :**
+
+```json
+{
+  "id": "1ab743c4-…", "status": "pending", "paymentStatus": "unpaid",
+  "currency": "USD",
+  "priceUsd": 18.99, "transportPriceUsd": 14, "platformFeeUsd": 7.09,
+  "platformFixedFeeUsd": 4.99, "platformCommissionUsd": 2.10,
+  "platformCommissionRate": 0.15, "travelerPayoutUsd": 11.90,
+  "pickupCode": "…", "deliveryCode": "…"
+}
+```
+
+> **Notes mobile vérifiées :**
+> - **Effets de bord** : la capacité du trajet est **décrémentée** (20 → 18) et le
+>   colis passe à **`booked`**. Rafraîchir ces deux écrans après réservation.
+> - **Capacité insuffisante → 400** (« Le poids disponible du trajet est
+>   insuffisant pour ce colis »). Protégé par un **verrou pessimiste** : en cas de
+>   réservations concurrentes, une seule passe — **pas de surréservation**.
+> - **Doublon** (même colis/trajet) → **400**.
+> - `pickupCode` / `deliveryCode` sont générés côté serveur : à afficher au bon
+>   participant au bon moment.
+
+### Cycle de vie vérifié
+
+**`pending` → (le voyageur accepte) → `accepted` → paiement possible**
+
+⚠️ **Enchaînement à respecter dans l'app** : `POST /payments/.../initiate` sur une
+réservation `pending` renvoie **400** (« Le paiement est autorisé seulement après
+acceptation du booking »). L'écran de paiement ne doit s'ouvrir qu'une fois la
+réservation **acceptée par le voyageur**.
+
+**Qui fait quoi** (vérifié) : seul le **voyageur** peut avancer
+`accepted`/`picked_up`/`in_transit`/`delivered` — un `sender` qui essaie reçoit
+**403**.
 
 **Statuts (`BookingStatus`)** : `pending` · `accepted` · `picked_up` ·
 `in_transit` · `delivered` · `cancelled` · `disputed`.
@@ -417,15 +461,16 @@ explicites : **500 dans les deux cas**.
 
 ## H. Paiements / wallet / payouts
 
-> 🔴 **Dépend de BUG-06.** Aucun paiement n'a pu être initié : il faut une
-> réservation. **Aucun appel Stripe n'a été émis** de toute la QA.
+> ⚠️ **Partiellement vérifié (50-4).** L'**initiation** fonctionne et crée une
+> **vraie session Stripe Checkout de test**. La **complétion exige un navigateur**
+> → `PAID`, payouts et remboursements restent **non vérifiés**.
 
 | Méthode | Chemin | Statut |
 |---|---|---|
 | GET | `/payments/me/wallet` | ✅ 200 |
-| GET | `/payments` | ✅ 200 (`[]`, scopé) |
+| GET | `/payments` | ✅ 200 (scopé) |
 | GET | `/payments/:id` | 🧪 |
-| POST | `/payments/bookings/:bookingId/initiate` | ⚠️ **400** pour un non-expéditeur (**devrait être 403** — BUG-08) · 🧪 cas nominal |
+| POST | `/payments/bookings/:bookingId/initiate` | ✅ **201** (réservation `accepted`) · **400** si `pending` · **403** si non-expéditeur |
 | POST | `/payments/create-checkout-session` | 🧪 |
 | POST | `/payments/confirm-checkout-session` | 🧪 |
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |
@@ -450,17 +495,56 @@ explicites : **500 dans les deux cas**.
 autre → `[]`. Un **200 avec tableau vide** est le comportement **normal** pour un
 expéditeur, ce n'est pas une erreur.
 
-**Distinction `PAYABLE` / `PROCESSING` / `PAID`** — 🧪 non testée en runtime :
-`PAYABLE` = **libérable**, dû mais **non versé** · `PROCESSING` = virement en
-cours · `PAID` = **réellement versé**, exige une référence de virement.
+**Distinction `PAYABLE` / `PROCESSING` / `PAID`** — 🧪 **cycle non testé** (dépend
+d'un paiement encaissé) : `PAYABLE` = **libérable**, dû mais **non versé** ·
+`PROCESSING` = virement en cours · `PAID` = **réellement versé**, exige une
+référence de virement.
+
+✅ **Garde-fou vérifié en 50-4 :** `POST /payouts/bookings/:id/prepare` avant
+encaissement → **400** « Le payout ne peut être préparé que pour un paiement au
+statut PAID ». Aucun payout n'a pu être créé prématurément.
+
+✅ **Wallet voyageur — honnêteté vérifiée.** Après réservation + paiement initié
+(non encaissé), le wallet du voyageur affiche :
+
+```json
+{"totalTransactions":1,"totalGrossUsd":18.99,"releasedUsd":0,
+ "pendingUsd":0,"refundedUsd":0,"inactiveUsd":11.9,"availableUsd":0}
+```
+
+`availableUsd: 0` et `releasedUsd: 0` : **rien n'est présenté comme versé**. Le
+montant dû apparaît en `inactiveUsd`.
 
 > **Règle mobile (produit) :** ne **jamais** afficher « payé » pour un payout
 > `PAYABLE`. Libellés honnêtes : « à libérer » / « en traitement » / « versé ».
+> Ne pas présenter `inactiveUsd` comme un solde disponible.
 
-**Paiement mobile** ❓ **non résolu** : le flux actuel est **Stripe Checkout web**
-(`create-checkout-session`). Il n'existe **aucun** endpoint de type
-PaymentIntent/PaymentSheet natif. Une app Flutter devrait ouvrir la session
-Checkout dans un navigateur/WebView et gérer le retour. **À trancher en 50-2** (§O).
+**Paiement mobile** ❓ **toujours non résolu — mais le flux est maintenant connu.**
+
+✅ **Vérifié en 50-4 :** `POST /payments/bookings/:id/initiate` sur une
+réservation `accepted` crée le paiement **et** une session Stripe Checkout de
+test. La réponse expose, dans `payment.metadata` :
+
+```json
+{
+  "mode": "stripe_test", "stripeReady": true,
+  "stripeCheckoutSessionId": "cs_test_…",
+  "stripeCheckoutUrl": "https://checkout.stripe.com/c/pay/cs_test_…",
+  "checkoutCreatedAt": "2026-07-16T11:00:23.401Z"
+}
+```
+
+Le paiement est alors en `status: "requires_action"` et la réservation en
+`paymentStatus: "pending"`.
+
+> **Conséquence pour Flutter :** il faut **ouvrir `stripeCheckoutUrl`** dans un
+> navigateur externe ou une WebView, puis gérer le retour. Il n'existe **aucun**
+> endpoint PaymentIntent/PaymentSheet natif → **pas de paiement in-app propre**
+> aujourd'hui. Le retour de Checkout implique des **deep links** (toujours ❌).
+> **Décision structurante à trancher avant de coder l'écran de paiement.**
+>
+> ⚠️ **Non vérifié :** ce qui se passe **après** un paiement réussi
+> (`confirm-checkout-session`, webhook, passage à `PAID`).
 
 ---
 
@@ -539,22 +623,38 @@ notification « KYC approuvé » → email **`skipped`** (mode console, aucun en
 
 ## J. Messagerie
 
-> 🔴 **Dépend de BUG-06.** La conversation est liée à une réservation : aucune
-> réservation créable ⇒ **aucun échange réel testé**. Seuls les **refus d'accès**
-> ont pu être vérifiés (sur une réservation préexistante en base).
+> ✅ **Section vérifiée de bout en bout en PHASE 50-4** sur une vraie réservation
+> (débloquée par la correction de BUG-06).
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| GET | `/messaging/conversations` | ✅ 200 (`[]`) |
+| GET | `/messaging/conversations` | ✅ 200 |
 | GET | `/messaging/unread-count` | ✅ 200 |
-| GET | `/messaging/bookings/:bookingId/messages` | ✅ **403** non-participant · 🧪 participant |
-| POST | `/messaging/bookings/:bookingId/messages` | ✅ **403** non-participant · 🧪 participant |
+| GET | `/messaging/bookings/:bookingId/messages` | ✅ 200 participant · **403** tiers |
+| POST | `/messaging/bookings/:bookingId/messages` | ✅ **201** participant · **403** tiers |
 | PATCH | `/messaging/messages/:id/read` | 🧪 |
-| PATCH | `/messaging/messages/:id/report` | 🧪 |
+| PATCH | `/messaging/messages/:id/report` | ✅ **200** · **400** sur son propre message |
 | GET | `/messaging/reports` · PATCH `/messages/:id/resolve-report` | ✅ 200 admin, **hors mobile** |
 
 **Cloisonnement ✅ vérifié :** un non-participant reçoit **403** (« Vous ne pouvez
 pas accéder à cette conversation. ») **en lecture comme en écriture**.
+
+**Structure d'un message ✅ confirmée** — clés réellement renvoyées :
+
+```
+id · bookingId · senderId · recipientId · content · status · moderationStatus
+· isReported · isRead · readAt · createdAt · updatedAt · sender · recipient
+```
+
+> **Confidentialité vérifiée :**
+> - **Aucun** `aiReason` / `aiRiskLevel` / `aiAnalysis` — l'analyse IA interne
+>   n'est **jamais** exposée à l'utilisateur ✅
+> - `sender` / `recipient` sont projetés en **`firstName` / `lastName`
+>   uniquement** — ni email ni téléphone ✅
+> - Signaler **son propre** message → **400** ✅
+>
+> La réponse de `GET /bookings/:id/messages` est un **objet** `{ booking, messages }`
+> (et non un tableau nu) — attention au parseur Flutter.
 
 **Envoi** : `{ "content": "…" }` — min 1, max 2000 caractères ; `clientReference`
 optionnel (max 120) ❓ *utile pour l'idempotence côté mobile — usage exact à confirmer*.
@@ -612,16 +712,30 @@ Un assistant IA existe (`POST /ai/support-chat`) ❓ — pertinence mobile à tr
 
 ## L. Litiges
 
-> 🔴 **Dépend de BUG-06.** Un litige exige un `bookingId` : aucune ouverture
-> réelle testée. Seul le **refus d'accès** a été vérifié.
+> ✅ **Ouverture vérifiée en PHASE 50-4.** Les **décisions financières** (refund /
+> release) restent 🧪 : elles exigent un paiement encaissé.
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/disputes` | ✅ **403** sur réservation d'autrui · 🧪 cas nominal |
-| GET | `/disputes/me` | ✅ 200 (`[]`) |
-| GET | `/disputes/:id` | 🧪 |
+| POST | `/disputes` | ✅ **201** participant · **403** tiers · **400** preuve invalide |
+| GET | `/disputes/me` | ✅ 200 |
+| GET | `/disputes/:id` | ✅ 200 participant |
 | GET | `/disputes` | ✅ 200 admin |
-| PATCH | `/disputes/:id/review` · `/resolve` | **admin — hors app utilisateur** |
+| PATCH | `/disputes/:id/review` | ✅ 200 admin · **403** non-admin — **hors mobile** |
+| PATCH | `/disputes/:id/resolve` | ✅ **403** non-admin · 🧪 décisions — **hors mobile** |
+
+**Effet vérifié :** ouvrir un litige bascule la réservation en **`disputed`** ✅.
+
+> ⚠️ `PATCH /disputes/:id/review` **ne prend aucun corps** : il bascule seulement
+> le litige en `under_review`. La note admin s'ajoute via `resolve` (`adminNote`).
+>
+> **Garde-fou produit vérifié ✅ :** `resolve` avec
+> `resolution: "release_traveler_payment"` **sans livraison confirmée** → **400**
+> (« Le paiement voyageur ne peut être libéré que si la livraison a été
+> confirmée »). Aucune fausse livraison, aucun faux payout possible.
+>
+> `resolution` (enum) : `none` · `refund_sender` · `release_traveler_payment` ·
+> `partial_refund` · `close_no_action`.
 
 **Création** :
 
@@ -768,8 +882,9 @@ donc en **polling**.
 | 8 | Réinitialisation de mot de passe | **Aucune route « mot de passe oublié »** | **Haute** |
 | 9 | Vérification d'email | `isEmailVerified` existe mais **aucun endpoint** ne le déclenche | Moyenne |
 | 10 | Suppression de compte | Exigence RGPD / stores (Apple & Google l'imposent) | **Haute** |
-| 11 | **`POST /bookings` cassé (500)** — BUG-06 | **La marketplace ne fonctionne pas** | **🔴 Bloquante** |
-| 12 | 4 contrôleurs non routés (`/wallets`, `/analytics`, `/insurance`, `/safescan`) → 404 — BUG-07 | Code mort trompeur pour le dev mobile | Moyenne |
+| 11 | ~~`POST /bookings` cassé (500)~~ — BUG-06 | ✅ **corrigé en 50-4** | — |
+| 12 | 4 contrôleurs `/wallets`, `/analytics`, `/insurance`, `/safescan` → **404** — BUG-07 | ✅ **tranché en 50-4 : hors MVP, non routés** (stubs sans guard). **Ne pas les utiliser** ; le wallet réel est `/payments/me/wallet` | — |
+| 15 | Complétion du paiement / passage à `PAID` | **Écran de paiement non finalisable** | **Haute** |
 | 13 | Bascule de rôle `sender ⇄ traveler` après inscription | Choix irréversible sans nouveau compte | Moyenne |
 | 14 | Textes serveur non localisés (`matchReasons`, `title`/`message` des notifications) | App multilingue impossible sans retraduction | Moyenne |
 
@@ -780,7 +895,7 @@ donc en **polling**.
 
 ---
 
-## État de vérification par domaine (après PHASE 50-3)
+## État de vérification par domaine (après PHASE 50-4)
 
 | Domaine | État | Prêt à coder en Flutter ? |
 |---|---|---|
@@ -790,29 +905,36 @@ donc en **polling**.
 | Colis | ✅ vérifié runtime | **Oui** |
 | Trajets | ✅ vérifié runtime | **Oui** |
 | Matching | ✅ vérifié runtime | **Oui** |
+| **Réservations** | ✅ **vérifié runtime (50-4)** | **Oui** |
+| **Messagerie** | ✅ **vérifié runtime (50-4)** | **Oui** |
+| **Litiges** (ouverture) | ✅ **vérifié runtime (50-4)** | **Oui** |
 | Support | ✅ vérifié runtime | **Oui** |
 | Notifications | ✅ vérifié runtime | **Oui** |
-| **Réservations** | 🔴 **cassé (500)** | **Non** |
-| **Paiements / wallet / payout** | ⛔ non testé | **Non** |
-| **Messagerie** | ⚠️ refus d'accès seuls | **Non** |
-| **Litiges** | ⚠️ refus d'accès seuls | **Non** |
+| Codes d'erreur 400/403/404 | ✅ harmonisés et vérifiés | **Oui** |
+| **Paiement — initiation** | ✅ vérifié (session Stripe test créée) | ⚠️ partiel |
+| **Paiement — complétion / `PAID`** | ⛔ **non testé** (navigateur requis) | **Non** |
+| **Wallet voyageur / payouts** | ⚠️ garde-fous vérifiés ; cycle non testé | **Non** |
+| Endpoints morts (`/wallets`…) | ❌ **n'existent pas** — ne pas utiliser | — |
 
 ## Prochaine étape
 
-**PHASE 50-3 est faite.** Le compte admin QA existe, le KYC voyageur est approuvé,
-et le premier trajet du projet a été publié. Le verrou « compte admin » est levé.
+**PHASE 50-4 est faite.** BUG-06 est corrigé (verrou de capacité conservé, prouvé
+par test de concurrence) et BUG-08 harmonise 400/403. La marketplace est
+désormais exercée **de l'inscription au litige**.
 
-**Le verrou restant est unique et net : BUG-06.**
+**Le dernier maillon non validé : la complétion du paiement.**
 
-1. **PHASE 50-4 — corriger `POST /bookings`** (`FOR UPDATE` + `LEFT JOIN`), **sans
-   supprimer le verrou de capacité** du trajet.
-2. Rejouer ensuite réservation → paiement → wallet → payout → messagerie → litige.
-   Tant que ce n'est pas fait, les sections G à L restent des **lectures de code**.
-3. Trancher **refresh token** et **paiement mobile** (§O.3, §O.4) : ces décisions
-   structurent l'architecture Flutter et coûtent cher à changer après coup.
+1. **Compléter un paiement Stripe test dans un navigateur** (carte
+   `4242 4242 4242 4242`) pour débloquer `PAID`, le cycle payout
+   `PAYABLE → PROCESSING → PAID`, les remboursements et
+   `release_traveler_payment` après livraison confirmée.
+2. **Trancher le paiement mobile** (§O.4) : WebView sur `stripeCheckoutUrl` +
+   deep link de retour, ou nouvel endpoint natif. **Décision structurante.**
+3. **Trancher le refresh token** (§O.3) : JWT 7 jours sans renouvellement.
 
 > Les statuts 🧪 et ❓ doivent passer à ✅ avant de coder l'écran correspondant.
 > Un contrat honnête vaut mieux qu'un contrat complet : ne codez pas contre un 🧪.
 >
-> **Il est possible de démarrer Flutter sur auth + profil + KYC + colis + trajets
-> + matching** — ces domaines sont vérifiés. Mais **pas** sur réservation/paiement.
+> **Flutter peut démarrer sur tout le parcours** — auth, KYC, colis, trajets,
+> matching, réservation, messagerie, support, notifications, litiges.
+> **Seuls l'écran de paiement et le wallet voyageur doivent attendre.**

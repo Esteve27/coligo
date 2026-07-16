@@ -24,7 +24,8 @@ export class AccountAccessService {
 
   async assertCanCreateParcel(actor: AccessActor, senderId?: string) {
     if (actor.role !== UserRole.ADMIN && senderId && actor.id !== senderId) {
-      throw new BadRequestException(
+      // Refus d'autorisation (usurpation de compte), pas une erreur de payload.
+      throw new ForbiddenException(
         'Vous ne pouvez publier un colis que pour votre propre compte.',
       );
     }
@@ -55,11 +56,13 @@ export class AccountAccessService {
       actor.role !== UserRole.ADMIN &&
       actor.role !== UserRole.TRAVELER
     ) {
-      throw new BadRequestException('Seul un voyageur peut publier un trajet.');
+      // Refus lié au rôle : l'utilisateur est authentifié mais non autorisé.
+      throw new ForbiddenException('Seul un voyageur peut publier un trajet.');
     }
 
     if (actor.role !== UserRole.ADMIN && travelerId && actor.id !== travelerId) {
-      throw new BadRequestException(
+      // Refus d'autorisation (usurpation de compte), pas une erreur de payload.
+      throw new ForbiddenException(
         'Vous ne pouvez publier un trajet que pour votre propre compte.',
       );
     }
