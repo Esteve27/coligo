@@ -29,13 +29,23 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 > **Désormais vérifiés au runtime :** réservation, messagerie, litiges, support,
 > notifications, KYC, colis, trajets, matching, auth, profil.
 >
-> ### ⚠️ Le seul maillon non validé : la **complétion du paiement**
+> ### ⚠️ Le seul maillon non validé : la **complétion du paiement** (PHASE 50-5)
 >
 > L'initiation fonctionne (**201**) et crée une **vraie session Stripe Checkout de
-> test** (`cs_test_…`). Mais Checkout est une **page hébergée** : la complétion
-> exige un navigateur + carte test. **Non testée.** En conséquence restent
-> **non vérifiés** : `PAID`, le cycle payout `PAYABLE → PROCESSING → PAID`, les
-> remboursements et `release_traveler_payment`.
+> test** — **vérifiée directement chez Stripe** (`livemode: false`,
+> `payment_status: unpaid`, `amount_total: 2599` = `priceUsd`). Mais Checkout est
+> une **page hébergée par Stripe** : sa complétion exige un navigateur, et Stripe
+> **ne fournit aucune API** pour la compléter. **Non testée.**
+>
+> Restent donc **non vérifiés** : `PAID`, le cycle payout
+> `PAYABLE → PROCESSING → PAID`, les remboursements, `release_traveler_payment`,
+> **et tout le cycle de livraison** (`confirm-pickup` est refusé tant que le
+> paiement n'est pas validé).
+>
+> ✅ **En revanche, tous les garde-fous financiers sont vérifiés** : avant
+> encaissement, payout / refund / release / pickup sont **tous refusés
+> proprement**, et `confirm-checkout-session` **ne marque jamais payé** sans
+> confirmation de Stripe.
 >
 > **Vous pouvez coder** : auth, profil, KYC, colis, trajets, matching,
 > **réservation**, messagerie, support, notifications, litiges.
@@ -471,6 +481,11 @@ réservation **acceptée par le voyageur**.
 | GET | `/payments` | ✅ 200 (scopé) |
 | GET | `/payments/:id` | 🧪 |
 | POST | `/payments/bookings/:bookingId/initiate` | ✅ **201** (réservation `accepted`) · **400** si `pending` · **403** si non-expéditeur |
+| POST | `/payments/create-checkout-session` | ✅ **201** — alias de `initiate` (`{ bookingId }`) |
+| POST | `/payments/confirm-checkout-session` | ✅ **201** — `{ paid: false }` si non payé · **403** si non-payeur · 🧪 cas payé |
+| PATCH | `/payments/:id/mark-paid` | 🔴 **400 pour tous (BUG-10)** — admin-only, **hors mobile** |
+| PATCH | `/payments/bookings/:id/refund` | ✅ **400** si non payé · 🧪 cas payé |
+| PATCH | `/payments/bookings/:id/release` | ✅ **400** si livraison non confirmée · 🧪 |
 | POST | `/payments/create-checkout-session` | 🧪 |
 | POST | `/payments/confirm-checkout-session` | 🧪 |
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |
@@ -500,9 +515,21 @@ d'un paiement encaissé) : `PAYABLE` = **libérable**, dû mais **non versé** �
 `PROCESSING` = virement en cours · `PAID` = **réellement versé**, exige une
 référence de virement.
 
-✅ **Garde-fou vérifié en 50-4 :** `POST /payouts/bookings/:id/prepare` avant
-encaissement → **400** « Le payout ne peut être préparé que pour un paiement au
-statut PAID ». Aucun payout n'a pu être créé prématurément.
+✅ **Garde-fous vérifiés (50-4 et 50-5) — la chaîne complète est verrouillée
+derrière l'encaissement :**
+
+| Action avant paiement encaissé | Résultat |
+|---|---|
+| `POST /payouts/bookings/:id/prepare` | **400** « ...que pour un paiement au statut PAID » |
+| `PATCH /payments/bookings/:id/refund` | **400** « Cette réservation n'est pas payée » |
+| `PATCH /payments/bookings/:id/release` | **400** « ...qu'après livraison confirmée » |
+| `PATCH /bookings/:id/confirm-pickup` | **400** « ...tant que le paiement n'est pas validé » |
+
+> ⚠️ **Règle produit majeure pour le mobile :** le **paiement conditionne tout le
+> cycle de livraison**. `confirm-pickup` — et donc `in_transit`,
+> `confirm-delivery`, `release` — sont **inaccessibles tant que le paiement n'est
+> pas validé**. Les écrans « remise du colis » ne doivent s'activer qu'après
+> `booking.paymentStatus === 'paid'`.
 
 ✅ **Wallet voyageur — honnêteté vérifiée.** Après réservation + paiement initié
 (non encaissé), le wallet du voyageur affiche :
@@ -537,14 +564,39 @@ test. La réponse expose, dans `payment.metadata` :
 Le paiement est alors en `status: "requires_action"` et la réservation en
 `paymentStatus: "pending"`.
 
-> **Conséquence pour Flutter :** il faut **ouvrir `stripeCheckoutUrl`** dans un
-> navigateur externe ou une WebView, puis gérer le retour. Il n'existe **aucun**
-> endpoint PaymentIntent/PaymentSheet natif → **pas de paiement in-app propre**
-> aujourd'hui. Le retour de Checkout implique des **deep links** (toujours ❌).
-> **Décision structurante à trancher avant de coder l'écran de paiement.**
+### Flux de paiement complet ✅ **documenté** (PHASE 50-5)
+
+```
+POST /payments/bookings/:id/initiate        (réservation "accepted" obligatoire)
+   -> 201 · payment.status = requires_action · booking.paymentStatus = pending
+   -> metadata.stripeCheckoutUrl = https://checkout.stripe.com/c/pay/cs_test_…
+   -> [PAGE HÉBERGÉE STRIPE — saisie de la carte]
+   -> redirection success_url : /bookings?payment=success&session_id=cs_test_…
+   -> POST /payments/confirm-checkout-session { sessionId }
+   -> payment.status = paid   [🧪 étape non vérifiée]
+```
+
+**`success_url` / `cancel_url` actuels** (vérifiés) :
+`http://localhost:3000/bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`
+et `…?payment=cancelled` — **codés en dur vers le web** (`STRIPE_WEB_APP_URL`).
+
+**`POST /payments/confirm-checkout-session`** ✅ vérifié : interroge Stripe et
+**ne marque payé que si Stripe répond `paid`**. Sinon → `201` avec
+`{ paid: false, stripePaymentStatus: "unpaid", message: "Le paiement Stripe n'est
+pas encore confirmé." }`. **Aucun faux `PAID` possible.** Non-payeur → **403**.
+
+> **Conséquence pour Flutter — décision structurante non tranchée :**
+> - **Option A (recommandée MVP)** : WebView / navigateur externe sur
+>   `stripeCheckoutUrl`, puis appel de `confirm-checkout-session` au retour.
+>   ✅ **Le backend est déjà prêt et vérifié — zéro développement serveur.**
+>   ❌ Exige des **deep links** (`success_url` doit devenir configurable : il
+>   pointe aujourd'hui en dur vers `localhost:3000`).
+> - **Option B** : PaymentSheet natif (`flutter_stripe`) → ❌ **aucun endpoint
+>   PaymentIntent** aujourd'hui, backend à écrire + nouvelle dépendance.
 >
-> ⚠️ **Non vérifié :** ce qui se passe **après** un paiement réussi
-> (`confirm-checkout-session`, webhook, passage à `PAID`).
+> ⚠️ **Non vérifié :** tout ce qui suit un paiement réussi (passage à `PAID`,
+> webhook). Le **webhook** n'a pas pu être testé (Stripe CLI absente) — il sera
+> **indispensable en production** si l'utilisateur ferme l'app pendant le paiement.
 
 ---
 
@@ -835,9 +887,11 @@ donc en **polling**.
 3. **Refresh token** ❌ — JWT 7 j, aucun renouvellement. Décider : (a) implémenter
    un refresh, (b) assumer une reconnexion tous les 7 jours. Impacte directement
    l'architecture d'auth Flutter. **Toujours ouvert.**
-4. **Paiement mobile** ❓ — Stripe Checkout web (WebView + retour) ou nouvel
-   endpoint PaymentIntent natif ? Aucun support natif aujourd'hui.
-   **Toujours ouvert.**
+4. **Paiement mobile** ❓ — **flux entièrement documenté en 50-5**, mais **décision
+   non prise** : (A) WebView sur `stripeCheckoutUrl` — *backend déjà prêt, exige
+   des deep links* — ou (B) PaymentIntent/PaymentSheet natif — *backend à écrire
+   + dépendance*. **Recommandation : A pour le MVP.** Voir
+   [`phase-50-5-payment.md`](../qa/phase-50-5-payment.md) §9.1.
 
 ### Importants
 
@@ -859,8 +913,11 @@ donc en **polling**.
     8 Mo, JPEG/PNG/PDF (selfie : JPEG/PNG). `Dio`/`http` gèrent nativement.
 12. **Stockage token sécurisé** — `flutter_secure_storage` (Keychain / Keystore).
     **Jamais** en `SharedPreferences`.
-13. **Deep links** ❌ — aucun schéma défini. Nécessaires pour le retour de
-    paiement Stripe Checkout (lié au point 4).
+13. **Deep links** ❌ — aucun schéma défini, et **désormais bloquants** :
+    `success_url` / `cancel_url` pointent **en dur** vers `http://localhost:3000`
+    (vérifié). Il faut un schéma applicatif (`coligo://payment/success`) **et**
+    rendre ces URLs configurables côté backend (`STRIPE_WEB_APP_URL`).
+    **Prérequis de l'option A du point 4.**
 14. **Rôle admin non nécessaire dans l'app utilisateur** ✅ — toutes les routes
     `/admin/**`, `/audit-logs`, `/payouts/:id/*`, `/kyc/:id/review`,
     `/disputes/:id/resolve` sont **hors périmètre mobile** (403 vérifié pour un
@@ -884,7 +941,9 @@ donc en **polling**.
 | 10 | Suppression de compte | Exigence RGPD / stores (Apple & Google l'imposent) | **Haute** |
 | 11 | ~~`POST /bookings` cassé (500)~~ — BUG-06 | ✅ **corrigé en 50-4** | — |
 | 12 | 4 contrôleurs `/wallets`, `/analytics`, `/insurance`, `/safescan` → **404** — BUG-07 | ✅ **tranché en 50-4 : hors MVP, non routés** (stubs sans guard). **Ne pas les utiliser** ; le wallet réel est `/payments/me/wallet` | — |
-| 15 | Complétion du paiement / passage à `PAID` | **Écran de paiement non finalisable** | **Haute** |
+| 15 | Complétion du paiement / passage à `PAID` | **Écran de paiement non finalisable** — à lever manuellement dans un navigateur | **Haute** |
+| 16 | **Webhook Stripe non testé** (Stripe CLI absente) | Si l'app est fermée pendant le paiement, **rien ne confirme** — indispensable en production | **Haute** |
+| 17 | `PATCH /payments/:id/mark-paid` cassé (400) — **BUG-10** | Voie de secours admin morte ; **hors mobile** | Basse |
 | 13 | Bascule de rôle `sender ⇄ traveler` après inscription | Choix irréversible sans nouveau compte | Moyenne |
 | 14 | Textes serveur non localisés (`matchReasons`, `title`/`message` des notifications) | App multilingue impossible sans retraduction | Moyenne |
 
@@ -911,9 +970,11 @@ donc en **polling**.
 | Support | ✅ vérifié runtime | **Oui** |
 | Notifications | ✅ vérifié runtime | **Oui** |
 | Codes d'erreur 400/403/404 | ✅ harmonisés et vérifiés | **Oui** |
-| **Paiement — initiation** | ✅ vérifié (session Stripe test créée) | ⚠️ partiel |
-| **Paiement — complétion / `PAID`** | ⛔ **non testé** (navigateur requis) | **Non** |
+| **Paiement — initiation + Checkout** | ✅ vérifié (session Stripe test réelle, confirmée chez Stripe) | ⚠️ partiel |
+| **Paiement — complétion / `PAID`** | ⛔ **non testé** (page hébergée Stripe → navigateur requis) | **Non** |
+| **Garde-fous financiers** | ✅ **tous vérifiés** (refus avant encaissement) | — |
 | **Wallet voyageur / payouts** | ⚠️ garde-fous vérifiés ; cycle non testé | **Non** |
+| **Cycle de livraison** (pickup→delivered) | ⛔ **verrouillé derrière le paiement** | **Non** |
 | Endpoints morts (`/wallets`…) | ❌ **n'existent pas** — ne pas utiliser | — |
 
 ## Prochaine étape

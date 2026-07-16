@@ -967,3 +967,113 @@ S'ajoutent à celles de §12.11, toutes en base **locale** :
 6. Flutter : auth, profil, KYC, colis, trajets, matching, **réservation**,
    messagerie, support, notifications et litiges sont désormais **vérifiés au
    runtime**. Seule la **complétion du paiement** reste à confirmer.
+
+> ✅ **Fait en PHASE 50-5 — voir §14.**
+
+---
+
+# 14. PHASE 50-5 — Validation paiement Stripe test + cycle financier
+
+**Date :** 2026-07-16 · **Nature :** QA runtime. **Aucun code modifié.**
+**Détail complet :** [`phase-50-5-payment.md`](./phase-50-5-payment.md)
+
+## 14.1 Résultat
+
+**Le paiement n'a PAS été complété.** Stripe Checkout est une **page hébergée par
+Stripe** : sa complétion exige un **navigateur**, impossible en ligne de commande.
+Stripe **ne fournit aucune API** pour compléter une Checkout Session.
+
+**Tout ce qui précède l'encaissement est validé. Tout ce qui en dépend reste non
+testé.** Aucun `PAID` inventé, aucun payout `PAID`, aucune écriture directe en
+base, aucun contournement de Stripe.
+
+## 14.2 Environnement — ✅ testé OK
+
+`sk_test_` ✅ · **0 clé `sk_live`** ✅ · webhook secret présent ✅ · health 200 ✅ ·
+**Stripe CLI absente** ⛔ (webhook local impossible).
+
+## 14.3 Objets QA utilisés
+
+| Élément | Valeur |
+|---|---|
+| Booking | `838fad3a-5e56-4d63-82c6-790031c3b878` |
+| Payment | `03d1bcdb-f2b5-4971-ba87-ca096918bd3b` |
+| Session Stripe | `cs_test_a16QFd20DqqWC0jpvOBYikhKXoV1732EqOnbCBFCnJ5G96wZNrACXdkYm9` |
+| Montant | **25,99 $** = 3 kg × 7 $ (21) + 4,99 fixe · commission 3,15 · payout 17,85 |
+
+## 14.4 Statuts par étape
+
+| Étape | Statut | Résultat |
+|---|---|---|
+| Réservation + acceptation voyageur | ✅ **testé OK** | 201 → `accepted` |
+| Initiation paiement | ✅ **testé OK** | **201**, `requires_action`, `booking.paymentStatus: pending` |
+| Session Stripe créée | ✅ **testé OK** | `cs_test_…`, **vérifiée chez Stripe** : `livemode: false`, `payment_status: unpaid`, `amount_total: 2599` = `priceUsd` |
+| **Métadonnées Stripe** | ✅ **testé OK** | commission `3.15`, frais fixes `4.99`, payout `17.85` **bien transmis** |
+| Secrets exposés | ✅ **aucun** | ni `sk_`, ni `whsec_` |
+| Wallets avant paiement | ✅ **testé OK** | `releasedUsd: 0`, `availableUsd: 0` |
+| **Complétion du paiement** | ⛔ **NON TESTÉ** | **navigateur requis** — étapes fournies |
+| `payment.status = paid` | ⛔ **non testé** | dépend du point ci-dessus |
+| `booking.paymentStatus = paid` | ⛔ **non testé** | idem |
+| Wallet après paiement | ⛔ **non testé** | idem |
+| Payout `PAYABLE/PROCESSING/PAID` | ⛔ **non testé** | exige `PAID` |
+| Refund / partial refund | ⛔ **non testé** | exige un paiement encaissé |
+| Cycle livraison + release | ⛔ **non testé** | **verrouillé derrière le paiement** |
+| Litige financier | ⛔ **non testé** | exige un paiement encaissé |
+| Webhook Stripe | ⛔ **non testé** | Stripe CLI absente |
+| Emails | ✅ **testé OK** | mode console → `skipped`, **0 email réel** |
+
+## 14.5 Garde-fous financiers — ✅ **tous vérifiés**
+
+Le résultat le plus important : **rien ne fuit avant l'encaissement.**
+
+| Action | Code | Verdict |
+|---|---|---|
+| `confirm-checkout-session` avant paiement | 201 `paid: false` | **ne marque PAS payé** ✅ |
+| `payouts/.../prepare` | **400** | « ...que pour un paiement au statut PAID » ✅ |
+| `payments/.../refund` | **400** | « Cette réservation n'est pas payée » ✅ |
+| `payments/.../release` | **400** | « ...qu'après livraison confirmée » ✅ |
+| `bookings/.../confirm-pickup` | **400** | « ...tant que le paiement n'est pas validé » ✅ |
+| `confirm-checkout-session` par un non-payeur | **403** | ✅ |
+| Payouts créés | **0** | ✅ |
+
+> **Découverte :** le **paiement verrouille tout le cycle de livraison**
+> (`pickup → in_transit → delivered → release`). Impossible de simuler une
+> livraison pour déclencher un versement.
+
+## 14.6 Bug trouvé
+
+**BUG-10 — 🟠 `PATCH /payments/:id/mark-paid` inutilisable (400 pour tous, admin
+inclus).** `MarkPaymentPaidDto` n'a **aucun décorateur class-validator** ; avec
+`target: ES2022` le champ est défini sur l'instance et `forbidNonWhitelisted` le
+rejette. Même famille que BUG-01. **Non corrigé** : hors du « strictement
+nécessaire », et c'est le chemin de **contournement de Stripe** — décision
+explicite requise. Correctif fourni dans
+[`phase-50-5-payment.md`](./phase-50-5-payment.md) §8.
+
+## 14.7 Blocages
+
+| # | Blocage | Levée |
+|---|---|---|
+| 1 | **Complétion Checkout** — page hébergée Stripe | **Navigateur** — 5 min, §4 de `phase-50-5-payment.md` |
+| 2 | **Webhook** — Stripe CLI absente | Installer la CLI ou un tunnel |
+| 3 | Cycle livraison / payout / refund / litige financier | Dépendent du blocage n°1 |
+
+## 14.8 Données de test créées en 50-5 (à purger)
+
+| Type | Identification | Qté |
+|---|---|---|
+| Trajet | `dc1253e7-…` Montreal→Paris 30 kg (01/11/2026) | 1 |
+| Colis | « QA 50-5 colis paiement » 3 kg | 1 |
+| Réservation | `838fad3a-…` (`accepted`) | 1 |
+| Paiement | `03d1bcdb-…` (`requires_action`) | 1 |
+| Session Stripe test | `cs_test_…` — **expire le 2026-07-17 ~07:48**, aucun encaissement | 1 |
+
+> Aucun payout, aucun remboursement, aucun email réel. La session Stripe expire
+> d'elle-même.
+
+## 14.9 Prochaine étape
+
+**Une seule action bloquante : compléter le paiement dans le navigateur**
+(carte `4242 4242 4242 4242`, date future, CVC quelconque) — voir
+[`phase-50-5-payment.md`](./phase-50-5-payment.md) §4. Le web confirme
+**automatiquement** au retour. Ensuite, tout l'aval devient testable.
