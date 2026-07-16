@@ -483,7 +483,7 @@ réservation **acceptée par le voyageur**.
 | POST | `/payments/bookings/:bookingId/initiate` | ✅ **201** (réservation `accepted`) · **400** si `pending` · **403** si non-expéditeur |
 | POST | `/payments/create-checkout-session` | ✅ **201** — alias de `initiate` (`{ bookingId }`) |
 | POST | `/payments/confirm-checkout-session` | ✅ **201** — `{ paid: false }` si non payé · **403** si non-payeur · 🧪 cas payé |
-| PATCH | `/payments/:id/mark-paid` | 🔴 **400 pour tous (BUG-10)** — admin-only, **hors mobile** |
+| PATCH | `/payments/:id/mark-paid` | ✅ **débloqué en 52-1** (était 400) — **admin-only**, **hors mobile** |
 | PATCH | `/payments/bookings/:id/refund` | ✅ **400** si non payé · 🧪 cas payé |
 | PATCH | `/payments/bookings/:id/release` | ✅ **400** si livraison non confirmée · 🧪 |
 | POST | `/payments/create-checkout-session` | 🧪 |
@@ -491,7 +491,8 @@ réservation **acceptée par le voyageur**.
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |
 | POST | `/payments/webhook` | Stripe → serveur, **jamais appelé par le mobile** |
 | GET | `/payouts` · `/payouts/:id` | ✅ 200 (scopé par rôle) |
-| PATCH | `/payouts/:id/processing` \| `/mark-paid` \| `/failed` | admin, **hors mobile** |
+| PATCH | `/payouts/:id/processing` \| `/failed` | admin, **hors mobile** |
+| PATCH | `/payouts/:id/mark-paid` | ✅ **débloqué en 52-1** (était **400 pour tous**) — admin, **hors mobile** · 🧪 cycle non exercé |
 
 **Structure wallet vérifiée ✅ :**
 
@@ -821,7 +822,8 @@ Les décisions admin (`refund_sender`, `partial_refund`,
 | PATCH | `/notifications/me/read-all` | ✅ **200** |
 | PATCH | `/notifications/:id/read` | ✅ **200** · **403** sur celle d'autrui |
 | PATCH | `/notifications/:id/archive` | 🧪 |
-| GET | `/notifications` · `/notifications/:id` · POST | admin / interne ❓ |
+| GET | `/notifications` · `/notifications/:id` | admin ❓ |
+| POST | `/notifications` | ✅ **débloqué en 52-1** (était 400) — **admin-only** (403 sinon), **hors mobile** |
 
 **Payload réel ✅ confirmé :**
 
@@ -943,7 +945,8 @@ donc en **polling**.
 | 12 | 4 contrôleurs `/wallets`, `/analytics`, `/insurance`, `/safescan` → **404** — BUG-07 | ✅ **tranché en 50-4 : hors MVP, non routés** (stubs sans guard). **Ne pas les utiliser** ; le wallet réel est `/payments/me/wallet` | — |
 | 15 | Complétion du paiement / passage à `PAID` | **Écran de paiement non finalisable** — à lever manuellement dans un navigateur | **Haute** |
 | 16 | **Webhook Stripe non testé** (Stripe CLI absente) | Si l'app est fermée pendant le paiement, **rien ne confirme** — indispensable en production | **Haute** |
-| 17 | `PATCH /payments/:id/mark-paid` cassé (400) — **BUG-10** | Voie de secours admin morte ; **hors mobile** | Basse |
+| 17 | ~~`PATCH /payments/:id/mark-paid` cassé (400) — **BUG-10**~~ | ✅ **corrigé en 52-1** (ainsi que `mark-payout-paid` et `POST /notifications`) | — |
+| 18 | 5 endpoints à corps **non validé** (`type` TS au lieu d'une classe) : `/ai/*`, `confirm-pickup`/`confirm-delivery`, `create-checkout-session`, `confirm-checkout-session` | Entrée non bornée ; incohérent avec le reste de l'API. Aucune faille connue (validation manuelle en service) | Moyenne |
 | 13 | Bascule de rôle `sender ⇄ traveler` après inscription | Choix irréversible sans nouveau compte | Moyenne |
 | 14 | Textes serveur non localisés (`matchReasons`, `title`/`message` des notifications) | App multilingue impossible sans retraduction | Moyenne |
 

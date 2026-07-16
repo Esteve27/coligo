@@ -304,7 +304,7 @@ Stripe nominal ne l'utilise pas. **Aucun risque de sécurité** — l'endpoint e
 admin-only (`validateManualPaymentMarkPaidAccess` lève bien un
 `ForbiddenException`, code déjà correct).
 
-**Correction proposée (non appliquée) :**
+**Correction proposée (non appliquée en 50-5) :**
 
 ```ts
 import { IsOptional, IsString, MaxLength } from 'class-validator';
@@ -317,16 +317,26 @@ export class MarkPaymentPaidDto {
 }
 ```
 
-**Pourquoi ce n'est PAS corrigé dans cette phase :**
+**Pourquoi ce n'était PAS corrigé en 50-5 :**
 
-1. Le périmètre n'autorise `payments/**` que « si correction **strictement
-   nécessaire** » — or l'objectif (valider le **vrai** cycle Stripe) ne l'exige pas.
+1. Le périmètre n'autorisait `payments/**` que « si correction **strictement
+   nécessaire** » — or l'objectif (valider le **vrai** cycle Stripe) ne l'exigeait pas.
 2. Cet endpoint est **précisément le chemin de contournement de Stripe**
    (`simulation: true`). Le réactiver silencieusement pendant une phase dont la
-   règle centrale est « ne jamais inventer un `PAID` » mérite une **décision
+   règle centrale est « ne jamais inventer un `PAID` » méritait une **décision
    explicite**.
 
-➡️ **À arbitrer en PHASE 50-6.**
+> ## ✅ CORRIGÉ EN PHASE 52-1 (2026-07-16)
+>
+> La correction ci-dessus a été **appliquée telle quelle** et vérifiée au runtime :
+> `PATCH /payments/:id/mark-paid` renvoie désormais **404** sur un UUID
+> inexistant (au lieu de 400) et **403** pour un non-admin sur un vrai paiement.
+>
+> ⚠️ **L'endpoint reste une constatation manuelle hors Stripe**
+> (`simulation: true`, `mode: 'manual_test'`). Il n'a **pas** été utilisé pour
+> marquer un paiement payé : le paiement `03d1bcdb-…` est **toujours en
+> `requires_action`**. Le §4 (complétion navigateur) reste **la seule voie
+> honnête** vers un `PAID` réel. Voir `manual-qa-run.md` §15.
 
 ---
 

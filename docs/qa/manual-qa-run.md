@@ -1077,3 +1077,153 @@ explicite requise. Correctif fourni dans
 (carte `4242 4242 4242 4242`, date future, CVC quelconque) — voir
 [`phase-50-5-payment.md`](./phase-50-5-payment.md) §4. Le web confirme
 **automatiquement** au retour. Ensuite, tout l'aval devient testable.
+
+---
+
+# 15. PHASE 52-1 — Correction DTO financiers / notifications
+
+**Date :** 2026-07-16 · **Nature :** correction ciblée + QA runtime.
+**Origine :** [`PHASE 51 — Audit global`] (A-01, A-05, A-06).
+
+> ⚠️ **Cette phase ne valide PAS le cycle financier.** Elle **débloque** trois
+> endpoints qui étaient inutilisables. **Le paiement Stripe n'a toujours pas été
+> complété dans un navigateur** — `PAID`, wallet après paiement, payout
+> `PAYABLE → PROCESSING → PAID`, refunds et litige financier restent **NON
+> TESTÉS**. Voir §14 et [`phase-50-5-payment.md`](./phase-50-5-payment.md) §4.
+
+## 15.1 Cause racine (une seule pour les trois)
+
+Trois DTO utilisés en `@Body()` ne portaient **aucun décorateur class-validator**.
+Avec `target: ES2022`, TypeScript **définit réellement** les champs sur
+l'instance (valeur `undefined`). La `ValidationPipe` globale
+(`main.ts` : `whitelist: true, forbidNonWhitelisted: true`) considère toute
+propriété **non décorée** comme non whitelistée et la **rejette** — même quand le
+client n'envoie rien.
+
+Résultat : **400 systématique, pour tout le monde, y compris admin, même avec un
+corps vide.** Même famille que BUG-01 (`role` à l'inscription).
+
+**Contre-preuve dans le même module :** `MarkPayoutFailedDto` **porte** ses
+décorateurs → `PATCH /payouts/:id/failed` a toujours fonctionné.
+
+## 15.2 Endpoints corrigés — avant / après (vérifié runtime)
+
+| Endpoint | Avant | Après | Test |
+|---|---|---|---|
+| `PATCH /payouts/:id/mark-paid` | **400** `property providerTransferId should not exist` | **404** « Versement introuvable » | UUID inexistant, admin, corps `{}` |
+| `PATCH /payments/:id/mark-paid` | **400** `property providerPaymentIntentId should not exist` | **404** « Transaction de paiement introuvable » | idem |
+| `POST /notifications` | **400** `property title should not exist` (×6 champs) | **400 propre par champ** puis **404** « Utilisateur cible introuvable » sur payload valide | corps `{}` puis payload valide |
+
+**Le 404 est le résultat attendu et souhaitable** : la validation DTO passe, le
+service prend le relais et refuse **sans muter** quoi que ce soit.
+
+## 15.3 Fichiers modifiés (3 DTO uniquement)
+
+- `apps/backend/api/src/modules/payouts/dto/mark-payout-paid.dto.ts`
+- `apps/backend/api/src/modules/payments/dto/mark-payment-paid.dto.ts`
+- `apps/backend/api/src/modules/notifications/dto/create-notification.dto.ts`
+
+**Aucun service, aucun contrôleur, aucune règle métier modifiés.**
+
+## 15.4 Règles métier — inchangées et documentées
+
+**`PATCH /payouts/:id/mark-paid`** (`payouts.service.ts:166-214`) :
+1. **admin uniquement** (`validateAdmin` → 403) ;
+2. déjà `PAID` → renvoyé tel quel (idempotent) ;
+3. statut ≠ `PENDING` → **400** « Un versement doit d'abord être mis en
+   traitement avant d'être marqué payé » — la machine à états
+   `PAYABLE → PENDING(processing) → PAID` est **préservée** ;
+4. **référence de virement obligatoire** : `dto.providerTransferId` **ou** la
+   valeur déjà stockée ; sinon **400**. → le champ DTO **reste optionnel**, la
+   règle est portée par le service (**non déplacée, non modifiée**) ;
+5. écrit `transferMode: 'manual_external'` — aucun transfert Stripe automatique.
+
+**`PATCH /payments/:id/mark-paid`** (`payments.service.ts:322+`) :
+1. **admin uniquement** (403) ; 2. idempotent si déjà `PAID` ;
+3. refus si `CANCELLED`/`FAILED`/`REFUNDED` ;
+4. écrit `simulation: true, mode: 'manual_test'` — **constatation manuelle hors
+   Stripe**, à ne jamais utiliser pour valider un encaissement réel ;
+5. `confirm-checkout-session` **inchangé** (chemin Stripe réel).
+
+**`POST /notifications`** (`notifications.service.ts:29`) :
+1. **admin uniquement** (403) ; 2. `validateCreateDto` conservé (titre ≥ 3,
+   message ≥ 5) — les décorateurs **reprennent ces règles à l'identique** ;
+3. `userId` inexistant → **404** ; 4. défauts `type: system`, `channel: in_app`,
+   `status: unread` inchangés.
+
+> Les **9 services internes** (bookings, payments, payouts, kyc, disputes,
+> support, messaging, reviews, notifications) appellent `createForUser()`
+> **directement**, sans ValidationPipe : ils ne sont **pas** affectés. Leur
+> protection reste `validateCreateDto`, conservée.
+
+## 15.5 Tests runtime exécutés
+
+**Sécurité — préservée :**
+
+```
+payouts/mark-paid    non-admin -> 403
+payments/mark-paid   non-admin (vrai paiement) -> 403  "Seul un administrateur peut..."
+notifications POST   non-admin -> 403
+notifications POST   sans token -> 401
+```
+
+**Validation — propre et stricte :**
+
+```
+userId non-UUID        -> 400  "userId must be a UUID"
+type invalide          -> 400  "type must be one of: booking, payment, payout, dispute, kyc, review, system"
+champ inconnu (status) -> 400  "property status should not exist"   <- whitelist TOUJOURS strict
+```
+
+**Aucune mutation :** le paiement QA `03d1bcdb-…` était en `requires_action`
+**avant** et **après** la tentative non-admin — vérifié en base.
+
+## 15.6 Ce qui est corrigé / ce qui ne l'est pas
+
+| ✅ Corrigé | ⛔ Toujours NON validé |
+|---|---|
+| Les 3 endpoints passent la validation | **Paiement Stripe complété** (navigateur requis) |
+| Admin-only préservé (403) | `payment.status = paid` |
+| Règles métier intactes | `booking.paymentStatus = paid` |
+| Whitelist toujours strict | Wallet **après** paiement |
+| Build backend `EXIT=0` | Payout `PAYABLE → PROCESSING → PAID` **de bout en bout** |
+| | `refund_sender` / `partial_refund` |
+| | Litige financier |
+| | Webhook Stripe |
+
+> **`mark-payout-paid` est débloqué, mais le cycle payout n'a PAS été exercé** :
+> il exige un paiement encaissé, donc l'étape navigateur. **Aucun payout n'a été
+> créé ni marqué payé pendant cette phase.**
+
+## 15.7 DTO suspects restants (non corrigés — hors périmètre)
+
+| Fichier | Constat | Risque |
+|---|---|---|
+| `modules/admin/dto/admin-dashboard-response.dto.ts` | 60 propriétés, 0 décorateur | **Aucun** — DTO de **réponse**, jamais utilisé en `@Body()` (vérifié) |
+
+**Problème inverse — 5 endpoints sans AUCUNE validation.** Leur corps est typé
+par un **`type` TypeScript** (pas une classe) : la ValidationPipe **ne valide
+rien du tout**.
+
+| Endpoint | Type |
+|---|---|
+| `POST /ai/moderation-test` | `ModerationTestBody` |
+| `POST /ai/support-chat` | `SupportChatBody` |
+| `PATCH /bookings/:id/confirm-pickup` · `/confirm-delivery` | `ConfirmBookingCodeBody` |
+| `POST /payments/create-checkout-session` | `CreateCheckoutSessionBody` |
+| `POST /payments/confirm-checkout-session` | `ConfirmCheckoutSessionBody` |
+
+**Prouvé :** `confirm-checkout-session` avec un champ `champ_bidon` → **accepté**
+(aucun 400), la requête atteint Stripe. Les services valident manuellement
+(« sessionId est obligatoire »), donc **pas de faille connue**, mais l'entrée est
+**non bornée** et incohérente avec le reste de l'API. **À arbitrer.**
+
+> Observation annexe : l'erreur Stripe brute est renvoyée au client
+> (`"No such checkout.session: cs_test_inexistant_qa"`). Aucun secret exposé,
+> mais un message interne fuit.
+
+## 15.8 Prochaine étape
+
+**Inchangée : compléter le paiement test dans un navigateur** — c'est **la seule
+action** qui débloque le reste. Le maillon final (`mark-payout-paid`) est
+désormais **prêt à être exercé**.
