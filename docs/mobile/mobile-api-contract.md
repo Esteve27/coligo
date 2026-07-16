@@ -16,9 +16,27 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 
 ---
 
-## ⚠️ À lire avant tout développement Flutter
+## 🔴 STOP — À lire avant tout développement Flutter
 
-**Mise à jour PHASE 50-2 (2026-07-16) — les deux blocages sont levés.**
+**Mise à jour PHASE 50-3 (2026-07-16) — QA marketplace runtime exécutée.**
+
+> ### `POST /bookings` renvoie **500**. Aucune réservation n'est créable.
+>
+> **BUG-06** — cause racine identifiée et prouvée (`FOR UPDATE` sur le côté
+> nullable d'un `LEFT JOIN`, refusé par PostgreSQL —
+> `bookings.service.ts:135-140`). Reproduit **3/3**, confirmé par les logs
+> PostgreSQL. Détail : [`phase-50-3-bugs.md`](../qa/phase-50-3-bugs.md).
+>
+> **Conséquence directe pour le mobile :** les écrans **réservation, paiement,
+> wallet voyageur, payout, messagerie et litige** reposent sur un chemin qui
+> **n'a jamais fonctionné en runtime**. Leurs contrats (sections G à L) sont des
+> **lectures de code**, pas des faits vérifiés. **Ne codez pas ces écrans avant
+> la PHASE 50-4.**
+>
+> **Ce qui est solide et prêt à coder :** auth, profil, KYC, colis, trajets,
+> matching, support, notifications — **tous vérifiés au runtime** ci-dessous.
+
+**Les deux blocages de PHASE 50-2 sont levés :**
 
 1. ✅ **`POST /auth/register` accepte désormais `role`**, limité à `sender` ou
    `traveler` (défaut `sender`, `admin` rejeté en 400). Vérifié au runtime.
@@ -28,8 +46,10 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 **Ce qui conditionne encore le parcours voyageur :**
 
 - 🔒 **Publier un trajet exige un compte KYC vérifié** — règle métier volontaire
-  (`TRAVELER_KYC_REQUIRED`, HTTP **403**), **pas un bug**. Un voyageur fraîchement
-  inscrit reçoit :
+  (`TRAVELER_KYC_REQUIRED`, HTTP **403**), **pas un bug**. ✅ **Confirmé de bout en
+  bout en 50-3** : après approbation KYC par un admin, le même voyageur publie son
+  trajet (**201**). La règle et sa levée sont donc toutes deux vérifiées.
+  Un voyageur non vérifié reçoit :
   ```json
   {"code":"TRAVELER_KYC_REQUIRED","status":"active",
    "message":"Votre identité doit être vérifiée avant de proposer un trajet.",
@@ -248,21 +268,24 @@ avant d'afficher une liste mobile (§O).
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/trips` | 🔒 **403 `TRAVELER_KYC_REQUIRED`** — rôle OK, KYC requis |
+| POST | `/trips` | ✅ **201** (voyageur **KYC approuvé**) · 🔒 **403** si KYC non vérifié |
 | GET | `/trips` | ✅ 200 |
-| GET | `/trips/:id` | 🧪 |
-| PATCH | `/trips/:id` | 🧪 |
-| DELETE | `/trips/:id` | 🧪 |
+| GET | `/trips/:id` | ✅ 200 — voyageur projeté **sans email ni téléphone** |
+| PATCH | `/trips/:id` | 🧪 (exige KYC — `assertCanModifyTrip`) |
+| DELETE | `/trips/:id` | 🧪 (idem) |
 
 **Deux barrières successives sur `POST /trips` :**
 
 1. ~~**Rôle**~~ — ✅ **levée en PHASE 50-2**. Un compte inscrit en `traveler`
    franchit désormais `account-access.service.ts:58`. *(Avant : `400 « Seul un
    voyageur peut publier un trajet. »` pour tout le monde.)*
+   ⚠️ Un `sender` qui tente reçoit toujours **400** (et non 403) → **BUG-08**.
 2. **KYC** — 🔒 **toujours active, par conception.** Un voyageur non vérifié reçoit
    **403 `TRAVELER_KYC_REQUIRED`** (`account-access.service.ts:78`). La même règle
    s'applique à la **modification/suppression** d'un trajet
-   (`assertCanModifyTrip`).
+   (`assertCanModifyTrip`). ✅ **Levée vérifiée en 50-3** : une fois le KYC
+   approuvé, `POST /trips` → **201**, `status: "published"`, `availableWeightKg`
+   conforme à la demande.
 
 > **Conséquence produit pour Flutter :** le tunnel voyageur est
 > **inscription → KYC → soumission → approbation admin → publication de trajet**.
@@ -292,40 +315,84 @@ n'a pu être créé.
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| GET | `/matching/parcel/:parcelId/suggestions` | ✅ 200 (`[]`) |
-| GET | `/matching/trip/:tripId/suggestions` | 🧪 |
+| GET | `/matching/parcel/:parcelId/suggestions` | ✅ **200 avec résultat réel** |
+| GET | `/matching/trip/:tripId/suggestions` | ✅ **200** |
 | GET | `/matching` · `/matching/:id` · POST `/matching` | 🧪 |
 
-Champs annoncés par la checklist QA : `matchScore`, `matchReasons`,
-`estimatedPriceUsd`, `availableWeightKg` — ❓ **structure non confirmée**
-(réponse vide faute de trajets).
+### Structure de réponse ✅ **confirmée en runtime (50-3)**
 
-**Règles de matching** (lues dans le code, 🧪 non vérifiées en runtime) :
-capacité < poids ⇒ exclu (éliminatoire) · pays départ/arrivée doivent
-correspondre · trajet à date passée exclu · voyageur = expéditeur exclu.
+```json
+[{
+  "trip":   { /* objet trajet complet */ },
+  "parcel": { /* objet colis — destinataire masqué si non propriétaire */ },
+  "score": 100,
+  "matchScore": 100,
+  "isCompatible": true,
+  "availableWeightKg": 20,
+  "estimatedPriceUsd": 18.99,
+  "reasons": {
+    "sameDepartureCountry": true, "sameArrivalCountry": true,
+    "sameDepartureCity": true,    "sameArrivalCity": true,
+    "enoughWeight": true,         "acceptedCategory": true
+  },
+  "matchReasons": [
+    "Pays de départ et d’arrivée compatibles", "Même ville de départ",
+    "Même ville d’arrivée", "Capacité disponible suffisante", "Catégorie acceptée"
+  ]
+}]
+```
+
+> **Notes mobile :**
+> - `score` et `matchScore` sont **redondants** (même valeur). `reasons` (objet
+>   booléen, pour la logique) et `matchReasons` (tableau de chaînes **déjà
+>   traduites en français**, pour l'affichage) coexistent. ⚠️ `matchReasons` n'est
+>   **pas localisé** : une app multilingue devra reconstruire ses libellés à
+>   partir de `reasons`.
+> - **Sécurité vérifiée ✅** : demander les suggestions du colis **d'un tiers** →
+>   **403**. Aucune fuite du destinataire.
+> - Dans le sens **trajet → colis**, le colis est projeté **sans `recipientName`
+>   ni `recipientPhone`** ✅.
+
+**Règles de matching** (lues dans le code — ⛔ **non testées** : un seul trajet en
+base) : capacité < poids ⇒ exclu · pays départ/arrivée doivent correspondre ·
+trajet à date passée exclu · voyageur = expéditeur exclu.
 
 **Prix estimé** — `COLIGO_PRICING` (`apps/backend/api/src/common/constants/pricing.constants.ts`,
 aligné avec `packages/shared/src/index.ts`) :
 
-| Constante | Valeur |
-|---|---|
-| `PRICE_PER_KG_USD` | **6.99** |
-| `PLATFORM_FIXED_FEE_USD` | **4.99** |
-| `PLATFORM_COMMISSION_RATE` | **0.15** |
+| Constante | Valeur | Rôle réel |
+|---|---|---|
+| `PRICE_PER_KG_USD` | **6.99** | ⚠️ **valeur par défaut seulement** |
+| `PLATFORM_FIXED_FEE_USD` | **4.99** | toujours appliquée |
+| `PLATFORM_COMMISSION_RATE` | **0.15** | commission sur la part transport |
 
-> **Règle mobile :** ne **jamais** recalculer le prix dans Flutter. Afficher
-> `estimatedPriceUsd` renvoyé par l'API. Ces constantes servent uniquement à
-> **expliquer** le prix à l'écran.
+> ⚠️ **Piège vérifié en runtime — 6,99 $ n'est qu'un défaut.**
+> `calculateColigoPrice(weightKg, pricePerKgUsd = 6.99)` utilise le
+> **`pricePerKgUsd` du trajet** dès qu'il est fourni.
+> **Constaté :** colis 2 kg sur un trajet à `pricePerKgUsd: 7` →
+> `estimatedPriceUsd = 18.99` (= 2 × **7** + 4,99), et **non** 18,97
+> (= 2 × 6,99 + 4,99).
+>
+> **Règle mobile :** ne **jamais** recalculer le prix dans Flutter — un calcul en
+> dur avec 6,99 $ afficherait un **montant faux**. Afficher `estimatedPriceUsd`
+> renvoyé par l'API. Ces constantes ne servent qu'à **expliquer** le prix.
 
 ---
 
 ## G. Réservations
 
+> ## 🔴 `POST /bookings` est CASSÉ — **500** (BUG-06)
+> Vérifié 3/3 en PHASE 50-3. **Aucune réservation n'est créable aujourd'hui.**
+> Cause : `FOR UPDATE` + `LEFT JOIN` refusé par PostgreSQL
+> (`bookings.service.ts:135-140`). **Toute cette section est donc théorique**, de
+> même que les sections H (paiements), J (messagerie) et L (litiges) qui en
+> dépendent. Correction prévue en **PHASE 50-4**.
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/bookings` | 🧪 (dépend de BUG-02) |
+| POST | `/bookings` | 🔴 **500 — CASSÉ (BUG-06)** |
 | GET | `/bookings` | ✅ 200 (`[]`) |
-| GET | `/bookings/:id` | 🧪 |
+| GET | `/bookings/:id` | ✅ **403** pour un non-participant (vérifié) |
 | PATCH | `/bookings/:id` | 🧪 |
 | PATCH | `/bookings/:id/cancel` | 🧪 |
 | PATCH | `/bookings/:id/cancel-with-refund` | 🧪 |
@@ -333,8 +400,10 @@ aligné avec `packages/shared/src/index.ts`) :
 | PATCH | `/bookings/:id/confirm-delivery` | 🧪 |
 | PATCH | `/bookings/:id/release-payment` | 🧪 |
 
-**Création** : `{ "parcelId": "…", "tripId": "…" }` (tous les champs du DTO sont
-optionnels ❓ — `matchId`, `senderId`, `travelerId` également acceptés).
+**Création** (❌ actuellement 500) : `{ "parcelId": "…", "tripId": "…" }` — tous
+les champs du DTO sont optionnels ❓ (`matchId`, `senderId`, `travelerId` aussi
+acceptés). Testé avec `{parcelId, tripId}` **et** avec `senderId`/`travelerId`
+explicites : **500 dans les deux cas**.
 
 **Statuts (`BookingStatus`)** : `pending` · `accepted` · `picked_up` ·
 `in_transit` · `delivered` · `cancelled` · `disputed`.
@@ -348,12 +417,15 @@ optionnels ❓ — `matchId`, `senderId`, `travelerId` également acceptés).
 
 ## H. Paiements / wallet / payouts
 
+> 🔴 **Dépend de BUG-06.** Aucun paiement n'a pu être initié : il faut une
+> réservation. **Aucun appel Stripe n'a été émis** de toute la QA.
+
 | Méthode | Chemin | Statut |
 |---|---|---|
 | GET | `/payments/me/wallet` | ✅ 200 |
 | GET | `/payments` | ✅ 200 (`[]`, scopé) |
 | GET | `/payments/:id` | 🧪 |
-| POST | `/payments/bookings/:bookingId/initiate` | 🧪 |
+| POST | `/payments/bookings/:bookingId/initiate` | ⚠️ **400** pour un non-expéditeur (**devrait être 403** — BUG-08) · 🧪 cas nominal |
 | POST | `/payments/create-checkout-session` | 🧪 |
 | POST | `/payments/confirm-checkout-session` | 🧪 |
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |
@@ -394,14 +466,17 @@ Checkout dans un navigateur/WebView et gérer le retour. **À trancher en 50-2**
 
 ## I. KYC
 
+> ✅ **Section entièrement vérifiée au runtime en PHASE 50-3** (upload → soumission
+> → lecture → review admin → `isKycVerified: true`).
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/kyc/uploads` | 🧪 (multipart) |
-| POST | `/kyc/submit` | 🧪 |
+| POST | `/kyc/uploads` | ✅ **201** (multipart) |
+| POST | `/kyc/submit` | ✅ **201** |
 | GET | `/kyc/me` | ✅ 200 |
-| GET | `/kyc/files/:fileId` | 🧪 |
+| GET | `/kyc/files/:fileId` | ✅ 200 propriétaire / **403** tiers / 200 admin |
 | GET | `/kyc/:id` | 🧪 |
-| PATCH | `/kyc/:id/review` | admin, **hors mobile** |
+| PATCH | `/kyc/:id/review` | ✅ 200 (admin) — **hors mobile** |
 
 **`POST /kyc/uploads`** — `multipart/form-data` :
 - champ fichier : **`file`** · champ `kind` : `document_front` \| `document_back`
@@ -409,10 +484,19 @@ Checkout dans un navigateur/WebView et gérer le retour. **À trancher en 50-2**
 - **Taille max : 8 Mo** (`KYC_MAX_FILE_BYTES = 8 * 1024 * 1024`).
 - **Types acceptés** : documents → `image/jpeg`, `image/png`, `application/pdf` ;
   **selfie → `image/jpeg`, `image/png` uniquement (pas de PDF)**.
-- Validation par **magic bytes** : un fichier renommé est **refusé**, et un
-  `mimetype` déclaré incohérent avec la signature réelle est refusé.
+- Validation par **magic bytes** ✅ **vérifié** : un fichier texte renommé `.png`
+  est **refusé (400)** « Format de fichier non reconnu. Formats acceptés : JPG,
+  PNG ou PDF. » Un `mimetype` déclaré incohérent avec la signature réelle est refusé.
+- ✅ **Vérifié** : un **PDF en `selfie_with_document` est refusé (400)**
+  (« La photo de vérification doit être une image JPG ou PNG. ») alors qu'il est
+  **accepté en `document_front` (201)**. Le sélecteur de fichier mobile doit donc
+  **filtrer différemment selon le `kind`**.
+- `kind` invalide → **400** ✅.
 - Limite : **20 uploads / 60 s** → gérer le **429**.
-- Réponse : **`fileId` opaque** — aucun `storagePath` n'est jamais exposé.
+- Réponse ✅ **vérifiée** — **`fileId` opaque**, aucun `storagePath` :
+  ```json
+  {"fileId":"3012a27f-…","kind":"document_front","mimeType":"image/png","sizeBytes":70}
+  ```
 
 **`POST /kyc/submit`** :
 
@@ -428,29 +512,49 @@ Checkout dans un navigateur/WebView et gérer le retour. **À trancher en 50-2**
 }
 ```
 
+**Réponse `POST /kyc/submit`** ✅ — `201`, `status: "pending"`.
+⚠️ **BUG-09** : la réponse contient aussi `documentFrontUrl: null`,
+`documentBackUrl: null`, `selfieUrl: null` — **champs hérités inutilisés**. Le
+mobile doit s'appuyer **uniquement** sur les `*FileId`.
+
 **`GET /kyc/me`** ✅ — ⚠️ renvoie **200 avec un corps vide** quand aucun dossier
 n'existe (ni `{}` ni `null` explicite). **Le parseur Flutter doit gérer un corps
-vide sans planter.**
+vide sans planter.** Après soumission : `status: "pending"` ✅.
 
 **Statuts (`KycStatus`)** : `pending` · `under_review` · `approved` · `rejected`.
 
-**`GET /kyc/files/:fileId`** : flux binaire (`Content-Type` réel du fichier,
-`Cache-Control: no-store, private`). Propriétaire ou admin **uniquement** ;
-tiers → **403** 🧪.
+**`GET /kyc/files/:fileId`** ✅ **vérifié** : flux binaire (`Content-Type` réel,
+`Cache-Control: no-store, private`). **Propriétaire → 200** · **tiers → 403**
+(« Accès refusé à ce fichier. ») · **admin → 200**.
+
+**Cycle complet vérifié :** soumission → notification « Vérification d'identité
+soumise » → review admin `approved` → **`isKycVerified: true`** sur le profil →
+notification « KYC approuvé » → email **`skipped`** (mode console, aucun envoi).
+
+> **Note produit :** l'approbation KYC est **manuelle (admin)**. Le mobile doit
+> gérer l'attente : l'utilisateur reste en `pending` jusqu'à décision humaine, et
+> **ne peut pas publier de trajet** entre-temps.
 
 ---
 
 ## J. Messagerie
 
+> 🔴 **Dépend de BUG-06.** La conversation est liée à une réservation : aucune
+> réservation créable ⇒ **aucun échange réel testé**. Seuls les **refus d'accès**
+> ont pu être vérifiés (sur une réservation préexistante en base).
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| GET | `/messaging/conversations` | ✅ 200 |
+| GET | `/messaging/conversations` | ✅ 200 (`[]`) |
 | GET | `/messaging/unread-count` | ✅ 200 |
-| GET | `/messaging/bookings/:bookingId/messages` | 🧪 |
-| POST | `/messaging/bookings/:bookingId/messages` | 🧪 |
+| GET | `/messaging/bookings/:bookingId/messages` | ✅ **403** non-participant · 🧪 participant |
+| POST | `/messaging/bookings/:bookingId/messages` | ✅ **403** non-participant · 🧪 participant |
 | PATCH | `/messaging/messages/:id/read` | 🧪 |
 | PATCH | `/messaging/messages/:id/report` | 🧪 |
-| GET | `/messaging/reports` · PATCH `/messages/:id/resolve-report` | admin, **hors mobile** |
+| GET | `/messaging/reports` · PATCH `/messages/:id/resolve-report` | ✅ 200 admin, **hors mobile** |
+
+**Cloisonnement ✅ vérifié :** un non-participant reçoit **403** (« Vous ne pouvez
+pas accéder à cette conversation. ») **en lecture comme en écriture**.
 
 **Envoi** : `{ "content": "…" }` — min 1, max 2000 caractères ; `clientReference`
 optionnel (max 120) ❓ *utile pour l'idempotence côté mobile — usage exact à confirmer*.
@@ -468,20 +572,39 @@ signaler son propre message est refusé.
 
 ## K. Support
 
+> ✅ **Section vérifiée de bout en bout en PHASE 50-3** (création → réponse admin →
+> note interne → statut → notification).
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/support-tickets` | 🧪 |
+| POST | `/support-tickets` | ✅ **201**, `status: "open"` |
 | GET | `/support-tickets/me` | ✅ 200 |
-| GET | `/support-tickets/:id` | 🧪 |
-| POST | `/support-tickets/:id/messages` | 🧪 |
+| GET | `/support-tickets/:id` | ✅ 200 propriétaire / **403** tiers |
+| POST | `/support-tickets/:id/messages` | 🧪 (réponse **utilisateur**) |
 | GET | `/support-tickets` | ❓ admin ou utilisateur — à confirmer |
-| `/support-tickets/admin/**` | admin → **403** vérifié ✅ | hors mobile |
+| `/support-tickets/admin/**` | ✅ 200 admin · **403** non-admin | hors mobile |
 
 **Création** : `{ "category": <enum>, "subject": "…", "description": "…", "priority": <enum optionnel> }`
-— `subject` max 180 ; `description` **min 20** (selon `critical-paths.md`) ❓.
 
-> **Règle mobile :** les **notes internes admin** ne doivent **jamais** apparaître
-> côté utilisateur (🧪 à vérifier en 50-2).
+**`category`** (requis) : `booking` · `payment` · `dispute` · `parcel` · `trip` ·
+`account` · `technical` · `other`
+**`priority`** (optionnel) : `low` · `normal` · `high` · `urgent`
+**`status`** : `open` · `in_progress` · `resolved` · `closed`
+
+> ⚠️ **Correction documentaire (DOC-01).** `critical-paths.md` annonce
+> « sujet ≥ 5, description ≥ 20 » : **c'est faux**. Le DTO n'impose **aucun
+> `MinLength`** — seulement `@IsNotEmpty()`, `subject` max 180, `description`
+> max 4000. **Vérifié** : `description: "trop court"` (10 car.) → **201**.
+> Le mobile doit donc **valider côté client** s'il veut un minimum réel.
+
+> **Règle mobile — ✅ vérifiée en 50-3 :** les **notes internes admin** ne sont
+> **jamais** exposées à l'utilisateur. Testé avec une note interne explicite
+> (`isInternalNote: true`) : absente de la vue utilisateur, visible côté admin.
+> ⚠️ Le champ est **`isInternalNote`** (et non `isInternal`) — champ **admin
+> uniquement**, hors périmètre mobile.
+
+**Notification vérifiée** : une réponse admin publique génère « Réponse du support
+ColiGo » côté utilisateur ✅.
 
 Un assistant IA existe (`POST /ai/support-chat`) ❓ — pertinence mobile à trancher.
 
@@ -489,12 +612,15 @@ Un assistant IA existe (`POST /ai/support-chat`) ❓ — pertinence mobile à tr
 
 ## L. Litiges
 
+> 🔴 **Dépend de BUG-06.** Un litige exige un `bookingId` : aucune ouverture
+> réelle testée. Seul le **refus d'accès** a été vérifié.
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/disputes` | 🧪 |
-| GET | `/disputes/me` | ✅ 200 |
+| POST | `/disputes` | ✅ **403** sur réservation d'autrui · 🧪 cas nominal |
+| GET | `/disputes/me` | ✅ 200 (`[]`) |
 | GET | `/disputes/:id` | 🧪 |
-| GET | `/disputes` | admin |
+| GET | `/disputes` | ✅ 200 admin |
 | PATCH | `/disputes/:id/review` · `/resolve` | **admin — hors app utilisateur** |
 
 **Création** :
@@ -520,18 +646,35 @@ Les décisions admin (`refund_sender`, `partial_refund`,
 
 ## M. Notifications
 
+> ✅ **Section vérifiée en PHASE 50-3** avec de vraies notifications (KYC, support).
+
 | Méthode | Chemin | Statut |
 |---|---|---|
-| GET | `/notifications/me` | ✅ 200 (`[]`) |
-| GET | `/notifications/me/unread-count` | ✅ 200 |
-| PATCH | `/notifications/me/read-all` | 🧪 |
-| PATCH | `/notifications/:id/read` | 🧪 |
+| GET | `/notifications/me` | ✅ **200 avec données réelles** |
+| GET | `/notifications/me/unread-count` | ✅ 200 — `{"unread": 2}` → `{"unread": 0}` |
+| PATCH | `/notifications/me/read-all` | ✅ **200** |
+| PATCH | `/notifications/:id/read` | ✅ **200** · **403** sur celle d'autrui |
 | PATCH | `/notifications/:id/archive` | 🧪 |
 | GET | `/notifications` · `/notifications/:id` · POST | admin / interne ❓ |
 
-**Types et payload** ❓ **non confirmés** — aucune notification n'existait en base
-pendant la session. À documenter en 50-2 depuis
-`notifications.entity.ts`.
+**Payload réel ✅ confirmé :**
+
+```json
+{
+  "id": "0fbba864-…",
+  "userId": "47d7ff63-…",
+  "title": "Vérification d’identité soumise",
+  "message": "Votre vérification d’identité a été soumise. Elle sera examinée…",
+  "type": "kyc",
+  "channel": "in_app",
+  "status": "…"
+}
+```
+
+**Types observés en runtime :** `kyc` (soumission, approbation), support
+(« Réponse du support ColiGo »). ⚠️ `title` et `message` sont **rédigés en
+français côté serveur** — le mobile ne peut pas les localiser ; il faudrait
+s'appuyer sur `type`. **Liste exhaustive des types : à confirmer.**
 
 **Push** ❌ : **aucune infrastructure push** (pas de FCM/APNs, aucun endpoint
 d'enregistrement de device token). Les notifications sont **in-app uniquement**,
@@ -625,6 +768,10 @@ donc en **polling**.
 | 8 | Réinitialisation de mot de passe | **Aucune route « mot de passe oublié »** | **Haute** |
 | 9 | Vérification d'email | `isEmailVerified` existe mais **aucun endpoint** ne le déclenche | Moyenne |
 | 10 | Suppression de compte | Exigence RGPD / stores (Apple & Google l'imposent) | **Haute** |
+| 11 | **`POST /bookings` cassé (500)** — BUG-06 | **La marketplace ne fonctionne pas** | **🔴 Bloquante** |
+| 12 | 4 contrôleurs non routés (`/wallets`, `/analytics`, `/insurance`, `/safescan`) → 404 — BUG-07 | Code mort trompeur pour le dev mobile | Moyenne |
+| 13 | Bascule de rôle `sender ⇄ traveler` après inscription | Choix irréversible sans nouveau compte | Moyenne |
+| 14 | Textes serveur non localisés (`matchReasons`, `title`/`message` des notifications) | App multilingue impossible sans retraduction | Moyenne |
 
 > Les points **8, 9 et 10** ont été identifiés en auditant les contrôleurs
 > réels : aucune route correspondante n'existe. **Apple et Google exigent la
@@ -633,22 +780,39 @@ donc en **polling**.
 
 ---
 
+## État de vérification par domaine (après PHASE 50-3)
+
+| Domaine | État | Prêt à coder en Flutter ? |
+|---|---|---|
+| Auth (register/login, 3 rôles) | ✅ vérifié runtime | **Oui** |
+| Profil / `users/me` | ✅ vérifié runtime | **Oui** |
+| KYC (upload → submit → review) | ✅ vérifié runtime | **Oui** |
+| Colis | ✅ vérifié runtime | **Oui** |
+| Trajets | ✅ vérifié runtime | **Oui** |
+| Matching | ✅ vérifié runtime | **Oui** |
+| Support | ✅ vérifié runtime | **Oui** |
+| Notifications | ✅ vérifié runtime | **Oui** |
+| **Réservations** | 🔴 **cassé (500)** | **Non** |
+| **Paiements / wallet / payout** | ⛔ non testé | **Non** |
+| **Messagerie** | ⚠️ refus d'accès seuls | **Non** |
+| **Litiges** | ⚠️ refus d'accès seuls | **Non** |
+
 ## Prochaine étape
 
-**PHASE 50-2 est faite** : BUG-01, BUG-02 et BUG-03 (colis) sont corrigés et
-vérifiés au runtime. Détails et restes assumés dans
-[`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md) §5, §10 et §11.
+**PHASE 50-3 est faite.** Le compte admin QA existe, le KYC voyageur est approuvé,
+et le premier trajet du projet a été publié. Le verrou « compte admin » est levé.
 
-**Ce qui manque encore avant d'écrire le premier écran Flutter :**
+**Le verrou restant est unique et net : BUG-06.**
 
-1. **Un compte admin de QA** — sans lui, aucun voyageur ne peut être KYC-approuvé,
-   donc **aucun trajet ne peut exister**, donc matching / réservation / paiement
-   restent 🧪 **non vérifiés**. C'est le verrou n°1.
-2. **Le cycle complet** trajet → matching → réservation → paiement exercé **une
-   fois** en runtime : tant qu'il ne l'a pas été, les sections F à H de ce
-   document sont des **lectures de code**, pas des faits.
-3. **Trancher refresh token et paiement mobile** (§O.3 et §O.4) : ces deux
-   décisions structurent l'architecture Flutter et coûtent cher à changer après.
+1. **PHASE 50-4 — corriger `POST /bookings`** (`FOR UPDATE` + `LEFT JOIN`), **sans
+   supprimer le verrou de capacité** du trajet.
+2. Rejouer ensuite réservation → paiement → wallet → payout → messagerie → litige.
+   Tant que ce n'est pas fait, les sections G à L restent des **lectures de code**.
+3. Trancher **refresh token** et **paiement mobile** (§O.3, §O.4) : ces décisions
+   structurent l'architecture Flutter et coûtent cher à changer après coup.
 
 > Les statuts 🧪 et ❓ doivent passer à ✅ avant de coder l'écran correspondant.
 > Un contrat honnête vaut mieux qu'un contrat complet : ne codez pas contre un 🧪.
+>
+> **Il est possible de démarrer Flutter sur auth + profil + KYC + colis + trajets
+> + matching** — ces domaines sont vérifiés. Mais **pas** sur réservation/paiement.

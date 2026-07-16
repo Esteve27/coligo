@@ -1,7 +1,7 @@
-# ColiGo — Rapport de session QA manuelle (PHASE 50-1)
+# ColiGo — Rapport de session QA manuelle (PHASE 50-1 → 50-3)
 
 **Date d'exécution :** 2026-07-16
-**Phase :** PHASE 50-1 — QA manuelle + préparation contrat API mobile
+**Phase initiale :** PHASE 50-1 — QA manuelle + préparation contrat API mobile
 **Checklist de référence :** [`docs/qa/critical-paths.md`](./critical-paths.md)
 **Nature de la phase :** test, audit et documentation. **Aucun bug n'a été corrigé.**
 Les corrections sont renvoyées à **PHASE 50-2**.
@@ -9,6 +9,19 @@ Les corrections sont renvoyées à **PHASE 50-2**.
 > **Règle d'honnêteté appliquée.** Un parcours n'est marqué `testé OK` que s'il a
 > été **réellement exécuté** contre l'API en fonctionnement pendant cette session.
 > Tout le reste reste `non testé`, avec les étapes prêtes à exécuter.
+
+> ## 📌 Historique des phases
+>
+> | Phase | Objet | Résultat |
+> |---|---|---|
+> | **50-1** | Audit + QA manuelle | 5 bugs identifiés, contrat API mobile créé |
+> | **50-2** | Corrections bloquantes | BUG-01/02 corrigés, BUG-03 partiel, BUG-04 non confirmé |
+> | **50-3** | Compte admin QA + marketplace | **§12 ci-dessous** — 1 bloquant trouvé ([`phase-50-3-bugs.md`](./phase-50-3-bugs.md)) |
+>
+> **Lecture rapide de l'état réel :** l'auth, le KYC, les trajets, les colis, le
+> matching, le support, les notifications et l'admin sont **vérifiés au runtime**.
+> **La réservation est cassée (500)** → paiement, wallet, payout, messagerie et
+> litiges restent **non testés**.
 
 ---
 
@@ -522,3 +535,224 @@ curl -i -X PATCH http://localhost:4000/api/v1/parcels/<PARCEL_ID> \
 
 > **Conséquence pour le mobile :** l'API n'est **pas encore totalement homogène**
 > sur 400 vs 403. Le contrat mobile le signale explicitement.
+
+---
+
+# 12. PHASE 50-3 — QA marketplace complète
+
+**Date :** 2026-07-16 · **Nature :** QA runtime. **Aucun code modifié.**
+**Bugs détaillés :** [`phase-50-3-bugs.md`](./phase-50-3-bugs.md)
+
+## 12.1 Environnement
+
+| Élément | État |
+|---|---|
+| API `:4000` + préfixe `/api/v1` | ✅ `GET /api/v1/health` → 200 |
+| Swagger `/api/docs` | ✅ 200 |
+| Web `:3000` / Admin `:3001` | ✅ 200 / 200 |
+| PostgreSQL | ✅ **PostgreSQL 18 local** (service `postgresql-x64-18`), **pas** le compose |
+| Daemon Docker | ❌ toujours arrêté (sans impact : base locale disponible) |
+| `EMAIL_PROVIDER` | `console` → `skipped`, **aucun email réel envoyé** |
+
+## 12.2 Comptes QA créés (locaux, développement uniquement)
+
+Mot de passe commun **de test local, non secret** : `QaPhase50!2026`
+
+| Rôle | Email | Création |
+|---|---|---|
+| sender | `qa-sender-phase50@coligo.test` | `POST /auth/register` (`role: sender`) |
+| traveler | `qa-traveler-phase50@coligo.test` | `POST /auth/register` (`role: traveler`) — **KYC approuvé** |
+| **admin** | `qa-admin-phase50@coligo.test` | inscrit en `sender` puis **promu via SQL local** |
+
+**Promotion admin — méthode locale assumée** (aucune inscription publique admin,
+aucune route ajoutée, aucun code de sécurité contourné) :
+
+```sql
+-- BASE LOCALE DE DÉVELOPPEMENT UNIQUEMENT — jamais en production
+UPDATE users SET role='admin' WHERE email='qa-admin-phase50@coligo.test';
+```
+
+> ⚠️ Ce compte est **strictement local**. Le mot de passe est un mot de passe de
+> test sans valeur ; aucun secret réel n'est présent dans ce dépôt.
+
+## 12.3 Résultats par parcours
+
+| # | Parcours | Statut | Détail |
+|---|---|---|---|
+| A | **Auth 3 rôles** | ✅ **testé OK** | register/login sender, traveler, admin → 201 ; rôle correct dans la réponse **et le JWT** |
+| A2 | **Matrice d'accès admin** | ✅ **testé OK** | sender/traveler → **403** sur `/admin/stats`, `/users`, `/audit-logs` ; admin → **200** |
+| A3 | **Admin impossible via register** | ✅ **testé OK** | `role: "admin"` → **400** (rejet, cf. 50-2) |
+| G | **KYC complet** | ✅ **testé OK** | voir 12.4 |
+| C | **Publication trajet** | ✅ **testé OK** | **1er trajet du projet publié** — 201, `status: published`, `availableWeightKg: 20` |
+| C2 | Sender ne peut pas publier de trajet | ✅ **testé OK** | **400** « Seul un voyageur peut publier un trajet. » *(code 400 ≠ 403 → BUG-08)* |
+| C3 | Projection voyageur | ✅ **testé OK** | aucun email/téléphone exposé sur `GET /trips/:id` |
+| B | **Publication colis** | ✅ **testé OK** | 201, `status: published` |
+| D | **Matching** | ✅ **testé OK** | voir 12.5 |
+| E | **Réservation** | 🔴 **BLOQUANT** | `POST /bookings` → **500** — **BUG-06** |
+| F | **Paiement / wallet / payout** | ⛔ **non testé** | inatteignable sans réservation. `GET /payments/me/wallet` → 200 (structure vide) |
+| H | **Messagerie** | ⚠️ **partiel** | non-participant → **403** (lecture **et** envoi) ✅ ; conversation réelle **non testée** (BUG-06) |
+| I | **Support** | ✅ **testé OK** | voir 12.6 |
+| J | **Litiges** | ⚠️ **partiel** | litige sur réservation d'autrui → **403** ✅ ; ouverture réelle **non testée** (BUG-06) |
+| K | **Notifications / emails** | ✅ **testé OK** | voir 12.7 |
+| L | **Admin** | ✅ **testé OK** | **19 endpoints** sondés — voir 12.8 |
+
+## 12.4 KYC — parcours complet ✅
+
+| # | Étape | Résultat réel |
+|---|---|---|
+| 1 | Upload PNG (`document_front`) | **201** — `{fileId, kind, mimeType, sizeBytes}`, **aucun `storagePath`** ✅ |
+| 2 | Upload JPEG (`selfie_with_document`) | **201** ✅ |
+| 3 | Fichier texte renommé `.png` | **400** « Format de fichier non reconnu » — **magic bytes vérifiés** ✅ |
+| 4 | PDF en `selfie_with_document` | **400** « doit être une image JPG ou PNG » ✅ |
+| 5 | PDF en `document_front` | **201** (accepté, conforme) ✅ |
+| 6 | `kind` invalide | **400** ✅ |
+| 7 | `POST /kyc/submit` | **201**, `status: pending` ✅ |
+| 8 | Lecture fichier **propriétaire** | **200**, `image/png`, 70 octets ✅ |
+| 9 | Lecture fichier **tiers** | **403** « Accès refusé à ce fichier. » ✅ |
+| 10 | Lecture fichier **admin** | **200** ✅ |
+| 11 | Review par un **tiers** | **403** ✅ |
+| 12 | **Review admin → `approved`** | **200**, `status: approved` ✅ |
+| 13 | `isKycVerified` du voyageur | passe à **`true`** ✅ |
+| 14 | Notifications | « Vérification d'identité soumise » puis « KYC approuvé » ✅ |
+| 15 | Email d'approbation | **`skipped`** — aucun envoi réel ✅ |
+
+**Fichiers de test :** PNG 1×1 et JPEG 1×1 générés localement dans le scratchpad,
+**hors dépôt**, sans aucune donnée personnelle. Aucune vraie pièce d'identité.
+`FILE_STORAGE_DRIVER=local`, **aucun appel Azure**.
+
+> **Note de méthode :** le premier upload a échoué en `HTTP 000` — c'était une
+> **erreur de l'outil de test** (curl Windows ne comprend pas les chemins MSYS
+> `/c/...`), **pas un bug de l'API**. Corrigé en passant des chemins `C:/...`.
+
+## 12.5 Matching ✅
+
+`GET /matching/parcel/:id/suggestions` (propriétaire) → **200**, 1 suggestion :
+
+```json
+{
+  "score": 100, "matchScore": 100, "isCompatible": true,
+  "availableWeightKg": 20, "estimatedPriceUsd": 18.99,
+  "reasons": { "sameDepartureCountry": true, "sameArrivalCountry": true,
+               "sameDepartureCity": true, "sameArrivalCity": true,
+               "enoughWeight": true, "acceptedCategory": true },
+  "matchReasons": ["Pays de départ et d’arrivée compatibles", "Même ville de départ",
+                   "Même ville d’arrivée", "Capacité disponible suffisante",
+                   "Catégorie acceptée"]
+}
+```
+
+| Vérification | Résultat |
+|---|---|
+| Sens colis → trajets | ✅ 200, trajet compatible listé |
+| Sens trajet → colis | ✅ 200 |
+| **Destinataire masqué au voyageur** | ✅ ni `recipientName` ni `recipientPhone` |
+| **Suggestions du colis d'autrui** | ✅ **403** — aucune fuite |
+| Prix estimé | ✅ `18.99` = 2 kg × **7** (prix/kg du **trajet**) + 4,99 fixe |
+| Poids éliminatoire / trajet passé / pays différents | ⛔ **non testé** (un seul trajet en base) |
+
+## 12.6 Support — parcours complet ✅
+
+| # | Étape | Résultat réel |
+|---|---|---|
+| 1 | Création ticket (sender) | **201**, `status: open` ✅ |
+| 2 | Ticket d'autrui (traveler) | **403** « Vous ne pouvez consulter que vos propres tickets support. » ✅ |
+| 3 | Note **interne** admin (`isInternalNote: true`) | **201** ✅ |
+| 4 | Réponse **publique** admin | **201** ✅ |
+| 5 | **Note interne exposée à l'utilisateur ?** | ✅ **NON — non exposée** (contrôle critique) |
+| 6 | Réponse publique visible par l'utilisateur | ✅ oui |
+| 7 | Admin voit la note interne | ✅ oui (normal) |
+| 8 | `PATCH /admin/:id/status` | **200** ✅ |
+| 9 | Notification utilisateur | « Réponse du support ColiGo » ✅ |
+
+> ⚠️ **DOC-01** : le champ est **`isInternalNote`** (et non `isInternal`), et
+> `description` **n'a aucun `MinLength`** — contrairement à ce qu'affirme
+> `critical-paths.md`. Un ticket de 10 caractères est accepté (**201**).
+
+## 12.7 Notifications / emails ✅
+
+| Étape | Résultat |
+|---|---|
+| `GET /notifications/me` | **200**, notifications réelles (KYC, support) ✅ |
+| `unread-count` | **200** — `{"unread":2}` → `{"unread":0}` après lecture ✅ |
+| `PATCH /notifications/:id/read` | **200** ✅ |
+| **Notification d'autrui** | **403** ✅ |
+| `PATCH /notifications/me/read-all` | **200** ✅ |
+| Email mode console | **`skipped`** ✅ — **aucun faux « envoyé »** produit par cette session |
+
+> **OBS-01** : 2 emails `sent` **préexistants** (24/06 et 08/07) vers l'adresse
+> personnelle du développeur subsistent en base. Antérieurs à cette session.
+
+## 12.8 Admin — parcours L ✅ (jamais testé avant)
+
+19 endpoints sondés avec le compte admin QA — **tous 200** :
+
+`/admin/stats` · `/admin/revenue` · `/admin/activity` · `/admin/risk-center` ·
+`/users` · `/bookings` · `/parcels` · `/trips` · `/payments` · `/payouts` ·
+`/kyc` · `/disputes` · `/support-tickets/admin/all` · `/support-tickets/admin/stats` ·
+`/messaging/reports` · `/audit-logs` · `/emails/admin/stats` · `/emails/admin/logs`
+
+**Exception : `/analytics` → 404** (ainsi que `/insurance`, `/safescan`,
+`/wallets`) → **BUG-07** : contrôleurs jamais routés.
+
+> Seules les **API** admin sont testées. Les **pages** de l'interface admin
+> (rendu, tableaux, modales de confirmation) restent **non testées** — cela exige
+> un navigateur.
+
+## 12.9 Bugs trouvés
+
+| # | Gravité | Résumé |
+|---|---|---|
+| **BUG-06** | 🔴 **BLOQUANT** | `POST /bookings` → **500** (`FOR UPDATE` + `LEFT JOIN` refusé par PostgreSQL). **Aucune réservation créable.** |
+| **BUG-07** | 🟠 important | 4 contrôleurs non routés → 404 (`analytics`, `insurance`, `safescan`, `wallets`) |
+| **BUG-08** | 🟠 important | Ownership en **400** au lieu de 403 (paiements, création trajet/colis) |
+| **BUG-09** | 🟡 mineur | Champs KYC hérités `documentFrontUrl`/`selfieUrl` exposés à `null` |
+| **DOC-01** | 📄 doc | `critical-paths.md` annonce une validation support inexistante |
+
+## 12.10 Blocages
+
+| # | Blocage | Effet |
+|---|---|---|
+| 1 | **BUG-06** — réservation impossible | Bloque **E, F, H, J** : paiement, wallet, payout, messagerie, litiges |
+| 2 | Un seul trajet en base | Règles d'exclusion du matching (poids, date passée, pays) non testées |
+| 3 | Interface admin non ouverte | Parcours L validé côté **API** seulement |
+| 4 | Stripe non exercé | Aucun appel de paiement — conforme aux consignes |
+
+> ~~Blocage « aucun compte admin »~~ → **levé en 50-3**.
+> ~~Blocage « rôle traveler »~~ → **levé en 50-2**.
+> **Le seul verrou restant est BUG-06.**
+
+## 12.11 Données de test créées — à purger
+
+Toutes en base **locale de développement** :
+
+| Type | Identification | Quantité |
+|---|---|---|
+| Comptes QA 50-3 | `qa-sender-phase50@`, `qa-traveler-phase50@`, `qa-admin-phase50@coligo.test` | 3 (dont **1 admin**) |
+| Comptes QA 50-1/50-2 | `qa-phase50-*`, `qa502-*`, `qa-roletest-*`, `qa-webexact-*` `@coligo.test` | ~10 |
+| Trajet | Montreal → Paris, 20 kg, 01/09/2026 | 1 |
+| Colis | « QA Phase50-3 colis marketplace » + « QA Phase50 test parcel » | 2 |
+| Dossier KYC | voyageur QA, `approved`, 4 fichiers (PNG/JPEG/PDF) | 1 |
+| Tickets support | « QA Phase50-3 ticket support » (+ 1 doublon de test) | 2 |
+| Notifications | KYC soumis/approuvé, réponse support | ~4 |
+
+**Requête de purge suggérée (base locale uniquement, à exécuter en 50-4) :**
+
+```sql
+-- BASE LOCALE DE DÉVELOPPEMENT UNIQUEMENT
+-- Vérifier le périmètre AVANT suppression :
+SELECT id, email, role FROM users WHERE email LIKE '%@coligo.test';
+```
+
+> ⚠️ **Le compte admin QA doit être supprimé** avant toute mise en recette ou en
+> production. Il ne doit exister que sur un poste de développement.
+> ⚠️ Les fichiers KYC de test sont dans le stockage privé local
+> (`FILE_STORAGE_DRIVER=local`) : les purger avec les dossiers associés.
+
+## 12.12 Prochaine étape — PHASE 50-4
+
+1. **BUG-06 en priorité absolue** — sans lui, la marketplace n'existe pas.
+   Réparer **sans supprimer** le verrou de capacité du trajet.
+2. Rejouer ensuite **E → F → H → J** : réservation, paiement (test Stripe),
+   wallet, payout (`PAYABLE` ≠ `PAID`), messagerie, litige.
+3. BUG-08 (403), BUG-07 (contrôleurs morts), BUG-09, DOC-01.
+4. Purger les données de test **et le compte admin QA**.
