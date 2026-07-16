@@ -210,7 +210,30 @@ message reports, audit logs, statistics) restent **non testées**.
 
 ## 5. Bugs trouvés
 
-### BUG-01 — 🔴 BLOQUANT — L'inscription web est cassée (contrat web ↔ API)
+> ## 🔄 Mise à jour — PHASE 50-2 (2026-07-16)
+>
+> Les corrections ont été appliquées et **vérifiées au runtime** contre l'API en
+> fonctionnement (rechargement à chaud du serveur `nest start --watch`).
+>
+> | Bug | Statut | Preuve |
+> |---|---|---|
+> | **BUG-01** | ✅ **Corrigé — vérifié runtime** | `POST /auth/register` avec `role` → **201** (était 400) |
+> | **BUG-02** | ✅ **Corrigé — vérifié runtime** | inscription `role: "traveler"` → compte `traveler`, JWT porteur du rôle, garde de rôle des trajets franchi |
+> | **BUG-03** | ✅ **Corrigé (update/delete) — vérifié runtime** | modification/suppression du colis d'autrui → **403** (était 400). ⚠️ Un cas subsiste, voir ci-dessous |
+> | **BUG-04** | ✅ **Non confirmé — aucun défaut dans le dépôt** | `.env.example` **est** cohérent avec `docker-compose.yml` |
+>
+> **Aucun build n'a été lancé** (interdit en PHASE 50-2) : la vérification s'appuie
+> sur le serveur de développement déjà démarré. **Les builds restent à exécuter**
+> — voir §10.
+>
+> **Réserve honnête sur BUG-03 :** la création d'un colis *pour le compte d'un
+> tiers* renvoie **toujours 400**. Le garde qui s'applique réellement est
+> `account-access.service.ts:26` (`assertCanCreateParcel`), qui s'exécute **avant**
+> `ParcelsService` et lève un `BadRequestException`. Le module `account-access`
+> est **hors du périmètre autorisé** de cette phase : la correction n'a donc pas
+> été appliquée. Voir §11.
+
+### BUG-01 — ✅ CORRIGÉ (PHASE 50-2) — L'inscription web est cassée (contrat web ↔ API)
 
 - **Constat reproduit :** le formulaire web envoie `role` dans le corps de
   `POST /auth/register` (`apps/web/src/app/register/page.tsx:116`, type
@@ -231,7 +254,13 @@ message reports, audit logs, statistics) restent **non testées**.
   (limité à `sender`/`traveler`), ou (b) retirer `role` du payload web. **(a) est
   recommandé** car il résout aussi BUG-02.
 
-### BUG-02 — 🔴 BLOQUANT (produit) — Aucun utilisateur ne peut devenir voyageur
+> **✅ Correction appliquée (PHASE 50-2) — option (a).**
+> `RegisterDto` accepte désormais `role`, **strictement limité** à `sender` ou
+> `traveler` via `@IsIn(PUBLIC_REGISTRATION_ROLES)`, optionnel, défaut `sender`.
+> Le design web est **inchangé** (il envoyait déjà le bon payload).
+> **Vérifié au runtime :** payload web exact → **201**.
+
+### BUG-02 — ✅ CORRIGÉ (PHASE 50-2) — Aucun utilisateur ne peut devenir voyageur
 
 - `auth.service.ts` force `role: UserRole.SENDER` à l'inscription.
 - `users.service.ts` **retire** `role` du payload pour tout non-admin
@@ -246,7 +275,28 @@ message reports, audit logs, statistics) restent **non testées**.
   privilèges** (voir §7). Le correctif doit ouvrir `sender ⇄ traveler` **sans
   jamais autoriser `admin`**.
 
-### BUG-03 — 🟠 IMPORTANT — Ownership renvoie 400 au lieu de 403
+> **✅ Correction appliquée (PHASE 50-2).**
+> Le rôle est désormais **choisi à l'inscription** (`sender` ou `traveler`).
+> `users.service.ts` reste **inchangé** : un utilisateur ne peut toujours pas
+> modifier son rôle après coup, et `admin` reste impossible à s'attribuer.
+>
+> **Vérifié au runtime :** inscription `role: "traveler"` → `"role":"traveler"`
+> dans la réponse **et dans le JWT** ; le garde de rôle des trajets
+> (`account-access.service.ts:58`, « Seul un voyageur peut publier un trajet. »)
+> est **franchi**.
+>
+> ⚠️ **Nuance importante et honnête.** Publier un trajet **reste refusé** pour ce
+> compte, mais pour une **autre raison, légitime et préexistante** :
+> ```json
+> {"code":"TRAVELER_KYC_REQUIRED","message":"Votre identité doit être vérifiée avant de proposer un trajet.","action":"GO_TO_KYC"}
+> ```
+> C'est une **règle métier voulue** (`account-access.service.ts:78`), **non
+> modifiée** (le KYC est hors périmètre). Le blocage de **rôle** est levé ; la
+> **vérification d'identité** reste exigée par conception. La création effective
+> d'un trajet ne pourra donc être testée qu'avec un voyageur **KYC approuvé**
+> (nécessite une review admin).
+
+### BUG-03 — ✅ CORRIGÉ (partiellement) — Ownership renvoie 400 au lieu de 403
 
 - **Vérifié :** `parcels.service.ts` et `trips.service.ts` lèvent
   `BadRequestException` pour les violations de propriété (lignes ~272, ~305 pour
@@ -259,7 +309,31 @@ message reports, audit logs, statistics) restent **non testées**.
   un client Flutter ne peut pas distinguer « données invalides » (400, à corriger
   dans le formulaire) de « interdit » (403, à traiter globalement).
 
-### BUG-04 — 🟠 IMPORTANT — Identifiants PostgreSQL incohérents
+> **✅ Correction appliquée (PHASE 50-2) — `ParcelsService`.**
+> Les trois refus de propriété passent de `BadRequestException` à
+> `ForbiddenException`. **Vérifié au runtime :**
+>
+> | Cas | Avant | Après |
+> |---|---|---|
+> | `PATCH /parcels/:id` d'autrui | 400 | **403** ✅ |
+> | `DELETE /parcels/:id` d'autrui | 400 | **403** ✅ |
+> | `POST /parcels` pour le compte d'autrui | 400 | **400** ⚠️ (voir ci-dessous) |
+>
+> **Non-régression vérifiée :** validation réelle toujours **400**
+> (`complianceConfirmed: false`), ressource absente toujours **404**, et le
+> **propriétaire modifie toujours son colis (200)**.
+>
+> ⚠️ **Cas restant, non corrigé et assumé.** `POST /parcels` avec un `senderId`
+> tiers renvoie encore **400** : le refus provient de
+> `account-access.service.ts:26` (`assertCanCreateParcel`), exécuté **avant**
+> `ParcelsService`. Le correctif dans `parcels.service.ts:114` est donc
+> **inatteignable** par ce chemin. Le module `account-access` étant **hors du
+> périmètre autorisé**, la modification n'a **pas** été faite. → §11.
+>
+> **`trips.service.ts` non modifié** : BUG-03 était cadré sur les colis. Les
+> refus de propriété des trajets renvoient donc **toujours 400**. → §11.
+
+### BUG-04 — ✅ NON CONFIRMÉ — Identifiants PostgreSQL incohérents
 
 - `docker-compose.yml` crée `coligo` / `coligo_password` / base `coligo`.
 - `apps/backend/api/.env` et `.env` racine utilisent
@@ -268,6 +342,25 @@ message reports, audit logs, statistics) restent **non testées**.
   écoute sur 5432 (le daemon Docker est arrêté). Quiconque suit la procédure
   documentée (`docker compose up -d`) obtiendra un **échec de connexion**.
 - **Impact :** la QA n'est pas reproductible sur une machine propre.
+
+> **✅ Vérification PHASE 50-2 — aucun défaut dans le dépôt, aucune modification.**
+> Contrôle des trois sources versionnées :
+>
+> | Fichier | Valeur | Verdict |
+> |---|---|---|
+> | `docker-compose.yml` | `coligo` / `coligo_password` / `coligo` | référence |
+> | `.env.example` | `postgresql://coligo:coligo_password@localhost:5432/coligo` | **cohérent ✅** |
+> | `docs/deployment/technical-deployment.md` | `cp .env.example .env`, Docker présenté comme facultatif | **cohérent ✅** |
+>
+> Aucune occurrence de `postgres:postgres` dans `docs/` ni `.env.example`.
+> **L'écart n'existe que dans les fichiers `.env` réels locaux**, qui sont
+> volontairement **non versionnés et non modifiables**. Le dépôt étant déjà
+> cohérent, **rien n'a été modifié** (conformément à la consigne).
+>
+> **Ce que le développeur doit savoir :** le PostgreSQL local actuellement utilisé
+> répond sur `postgres:postgres` et fonctionne. En passant à
+> `docker compose up -d postgres`, il faudra aligner le `DATABASE_URL` du `.env`
+> local sur `coligo:coligo_password`. **Ce n'est pas un bug applicatif.**
 
 ### BUG-05 — 🟡 MINEUR (documentaire) — `NEXT_PUBLIC_API_URL` racine sans `/api/v1`
 
@@ -286,7 +379,7 @@ message reports, audit logs, statistics) restent **non testées**.
 | # | Blocage | Effet sur la QA |
 |---|---|---|
 | 1 | **Aucun compte admin disponible** | Parcours L (admin) + review KYC, payouts, litiges, support admin **non testables** |
-| 2 | **Rôle `traveler` inatteignable** (BUG-02) | Bloque trajets → matching → réservation → paiement → litiges (E, F, J en cascade) |
+| 2 | ~~**Rôle `traveler` inatteignable** (BUG-02)~~ → **levé en PHASE 50-2**. Reste un **prérequis KYC** (par conception) pour publier un trajet : il faut un voyageur **KYC approuvé**, donc une review admin (blocage n°1). | Trajets → matching → réservation → paiement restent **non testables** tant qu'aucun compte admin n'existe |
 | 3 | **Daemon Docker arrêté** | Impossible de valider la base « officielle » du compose (BUG-04) |
 | 4 | **Stripe non exercé** | Parcours F volontairement non testé (aucun appel de paiement) |
 | 5 | **Flutter non installé** | Normal en PHASE 50-1 ; à installer avant PHASE 50-3 |
@@ -312,20 +405,22 @@ Ces contrôles de sécurité ont été **réellement exécutés** et **passent**
 
 ## 8. PHASE 50-2 — Corrections à prévoir
 
-### Bugs bloquants (à traiter en premier)
+### Bugs bloquants — ✅ **TRAITÉS EN PHASE 50-2**
 
-1. **BUG-01** — Réparer le contrat d'inscription web ↔ API (`role`). *Le produit
-   n'est pas lançable tant que l'inscription renvoie 400.*
-2. **BUG-02** — Permettre à un utilisateur de devenir `traveler`
-   (rôle à l'inscription et/ou bascule de rôle explicite), **sans jamais**
-   autoriser l'auto-attribution d'`admin`.
+1. ~~**BUG-01**~~ — ✅ **corrigé** : `role` accepté (`sender`/`traveler` uniquement),
+   défaut `sender`, `admin` rejeté. Vérifié runtime (201).
+2. ~~**BUG-02**~~ — ✅ **corrigé** : le rôle `traveler` est choisi à l'inscription.
+   Vérifié runtime. *Le prérequis KYC pour publier un trajet demeure — par
+   conception, non modifié.*
 
 ### Bugs importants
 
-3. **BUG-03** — Uniformiser ownership → `ForbiddenException` (403) dans
-   `parcels.service.ts` et `trips.service.ts`. *Modifie le backend métier :
-   hors périmètre de PHASE 50-1, à faire en 50-2.*
-4. **BUG-04** — Aligner `DATABASE_URL` et `docker-compose.yml`.
+3. **BUG-03** — ✅ **partiellement corrigé** : `parcels.service.ts` (update/delete)
+   renvoie **403**, vérifié runtime. **Restent en 400** : la création de colis pour
+   autrui (`account-access.service.ts`) et les refus de propriété des trajets
+   (`trips.service.ts`) — **hors périmètre 50-2**, voir §11.
+4. ~~**BUG-04**~~ — ✅ **non confirmé** : le dépôt est cohérent, aucune correction
+   nécessaire. Seul le `.env` local (non versionné) diverge.
 
 ### Améliorations API mobile
 
@@ -338,24 +433,92 @@ Ces contrôles de sécurité ont été **réellement exécutés** et **passent**
 ### Points à confirmer
 
 9. Créer un **compte admin de QA** documenté pour rendre le parcours L testable.
-10. Rejouer les parcours **C, D, E, F, G, H, I, J, L** une fois BUG-01/BUG-02 corrigés.
+   **Devenu le blocage n°1** : sans admin, aucun voyageur ne peut être KYC-approuvé,
+   donc aucun trajet ne peut exister, donc C/D/E/F restent non testables.
+10. Rejouer les parcours **C, D, E, F, G, H, I, J, L** — désormais **débloqués côté
+    rôle**, mais toujours conditionnés au point 9.
 11. Confirmer le comportement email `console` → `SKIPPED` **en runtime**.
 
 ### Risques avant Flutter
 
-- **Le contrat d'inscription est cassé** : commencer Flutter sur l'auth
-  reproduirait exactement BUG-01 dans le mobile.
+- ~~**Le contrat d'inscription est cassé**~~ → ✅ **levé en PHASE 50-2** :
+  l'inscription accepte `role` et fonctionne (vérifié runtime).
 - **Dérive de contrat web ↔ API non détectée par les builds** : BUG-01/BUG-03
   montrent que « build vert » ≠ « API conforme ». Le mobile a besoin d'un contrat
   figé — voir [`docs/mobile/mobile-api-contract.md`](../mobile/mobile-api-contract.md).
-- **Cœur de la marketplace jamais exercé de bout en bout** : le chemin
-  trajet → matching → réservation → paiement → livraison n'a **jamais** été
-  validé en runtime. C'est le risque n°1 du projet.
+- **Cœur de la marketplace toujours jamais exercé de bout en bout** : le chemin
+  trajet → matching → réservation → paiement → livraison n'a **toujours pas** été
+  validé en runtime. **Reste le risque n°1 du projet**, désormais conditionné à un
+  compte admin + un voyageur KYC-approuvé.
 
 ---
 
 ## 9. Traçabilité
 
-Session exécutée via `curl` contre `http://localhost:4000/api/v1` le 2026-07-16.
-Aucun code applicatif, aucun `package.json`, aucune dépendance, aucun état Git
-n'a été modifié. Seuls des documents ont été créés.
+**PHASE 50-1** (audit) — session `curl` contre `http://localhost:4000/api/v1` le
+2026-07-16. Aucun code, package, dépendance ni état Git modifié ; documents créés.
+
+**PHASE 50-2** (corrections) — 3 fichiers backend modifiés :
+
+- `apps/backend/api/src/modules/auth/dto/register.dto.ts`
+- `apps/backend/api/src/modules/auth/auth.service.ts`
+- `apps/backend/api/src/modules/parcels/parcels.service.ts`
+
+Non modifiés : `apps/web/**` (le design et le payload étaient déjà corrects),
+`apps/admin/**`, `apps/mobile/**`, `package.json`, `pnpm-lock.yaml`, tout fichier
+`.env` réel, et les modules paiement / payout / KYC / matching / litiges / support.
+
+---
+
+## 10. Commandes à exécuter (non lancées en PHASE 50-2)
+
+Les builds étaient **interdits** en PHASE 50-2 ; la vérification s'est appuyée sur
+le serveur de dev déjà démarré (rechargement à chaud). **À lancer pour confirmer :**
+
+```bash
+pnpm --filter @coligo/backend-api build
+pnpm --filter @coligo/web build
+pnpm --filter @coligo/admin build
+```
+
+### Rejouer les vérifications runtime de PHASE 50-2
+
+```bash
+# BUG-01 — doit renvoyer 201 (et non 400)
+curl -i -X POST http://localhost:4000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"QA","lastName":"Test","email":"qa-b01@coligo.test","password":"QaPhase50!2026","role":"sender","country":"Canada","city":"Montreal"}'
+
+# Sécurité — doit renvoyer 400 « Le rôle doit être « sender » ou « traveler ». »
+curl -i -X POST http://localhost:4000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"QA","lastName":"Adm","email":"qa-adm@coligo.test","password":"QaPhase50!2026","role":"admin"}'
+
+# BUG-02 — doit renvoyer un compte "role":"traveler"
+curl -i -X POST http://localhost:4000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"QA","lastName":"Trav","email":"qa-trav@coligo.test","password":"QaPhase50!2026","role":"traveler"}'
+
+# BUG-03 — avec le token d'un TIERS sur le colis d'autrui : doit renvoyer 403
+curl -i -X PATCH http://localhost:4000/api/v1/parcels/<PARCEL_ID> \
+  -H "Authorization: Bearer <TOKEN_TIERS>" \
+  -H "Content-Type: application/json" -d '{"title":"tentative"}'
+```
+
+> ⚠️ `POST /auth/register` est limité à **5 requêtes / minute** (429 au-delà).
+
+---
+
+## 11. Restes assumés (hors périmètre PHASE 50-2)
+
+À arbitrer dans une phase ultérieure — **volontairement non corrigés** :
+
+| # | Sujet | Fichier | Raison |
+|---|---|---|---|
+| 1 | Création de colis pour autrui → **400** au lieu de 403 | `account-access.service.ts:26` | Module `account-access` hors périmètre autorisé |
+| 2 | Publication de trajet pour autrui → **400** au lieu de 403 | `account-access.service.ts:62` | Idem |
+| 3 | Refus de propriété des trajets → **400** | `trips.service.ts` | BUG-03 était cadré sur les colis |
+| 4 | Contrôle de rôle dupliqué (mort) | `trips.service.ts:40` | Doublon de `account-access.service.ts:58`, jamais atteint ; inoffensif |
+
+> **Conséquence pour le mobile :** l'API n'est **pas encore totalement homogène**
+> sur 400 vs 403. Le contrat mobile le signale explicitement.

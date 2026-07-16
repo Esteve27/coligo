@@ -1,9 +1,9 @@
 # ColiGo — Contrat API mobile (v0 — PHASE 50-1)
 
-**Date :** 2026-07-16
+**Date :** 2026-07-16 · **Mis à jour :** PHASE 50-2 (corrections BUG-01/02/03)
 **Statut :** premier contrat, **à figer avant le développement Flutter**.
 **Source :** routes réelles lues dans `apps/backend/api/src` + vérifications
-runtime de la session QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
+runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 
 > **Honnêteté du document.** Chaque endpoint porte un marqueur :
 > - ✅ **vérifié** — appelé réellement pendant la session QA du 2026-07-16 ;
@@ -18,15 +18,29 @@ runtime de la session QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 
 ## ⚠️ À lire avant tout développement Flutter
 
-Deux blocages confirmés (PHASE 50-2) conditionnent l'app mobile :
+**Mise à jour PHASE 50-2 (2026-07-16) — les deux blocages sont levés.**
 
-1. **`POST /auth/register` rejette le champ `role`** (400 `property role should
-   not exist`). Le web est actuellement cassé pour cette raison. **Le mobile ne
-   doit pas envoyer `role`** tant que BUG-01 n'est pas tranché.
-2. **Un utilisateur inscrit est toujours `sender`** et ne peut pas devenir
-   `traveler`. **L'écran « publier un trajet » est donc inutilisable** en l'état.
-   Le mobile ne peut couvrir que le parcours expéditeur tant que BUG-02 n'est pas
-   corrigé.
+1. ✅ **`POST /auth/register` accepte désormais `role`**, limité à `sender` ou
+   `traveler` (défaut `sender`, `admin` rejeté en 400). Vérifié au runtime.
+2. ✅ **Le rôle `traveler` est choisi à l'inscription.** Vérifié au runtime
+   (réponse **et** JWT).
+
+**Ce qui conditionne encore le parcours voyageur :**
+
+- 🔒 **Publier un trajet exige un compte KYC vérifié** — règle métier volontaire
+  (`TRAVELER_KYC_REQUIRED`, HTTP **403**), **pas un bug**. Un voyageur fraîchement
+  inscrit reçoit :
+  ```json
+  {"code":"TRAVELER_KYC_REQUIRED","status":"active",
+   "message":"Votre identité doit être vérifiée avant de proposer un trajet.",
+   "action":"GO_TO_KYC","kycUrl":"/kyc"}
+  ```
+  **Le mobile doit gérer ce cas explicitement** : détecter `code` /
+  `action: "GO_TO_KYC"` et rediriger vers le parcours KYC plutôt qu'afficher une
+  erreur brute. C'est un **écran obligatoire** du tunnel voyageur.
+- ⚠️ **Le cycle trajet → matching → réservation → paiement n'a toujours jamais été
+  validé en runtime** (il faut un voyageur KYC-approuvé, donc une review admin).
+  Tous les statuts 🧪 de ce document restent à confirmer.
 
 ---
 
@@ -55,10 +69,19 @@ Deux blocages confirmés (PHASE 50-2) conditionnent l'app mobile :
   `Token invalide ou expiré`) → purger le token, retour à l'écran de connexion.
 - **403** — authentifié mais non autorisé → message « accès refusé », **sans**
   déconnexion.
-- ⚠️ **Piège confirmé (BUG-03)** : sur **colis** et **trajets**, une violation de
-  propriété renvoie **400**, pas 403. Un intercepteur qui ne mappe que 403 ne
-  détectera pas ces cas. À corriger en PHASE 50-2 ; d'ici là, le mobile ne doit
-  pas supposer que 400 = « erreur de formulaire ».
+- ⚠️ **Piège partiellement corrigé (BUG-03, PHASE 50-2)** — état réel vérifié :
+
+  | Cas | Code | Statut |
+  |---|---|---|
+  | `PATCH` / `DELETE` colis d'autrui | **403** | ✅ corrigé |
+  | `POST /parcels` pour le compte d'autrui | **400** | ⚠️ reste 400 |
+  | Refus de propriété sur **trajets** | **400** | ⚠️ reste 400 |
+
+  Les deux cas restants viennent de `account-access.service.ts` et
+  `trips.service.ts`, **hors périmètre de PHASE 50-2**.
+  **Règle mobile :** ne **pas** supposer que 400 = « erreur de formulaire ».
+  Certains 400 sont encore des refus d'autorisation. Afficher le `message` de
+  l'API plutôt qu'un texte générique déduit du code HTTP.
 
 ---
 
@@ -72,6 +95,7 @@ Deux blocages confirmés (PHASE 50-2) conditionnent l'app mobile :
   "lastName": "Phase50",        // requis, max 80
   "email": "user@example.com",  // requis, email valide
   "password": "QaPhase50!2026", // requis, min 8, max 128
+  "role": "sender",             // optionnel — "sender" | "traveler" UNIQUEMENT
   "phone": "+15145550000",      // optionnel, max 30
   "country": "Canada",          // optionnel, défaut "Canada"
   "city": "Montreal"            // optionnel, défaut "Quebec"
@@ -79,14 +103,32 @@ Deux blocages confirmés (PHASE 50-2) conditionnent l'app mobile :
 ```
 
 **Réponse `201`** — `{ "user": { ... }, "accessToken": "<JWT>" }`.
-`user` ne contient **jamais** `passwordHash` ✅. `role` vaut **toujours**
-`"sender"`, `trustScore` `50`, `trustLevel` `"bronze"`.
+`user` ne contient **jamais** `passwordHash` ✅. `trustScore` `50`,
+`trustLevel` `"bronze"`.
 
-**Erreurs :** `409` email déjà utilisé · `400` validation · `429` > 5/min.
+### Le champ `role` (PHASE 50-2) ✅ vérifié
 
-> **Note mobile (critique).** ❌ **N'envoyez aucun champ non listé.** La
-> `ValidationPipe` est en `forbidNonWhitelisted` : tout champ inconnu (`role`…)
-> ⇒ **400**. C'est exactement le bug qui casse le web aujourd'hui.
+| Valeur envoyée | Résultat | Vérifié |
+|---|---|---|
+| `"sender"` | compte `sender` — **201** | ✅ |
+| `"traveler"` | compte `traveler` — **201** | ✅ |
+| *absent* | défaut **`sender`** — 201 | ✅ |
+| `"admin"` | **400** `Le rôle doit être « sender » ou « traveler ».` | ✅ |
+| `"recipient"` | **400** (même message) | ✅ |
+| `"ADMIN"` | **400** — la casse ne contourne rien | ✅ |
+
+> **`admin` est strictement interdit à l'inscription publique.** Un compte
+> d'administration ne se crée jamais via l'API publique. Double barrière :
+> validation `@IsIn` dans le DTO **et** conversion défensive côté service.
+> **L'app mobile ne doit proposer que « Expéditeur » / « Voyageur ».**
+
+**Erreurs :** `409` email déjà utilisé · `400` validation (dont rôle invalide) ·
+`429` > 5/min.
+
+> **Note mobile (toujours critique).** ❌ **N'envoyez aucun champ non listé.** La
+> `ValidationPipe` reste en `forbidNonWhitelisted` : tout champ inconnu ⇒ **400**.
+> `role` est désormais **explicitement accepté** ; les autres (`trustScore`,
+> `isKycVerified`…) restent rejetés.
 
 ### `POST /auth/login` ✅ vérifié
 
@@ -177,8 +219,16 @@ dossier vient de `GET /kyc/me` (§I).
 **Réponse 201** — colis avec `status: "published"` ✅.
 
 **Erreurs :** `400` `senderId` ≠ token (« Vous ne pouvez publier un colis que
-pour votre propre compte. ») ✅ · `400` `complianceConfirmed` ≠ `true` ✅ ·
-`401` · `400` (au lieu de 403) sur colis d'autrui ⚠️ BUG-03.
+pour votre propre compte. ») ✅ *— reste 400, voir §A* · `400`
+`complianceConfirmed` ≠ `true` ✅ · `401` · **`403` sur `PATCH`/`DELETE` du colis
+d'autrui** ✅ *(corrigé en PHASE 50-2)*.
+
+> ⚠️ **Piège vérifié sur `PATCH /parcels/:id`.** Modifier un champ de contenu
+> « sensible » (`title`, `category`, `description`, `specialInstructions`…) exige
+> de **renvoyer `complianceConfirmed: true`** dans le même corps, sinon **400**
+> « Vous devez confirmer que le colis ne contient aucun objet interdit. »
+> Le formulaire mobile d'édition doit donc **réafficher et renvoyer** cette
+> confirmation. *(Vérifié : sans elle → 400 ; avec elle → 200.)*
 
 **Champs sensibles — comportement vérifié ✅ :**
 - **Propriétaire / admin** : `recipientName` + `recipientPhone` **visibles**.
@@ -198,15 +248,26 @@ avant d'afficher une liste mobile (§O).
 
 | Méthode | Chemin | Statut |
 |---|---|---|
-| POST | `/trips` | ⛔ **400 — bloqué par BUG-02** |
+| POST | `/trips` | 🔒 **403 `TRAVELER_KYC_REQUIRED`** — rôle OK, KYC requis |
 | GET | `/trips` | ✅ 200 |
 | GET | `/trips/:id` | 🧪 |
 | PATCH | `/trips/:id` | 🧪 |
 | DELETE | `/trips/:id` | 🧪 |
 
-**`POST /trips` est inaccessible** à tout compte issu de l'inscription :
-`400 « Seul un voyageur peut publier un trajet. »` (rôle `traveler` ou `admin`
-requis — `trips.service.ts:39`) ✅ vérifié.
+**Deux barrières successives sur `POST /trips` :**
+
+1. ~~**Rôle**~~ — ✅ **levée en PHASE 50-2**. Un compte inscrit en `traveler`
+   franchit désormais `account-access.service.ts:58`. *(Avant : `400 « Seul un
+   voyageur peut publier un trajet. »` pour tout le monde.)*
+2. **KYC** — 🔒 **toujours active, par conception.** Un voyageur non vérifié reçoit
+   **403 `TRAVELER_KYC_REQUIRED`** (`account-access.service.ts:78`). La même règle
+   s'applique à la **modification/suppression** d'un trajet
+   (`assertCanModifyTrip`).
+
+> **Conséquence produit pour Flutter :** le tunnel voyageur est
+> **inscription → KYC → soumission → approbation admin → publication de trajet**.
+> L'écran KYC n'est pas optionnel : c'est un **passage obligé** avant le premier
+> trajet. À prévoir dès la conception des écrans voyageur.
 
 Le DTO exige un **grand nombre de champs financiers pré-calculés** :
 `travelerId`, `departureCountry/City`, `arrivalCountry/City`, `departureDate`,
@@ -507,22 +568,25 @@ donc en **polling**.
 
 ## O. Points à confirmer avant Flutter
 
-### Bloquants (à trancher en PHASE 50-2)
+### Bloquants
 
-1. **Inscription (BUG-01)** — `role` accepté ou retiré ? Le mobile doit connaître
-   le payload exact avant d'écrire l'écran d'inscription.
-2. **Rôle voyageur (BUG-02)** — sans bascule `sender → traveler`, l'app mobile ne
-   peut proposer **que** le parcours expéditeur.
+1. ~~**Inscription (BUG-01)**~~ — ✅ **résolu en PHASE 50-2** : payload figé,
+   `role` optionnel `sender`/`traveler`.
+2. ~~**Rôle voyageur (BUG-02)**~~ — ✅ **résolu en PHASE 50-2** : rôle choisi à
+   l'inscription. **Mais** le parcours voyageur exige un **KYC approuvé** avant
+   publication de trajet (règle métier, non un bug) — à intégrer aux écrans.
 3. **Refresh token** ❌ — JWT 7 j, aucun renouvellement. Décider : (a) implémenter
    un refresh, (b) assumer une reconnexion tous les 7 jours. Impacte directement
-   l'architecture d'auth Flutter.
+   l'architecture d'auth Flutter. **Toujours ouvert.**
 4. **Paiement mobile** ❓ — Stripe Checkout web (WebView + retour) ou nouvel
    endpoint PaymentIntent natif ? Aucun support natif aujourd'hui.
+   **Toujours ouvert.**
 
 ### Importants
 
-5. **Ownership 400 vs 403 (BUG-03)** — figer la sémantique **avant** d'écrire
-   l'intercepteur d'erreurs Flutter.
+5. **Ownership 400 vs 403 (BUG-03)** — ✅ corrigé sur `PATCH`/`DELETE` colis ;
+   ⚠️ **toujours incohérent** sur la création de colis pour autrui et sur les
+   trajets. Figer la sémantique **avant** d'écrire l'intercepteur d'erreurs Flutter.
 6. **Calcul des prix côté client sur `POST /trips`** — contraire au principe
    « montants recalculés backend » ; à simplifier.
 7. **Upload de preuves de litige** ❌ — URLs http/https uniquement, aucun upload.
@@ -553,7 +617,7 @@ donc en **polling**.
 |---|---|---|---|
 | 1 | `POST /auth/refresh` | Déconnexion sèche à 7 jours | **Haute** |
 | 2 | `POST /auth/logout` | Aucune invalidation serveur | Moyenne |
-| 3 | Bascule de rôle `sender → traveler` | **Moitié du produit inaccessible** | **Bloquante** |
+| 3 | ~~Choix du rôle voyageur~~ → ✅ **livré en PHASE 50-2** (à l'inscription). *Reste absent : la **bascule de rôle après inscription** — un `sender` ne peut pas devenir `traveler` sans créer un autre compte.* | Choix irréversible pour l'utilisateur | Moyenne |
 | 4 | Paiement natif (PaymentIntent / PaymentSheet) | Pas de paiement in-app propre | **Haute** |
 | 5 | Enregistrement device token (FCM/APNs) | Aucune notification push | **Haute** |
 | 6 | Upload de preuves de litige | Preuve photo impossible en mobile | Moyenne |
@@ -571,8 +635,20 @@ donc en **polling**.
 
 ## Prochaine étape
 
-**PHASE 50-2 — Correction des bugs trouvés**, priorisée dans
-[`docs/qa/manual-qa-run.md` §8](../qa/manual-qa-run.md#8-phase-50-2--corrections-à-prévoir).
+**PHASE 50-2 est faite** : BUG-01, BUG-02 et BUG-03 (colis) sont corrigés et
+vérifiés au runtime. Détails et restes assumés dans
+[`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md) §5, §10 et §11.
 
-Ce contrat devra être **re-vérifié après 50-2** : les statuts 🧪 et ❓ doivent
-passer à ✅ avant l'écriture du premier écran Flutter.
+**Ce qui manque encore avant d'écrire le premier écran Flutter :**
+
+1. **Un compte admin de QA** — sans lui, aucun voyageur ne peut être KYC-approuvé,
+   donc **aucun trajet ne peut exister**, donc matching / réservation / paiement
+   restent 🧪 **non vérifiés**. C'est le verrou n°1.
+2. **Le cycle complet** trajet → matching → réservation → paiement exercé **une
+   fois** en runtime : tant qu'il ne l'a pas été, les sections F à H de ce
+   document sont des **lectures de code**, pas des faits.
+3. **Trancher refresh token et paiement mobile** (§O.3 et §O.4) : ces deux
+   décisions structurent l'architecture Flutter et coûtent cher à changer après.
+
+> Les statuts 🧪 et ❓ doivent passer à ✅ avant de coder l'écran correspondant.
+> Un contrat honnête vaut mieux qu'un contrat complet : ne codez pas contre un 🧪.

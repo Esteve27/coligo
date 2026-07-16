@@ -1,5 +1,6 @@
 ﻿import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -110,7 +111,7 @@ export class ParcelsService {
     );
 
     if (userRole !== 'admin' && userId !== dto.senderId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez publier un colis que pour votre propre compte',
       );
     }
@@ -269,7 +270,7 @@ export class ParcelsService {
     });
 
     if (userRole !== 'admin' && userId !== parcel.senderId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez modifier que vos propres colis',
       );
     }
@@ -302,7 +303,7 @@ export class ParcelsService {
     });
 
     if (userRole !== 'admin' && userId !== parcel.senderId) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         'Vous ne pouvez supprimer que vos propres colis',
       );
     }

@@ -1,12 +1,26 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { UserRole } from '../../../database/entities/users.entity';
+
+/**
+ * Rôles qu'un visiteur peut s'attribuer lui-même via l'inscription publique.
+ * `admin` et `recipient` en sont volontairement exclus : un compte
+ * d'administration ne se crée jamais depuis une requête publique.
+ */
+export const PUBLIC_REGISTRATION_ROLES = [
+  UserRole.SENDER,
+  UserRole.TRAVELER,
+] as const;
+
+export type PublicRegistrationRole = (typeof PUBLIC_REGISTRATION_ROLES)[number];
 
 export class RegisterDto {
   @ApiProperty({ example: 'Admin' })
@@ -30,6 +44,20 @@ export class RegisterDto {
   @MinLength(8)
   @MaxLength(128)
   password!: string;
+
+  @ApiPropertyOptional({
+    example: UserRole.SENDER,
+    enum: [...PUBLIC_REGISTRATION_ROLES],
+    default: UserRole.SENDER,
+    description:
+      'Rôle choisi à l’inscription : « sender » ou « traveler ». Toute autre ' +
+      'valeur (dont « admin ») est rejetée. Par défaut : « sender ».',
+  })
+  @IsOptional()
+  @IsIn(PUBLIC_REGISTRATION_ROLES, {
+    message: 'Le rôle doit être « sender » ou « traveler ».',
+  })
+  role?: PublicRegistrationRole;
 
   @ApiPropertyOptional({ example: '+15145550000' })
   @IsOptional()
