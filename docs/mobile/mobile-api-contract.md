@@ -29,23 +29,24 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 > **Désormais vérifiés au runtime :** réservation, messagerie, litiges, support,
 > notifications, KYC, colis, trajets, matching, auth, profil.
 >
-> ### ⚠️ Le seul maillon non validé : la **complétion du paiement** (PHASE 50-5)
+> ### ✅ Cycle financier VALIDÉ de bout en bout (PHASE 52-2)
 >
-> L'initiation fonctionne (**201**) et crée une **vraie session Stripe Checkout de
-> test** — **vérifiée directement chez Stripe** (`livemode: false`,
-> `payment_status: unpaid`, `amount_total: 2599` = `priceUsd`). Mais Checkout est
-> une **page hébergée par Stripe** : sa complétion exige un navigateur, et Stripe
-> **ne fournit aucune API** pour la compléter. **Non testée.**
+> Un **vrai paiement Stripe test** a été complété dans un navigateur. Chaîne
+> prouvée : `accepted` → Checkout → `confirm-checkout-session` → **`paid`** →
+> `confirm-pickup` → `in_transit` → `confirm-delivery` → **`release`** → payout
+> **`PAYABLE` → `PROCESSING` → `PAID`**.
+> Preuve : `metadata.simulation = false`, `providerPaymentIntentId = pi_3Tu5z8…`,
+> Stripe `payment_status: paid` / `livemode: false`.
 >
-> Restent donc **non vérifiés** : `PAID`, le cycle payout
-> `PAYABLE → PROCESSING → PAID`, les remboursements, `release_traveler_payment`,
-> **et tout le cycle de livraison** (`confirm-pickup` est refusé tant que le
-> paiement n'est pas validé).
+> ⚠️ **Le payout est `manual_external`** — une **constatation administrative**,
+> **pas** un transfert Stripe Connect. Aucun virement automatique n'existe.
 >
-> ✅ **En revanche, tous les garde-fous financiers sont vérifiés** : avant
-> encaissement, payout / refund / release / pickup sont **tous refusés
-> proprement**, et `confirm-checkout-session` **ne marque jamais payé** sans
-> confirmation de Stripe.
+> ⚠️ **BUG-11 — ne pas afficher `availableUsd` comme un solde disponible** : le
+> wallet **ignore les payouts**, donc `availableUsd` reste à 17,85 même **après**
+> versement. Décision produit en attente.
+>
+> **Restent non vérifiés :** refund, partial refund, litige financier (exigent une
+> réservation payée séparée) et **webhook** (Stripe CLI absente).
 >
 > **Vous pouvez coder** : auth, profil, KYC, colis, trajets, matching,
 > **réservation**, messagerie, support, notifications, litiges.
@@ -532,16 +533,32 @@ derrière l'encaissement :**
 > pas validé**. Les écrans « remise du colis » ne doivent s'activer qu'après
 > `booking.paymentStatus === 'paid'`.
 
-✅ **Wallet voyageur — honnêteté vérifiée.** Après réservation + paiement initié
-(non encaissé), le wallet du voyageur affiche :
+✅ **Wallet voyageur — cycle réel observé (52-2).** Progression vérifiée sur un
+paiement de 25,99 $ (payout 17,85) :
 
-```json
-{"totalTransactions":1,"totalGrossUsd":18.99,"releasedUsd":0,
- "pendingUsd":0,"refundedUsd":0,"inactiveUsd":11.9,"availableUsd":0}
-```
+| Moment | `pendingUsd` | `releasedUsd` | `availableUsd` |
+|---|---|---|---|
+| Avant paiement | 0 | 0 | **0** |
+| Après `paid` | **17.85** | 0 | **0** ✅ |
+| Après livraison | 17.85 | 0 | **0** ✅ |
+| Après `release` | 0 | **17.85** | **17.85** |
+| **Après payout `PAID`** | 0 | 17.85 | **17.85** ⚠️ **inchangé** |
 
-`availableUsd: 0` et `releasedUsd: 0` : **rien n'est présenté comme versé**. Le
-montant dû apparaît en `inactiveUsd`.
+✅ **Honnêteté confirmée avant release** : le montant reste en `pendingUsd` et
+**jamais** en `availableUsd` tant qu'il n'est pas libéré.
+
+> 🟠 **BUG-11 — `availableUsd` n'est PAS un solde disponible.**
+> `getMyWallet` n'agrège que les `payment_transactions`
+> (`availableUsd = releasedUsd`) et **n'interroge jamais** `payout_transactions`.
+> Après versement effectif, le solde **ne décroît pas**.
+> **Règle mobile :** ne **jamais** présenter `availableUsd` comme « argent
+> disponible » — c'est « montant libéré », versé ou non. Croiser avec
+> `GET /payouts` (statut `paid`) pour connaître le réel. **Décision produit en
+> attente.**
+
+> **Wallet sender :** reste à **0 partout** même après un paiement de 25,99 $ —
+> le wallet est **exclusivement voyageur**, il ne trace pas les dépenses du
+> payeur. ❓ À confirmer : voulu ? L'historique du payeur est dans `GET /payments`.
 
 > **Règle mobile (produit) :** ne **jamais** afficher « payé » pour un payout
 > `PAYABLE`. Libellés honnêtes : « à libérer » / « en traitement » / « versé ».
@@ -973,11 +990,15 @@ donc en **polling**.
 | Support | ✅ vérifié runtime | **Oui** |
 | Notifications | ✅ vérifié runtime | **Oui** |
 | Codes d'erreur 400/403/404 | ✅ harmonisés et vérifiés | **Oui** |
-| **Paiement — initiation + Checkout** | ✅ vérifié (session Stripe test réelle, confirmée chez Stripe) | ⚠️ partiel |
-| **Paiement — complétion / `PAID`** | ⛔ **non testé** (page hébergée Stripe → navigateur requis) | **Non** |
-| **Garde-fous financiers** | ✅ **tous vérifiés** (refus avant encaissement) | — |
-| **Wallet voyageur / payouts** | ⚠️ garde-fous vérifiés ; cycle non testé | **Non** |
-| **Cycle de livraison** (pickup→delivered) | ⛔ **verrouillé derrière le paiement** | **Non** |
+| **Paiement — initiation + Checkout** | ✅ vérifié (session Stripe test réelle) | Oui |
+| **Paiement — complétion / `PAID`** | ✅ **vérifié runtime (52-2)** — vrai paiement Stripe test | **Oui** |
+| **Garde-fous financiers** | ✅ **tous vérifiés** (avant ET après encaissement) | — |
+| **Cycle de livraison** (pickup → delivered) | ✅ **vérifié runtime (52-2)** | **Oui** |
+| **Release** | ✅ **vérifié runtime (52-2)** — admin uniquement | **Oui** |
+| **Payout `PAYABLE → PROCESSING → PAID`** | ✅ **vérifié runtime (52-2)** — mais `manual_external` | Oui (lecture) |
+| **Wallet voyageur** | ⚠️ vérifié **mais BUG-11** : ignore les payouts | ⚠️ prudence |
+| **Refund / partial refund / litige financier** | ⛔ **non testés** (réservation payée séparée requise) | **Non** |
+| **Webhook Stripe** | ⛔ **non testé** (CLI absente) | **Non** |
 | Endpoints morts (`/wallets`…) | ❌ **n'existent pas** — ne pas utiliser | — |
 
 ## Prochaine étape

@@ -17,6 +17,18 @@ dépend reste **non testé**.
 > **Aucun statut `PAID` n'a été inventé. Aucun payout `PAID` n'a été créé.
 > Aucune écriture directe en base. Aucun contournement de Stripe.**
 
+> ## ✅ DÉBLOQUÉ EN PHASE 52-2 (2026-07-17)
+>
+> Le paiement a été **complété dans un navigateur** par l'utilisateur sur cette
+> même session (`cs_test_a16QFd…`). Stripe confirme `payment_status: paid`,
+> `livemode: false`. **Le cycle financier complet est désormais validé**
+> (paiement → livraison → release → payout `PAYABLE → PROCESSING → PAID`).
+>
+> ➡️ Voir [`phase-52-2-financial-cycle.md`](./phase-52-2-financial-cycle.md).
+> Les sections ci-dessous décrivent l'**état au 16/07**, conservées comme trace
+> du diagnostic. **Restent non testés :** refund, partial refund, litige
+> financier (réservation payée séparée requise) et webhook (Stripe CLI absente).
+
 ---
 
 ## 1. Environnement paiement ✅ vérifié

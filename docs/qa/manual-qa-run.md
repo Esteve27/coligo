@@ -1227,3 +1227,85 @@ rien du tout**.
 **Inchangée : compléter le paiement test dans un navigateur** — c'est **la seule
 action** qui débloque le reste. Le maillon final (`mark-payout-paid`) est
 désormais **prêt à être exercé**.
+
+> ✅ **Fait en PHASE 52-2 — voir §16.**
+
+---
+
+# 16. PHASE 52-2 — Cycle financier complet VALIDÉ
+
+**Date :** 2026-07-17 · **Nature :** QA runtime. **Aucun code modifié.**
+**Détail complet :** [`phase-52-2-financial-cycle.md`](./phase-52-2-financial-cycle.md)
+
+## 16.1 Résultat
+
+**Le cycle financier complet est validé de bout en bout**, avec un **vrai paiement
+Stripe en mode test** complété dans un navigateur par l'utilisateur.
+
+**Preuve décisive :** `metadata.simulation = false` + `providerPaymentIntentId =
+pi_3Tu5z8Iv3VRB9wTB4AnogNYr` + confirmation directe de Stripe
+(`payment_status: paid`, `livemode: false`, `amount_total: 2599`).
+
+> **Aucun `PAID` inventé, aucune écriture directe en base, aucun contournement de
+> Stripe, aucun paiement live, aucun email réel.**
+
+## 16.2 Chaîne validée
+
+```
+accepted → [Stripe Checkout navigateur, carte 4242] → confirm-checkout-session
+→ payment.status = paid → booking.paymentStatus = paid
+→ confirm-pickup (387596) → in_transit → confirm-delivery (954939)
+→ release (admin) → payout PAYABLE (créé automatiquement)
+→ PROCESSING → PAID (réf. TEST_TRANSFER_PHASE_52_2_20260717)
+```
+
+| Élément | Valeur finale |
+|---|---|
+| bookingId | `838fad3a-…` → `delivered` / `released` |
+| paymentId | `03d1bcdb-…` → **`released`**, `simulation: false` |
+| payoutId | `713d818b-…` → **`paid`**, 17,85 $ |
+
+## 16.3 Statuts testés
+
+| Étape | Testé |
+|---|---|
+| Paiement Stripe navigateur | ✅ **oui** |
+| `payment.status = paid` | ✅ oui |
+| `booking.paymentStatus = paid` | ✅ oui |
+| Wallet après paiement | ✅ oui |
+| `confirm-pickup` / `confirm-delivery` | ✅ oui (+ mauvais code refusé) |
+| Release | ✅ oui |
+| Payout `PAYABLE` | ✅ oui |
+| Payout `PROCESSING` | ✅ oui |
+| Payout `PAID` | ✅ oui |
+| **Refund / partial refund** | ⛔ **non** — exige une réservation payée **séparée** |
+| **Litige financier** | ⛔ **non** — idem |
+| **Webhook** | ⛔ **non** — Stripe CLI absente |
+
+## 16.4 ⚠️ Nature du payout
+
+`transferMode: manual_external` — « Versement exécuté hors plateforme puis
+constaté ici. **Aucun transfert Stripe Connect automatique.** »
+**Aucun argent n'a réellement été envoyé au voyageur.** Le virement Stripe Connect
+réel **n'existe pas** : c'est une décision produit, pas un bug.
+
+## 16.5 Bug trouvé — BUG-11
+
+**Le wallet ignore totalement les payouts.** Après un payout `paid`, le voyageur
+voit toujours `availableUsd: 17.85`. `getMyWallet` n'agrège que les
+`payment_transactions` (`availableUsd = releasedUsd`, ligne ~477) et
+**n'interroge jamais** `payout_transactions`.
+**Risque : double versement.** Non corrigé — modifie une règle métier du wallet →
+**décision produit requise**. Détail : `phase-52-2-financial-cycle.md` §9.
+
+## 16.6 Garde-fous — tous vérifiés ✅
+
+`release` avant livraison → 400 · mauvais code → 400 · `mark-paid` sans PROCESSING
+→ 400 · `mark-paid` sans référence → 400 · non-admin → 403 · refund après payout →
+400 · double payout → 400 · double release → **idempotent, aucun doublon**.
+
+## 16.7 Données QA à purger
+
+Paiement `03d1bcdb` (**vrai Stripe test**, `released`) · payout `713d818b`
+(`paid`, référence **fictive**) · réservation `838fad3a` (`delivered`) ·
+notifications · **compte admin QA**.
