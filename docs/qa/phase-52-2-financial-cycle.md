@@ -196,13 +196,29 @@ versement effectif.
 - **Risque de double versement** : un admin se fiant au wallet peut payer deux fois.
 - Le solde ne fait que croître, sans jamais refléter les sorties.
 
-**Correction envisageable (NON appliquée) :** soustraire les payouts `paid` de
-`availableUsd`, soit `availableUsd = releasedUsd − payoutsPaidUsd`.
+**Correction envisageable (NON appliquée en 52-2) :** soustraire les payouts `paid`
+de `availableUsd`, soit `availableUsd = releasedUsd − payoutsPaidUsd`.
 
-**Pourquoi ce n'est PAS corrigé ici :** cela **modifie la règle métier du wallet**
-(interdit par les règles 16-17 de la phase) et exige une **décision produit** :
-`availableUsd` doit-il signifier « libéré » ou « libéré mais pas encore versé » ?
-**À arbitrer.**
+**Pourquoi ce n'était PAS corrigé en 52-2 :** cela **modifie la règle métier du
+wallet** (interdit par les règles 16-17 de cette phase) et exigeait une **décision
+produit** : `availableUsd` doit-il signifier « libéré » ou « libéré mais pas encore
+versé » ?
+
+> ## ✅ CORRIGÉ EN PHASE 52-3 (2026-07-17)
+>
+> Arbitrage retenu : **`availableUsd` = montant encore réellement à verser**.
+>
+> ```
+> availableUsd = max(releasedUsd − paidOutUsd − payoutProcessingUsd, 0)
+> ```
+>
+> `releasedUsd` est **conservé** comme total historique. Trois champs ajoutés :
+> `paidOutUsd`, `payoutProcessingUsd`, `payoutPayableUsd`.
+>
+> **Vérifié au runtime sur la donnée de 52-2, sans aucune mutation :**
+> `availableUsd: 17.85 → 0` · `paidOutUsd: 17.85` · `releasedUsd: 17.85` (inchangé).
+>
+> ➡️ Détail : [`manual-qa-run.md`](./manual-qa-run.md) §17.
 
 ---
 

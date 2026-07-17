@@ -41,9 +41,10 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 > ⚠️ **Le payout est `manual_external`** — une **constatation administrative**,
 > **pas** un transfert Stripe Connect. Aucun virement automatique n'existe.
 >
-> ⚠️ **BUG-11 — ne pas afficher `availableUsd` comme un solde disponible** : le
-> wallet **ignore les payouts**, donc `availableUsd` reste à 17,85 même **après**
-> versement. Décision produit en attente.
+> ✅ **BUG-11 corrigé (52-3)** : `availableUsd` déduit désormais les payouts versés
+> et en traitement (`max(releasedUsd − paidOutUsd − payoutProcessingUsd, 0)`).
+> Nouveaux champs : `paidOutUsd`, `payoutProcessingUsd`, `payoutPayableUsd`.
+> ⚠️ **`releasedUsd` reste un cumul historique** — ne pas l'afficher comme solde.
 >
 > **Restent non vérifiés :** refund, partial refund, litige financier (exigent une
 > réservation payée séparée) et **webhook** (Stripe CLI absente).
@@ -542,19 +543,40 @@ paiement de 25,99 $ (payout 17,85) :
 | Après `paid` | **17.85** | 0 | **0** ✅ |
 | Après livraison | 17.85 | 0 | **0** ✅ |
 | Après `release` | 0 | **17.85** | **17.85** |
-| **Après payout `PAID`** | 0 | 17.85 | **17.85** ⚠️ **inchangé** |
+| **Après payout `PAID`** | 0 | 17.85 | **0** ✅ *(corrigé en 52-3)* |
 
 ✅ **Honnêteté confirmée avant release** : le montant reste en `pendingUsd` et
 **jamais** en `availableUsd` tant qu'il n'est pas libéré.
 
-> 🟠 **BUG-11 — `availableUsd` n'est PAS un solde disponible.**
-> `getMyWallet` n'agrège que les `payment_transactions`
-> (`availableUsd = releasedUsd`) et **n'interroge jamais** `payout_transactions`.
-> Après versement effectif, le solde **ne décroît pas**.
-> **Règle mobile :** ne **jamais** présenter `availableUsd` comme « argent
-> disponible » — c'est « montant libéré », versé ou non. Croiser avec
-> `GET /payouts` (statut `paid`) pour connaître le réel. **Décision produit en
-> attente.**
+### ✅ BUG-11 corrigé (PHASE 52-3) — `availableUsd` est désormais fiable
+
+```
+availableUsd = max(releasedUsd − paidOutUsd − payoutProcessingUsd, 0)
+```
+
+**Trois champs ajoutés** au `summary` :
+
+| Champ | Sens |
+|---|---|
+| `paidOutUsd` | déjà versé au voyageur (payouts `paid`) |
+| `payoutProcessingUsd` | virement en cours (payouts `pending`) |
+| `payoutPayableUsd` | dû, traitement non engagé (payouts `payable`) |
+
+**Sémantique des statuts** : `PAYABLE` reste disponible · `PENDING` et `PAID`
+sont déduits · `FAILED` / `CANCELLED` **ne sont pas** déduits (la somme reste due).
+
+> **Règles mobile :**
+> - **`availableUsd`** = **montant net encore à recevoir** → affichable comme tel ✅
+> - **`releasedUsd`** = **cumul historique brut** → ⚠️ **ne jamais l'afficher
+>   comme un solde** (il ne décroît jamais)
+> - Un écran wallet honnête = `pendingUsd` (sous séquestre) · `availableUsd`
+>   (à verser) · `payoutProcessingUsd` (en traitement) · `paidOutUsd` (déjà versé)
+> - ⚠️ Rappel : un payout `paid` signifie **versement constaté manuellement**
+>   (`manual_external`), **pas** un transfert Stripe Connect.
+>
+> 🧪 Seule la branche `PAID` est vérifiée au runtime ; `PENDING`/`PAYABLE`/`FAILED`
+> relèvent du même agrégat mais **n'ont pas été exercées** (aucun payout dans ces
+> statuts en base).
 
 > **Wallet sender :** reste à **0 partout** même après un paiement de 25,99 $ —
 > le wallet est **exclusivement voyageur**, il ne trace pas les dépenses du
@@ -996,7 +1018,7 @@ donc en **polling**.
 | **Cycle de livraison** (pickup → delivered) | ✅ **vérifié runtime (52-2)** | **Oui** |
 | **Release** | ✅ **vérifié runtime (52-2)** — admin uniquement | **Oui** |
 | **Payout `PAYABLE → PROCESSING → PAID`** | ✅ **vérifié runtime (52-2)** — mais `manual_external` | Oui (lecture) |
-| **Wallet voyageur** | ⚠️ vérifié **mais BUG-11** : ignore les payouts | ⚠️ prudence |
+| **Wallet voyageur** | ✅ **vérifié + BUG-11 corrigé (52-3)** | **Oui** |
 | **Refund / partial refund / litige financier** | ⛔ **non testés** (réservation payée séparée requise) | **Non** |
 | **Webhook Stripe** | ⛔ **non testé** (CLI absente) | **Non** |
 | Endpoints morts (`/wallets`…) | ❌ **n'existent pas** — ne pas utiliser | — |

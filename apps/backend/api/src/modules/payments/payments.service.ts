@@ -470,16 +470,75 @@ export class PaymentsService {
       },
     );
 
+    /**
+     * Les versements déjà sortis doivent être déduits du montant encore
+     * libérable : sans cela, `availableUsd` restait égal à `releasedUsd` et un
+     * montant déjà versé apparaissait indéfiniment comme disponible (BUG-11),
+     * avec un risque de double versement.
+     *
+     * Interprétation des statuts de payout :
+     * - `PAYABLE`   : dû, aucun traitement engagé -> reste disponible ;
+     * - `PENDING`   : virement en cours de traitement -> plus disponible ;
+     * - `PAID`      : virement constaté -> plus disponible ;
+     * - `FAILED` / `CANCELLED` : aucun versement effectué, la somme est
+     *   toujours due -> reste disponible (donc non déduite).
+     */
+    const payouts = await this.payoutsRepository.find({
+      where: {
+        travelerId: user.id,
+      },
+    });
+
+    const payoutTotals = payouts.reduce(
+      (accumulator, payout) => {
+        const amountUsd = Number(payout.amountUsd ?? 0);
+        const safeAmountUsd = Number.isFinite(amountUsd) ? amountUsd : 0;
+
+        if (payout.status === PayoutStatus.PAID) {
+          accumulator.paidOutUsd += safeAmountUsd;
+        }
+
+        if (payout.status === PayoutStatus.PENDING) {
+          accumulator.payoutProcessingUsd += safeAmountUsd;
+        }
+
+        if (payout.status === PayoutStatus.PAYABLE) {
+          accumulator.payoutPayableUsd += safeAmountUsd;
+        }
+
+        return accumulator;
+      },
+      {
+        paidOutUsd: 0,
+        payoutProcessingUsd: 0,
+        payoutPayableUsd: 0,
+      },
+    );
+
+    // Jamais négatif : un payout ne peut pas dépasser le montant libéré, mais on
+    // se protège d'un écart de données plutôt que d'afficher une dette au voyageur.
+    const availableUsd = Math.max(
+      totals.releasedUsd -
+        payoutTotals.paidOutUsd -
+        payoutTotals.payoutProcessingUsd,
+      0,
+    );
+
     return {
       currency: 'USD',
       summary: {
         ...totals,
-        availableUsd: Number(totals.releasedUsd.toFixed(2)),
+        availableUsd: Number(availableUsd.toFixed(2)),
         pendingUsd: Number(totals.pendingUsd.toFixed(2)),
         releasedUsd: Number(totals.releasedUsd.toFixed(2)),
         refundedUsd: Number(totals.refundedUsd.toFixed(2)),
         inactiveUsd: Number(totals.inactiveUsd.toFixed(2)),
         totalGrossUsd: Number(totals.totalGrossUsd.toFixed(2)),
+        paidOutUsd: Number(payoutTotals.paidOutUsd.toFixed(2)),
+        payoutProcessingUsd: Number(
+          payoutTotals.payoutProcessingUsd.toFixed(2),
+        ),
+        payoutPayableUsd: Number(payoutTotals.payoutPayableUsd.toFixed(2)),
       },
       transactions: payments.map((payment) => ({
         id: payment.id,

@@ -1309,3 +1309,152 @@ voit toujours `availableUsd: 17.85`. `getMyWallet` n'agrège que les
 Paiement `03d1bcdb` (**vrai Stripe test**, `released`) · payout `713d818b`
 (`paid`, référence **fictive**) · réservation `838fad3a` (`delivered`) ·
 notifications · **compte admin QA**.
+
+> ✅ **BUG-11 corrigé en PHASE 52-3 — voir §17.**
+
+---
+
+# 17. PHASE 52-3 — Correction BUG-11 (wallet / payouts)
+
+**Date :** 2026-07-17 · **Nature :** correction ciblée + QA runtime **en lecture seule**.
+
+> **Aucune mutation financière.** Aucun paiement, aucun payout créé, aucun statut
+> modifié, aucune écriture directe en base. La correction a été validée sur la
+> donnée **déjà existante** de 52-2.
+
+## 17.1 Cause racine
+
+`PaymentsService.getMyWallet` n'agrégeait que les `payment_transactions` et
+posait `availableUsd = releasedUsd` (égalité stricte, ancienne ligne 477). Il
+**n'interrogeait jamais** `payout_transactions`. Un montant déjà versé restait
+donc affiché comme encore à verser, **indéfiniment**.
+
+**Risque :** double versement (un admin se fiant au wallet paie deux fois) et
+lecture comptable fausse.
+
+## 17.2 Formules
+
+**Avant :**
+
+```ts
+availableUsd = releasedUsd          // ignore totalement les payouts
+```
+
+**Après :**
+
+```ts
+availableUsd = Math.max(releasedUsd − paidOutUsd − payoutProcessingUsd, 0)
+```
+
+`Math.max(..., 0)` protège d'un écart de données : on n'affiche jamais une dette
+au voyageur.
+
+## 17.3 Sémantique des statuts de payout (arbitrage retenu)
+
+| Statut | Signification | Déduit de `availableUsd` ? |
+|---|---|---|
+| `PAYABLE` | dû, aucun traitement engagé | **Non** — encore à verser |
+| `PENDING` | virement **en cours de traitement** | **Oui** |
+| `PAID` | virement **constaté** | **Oui** |
+| `FAILED` | versement **échoué** → somme toujours due | **Non** |
+| `CANCELLED` | versement annulé → somme toujours due | **Non** |
+
+> `FAILED` / `CANCELLED` ne sont **pas** comptés comme payés : l'argent reste dû
+> au voyageur, il doit donc redevenir disponible.
+
+## 17.4 Champs du wallet
+
+**Conservés à l'identique** (aucune rupture front) : `totalTransactions`,
+`totalGrossUsd`, `pendingUsd`, `releasedUsd`, `refundedUsd`, `inactiveUsd`.
+
+**`releasedUsd` n'est PAS supprimé** — il devient explicitement un **total
+historique brut** (« tout ce qui a été libéré depuis toujours »).
+
+**Ajoutés :**
+
+| Champ | Sens |
+|---|---|
+| `paidOutUsd` | total des payouts `paid` |
+| `payoutProcessingUsd` | total des payouts `pending` (en traitement) |
+| `payoutPayableUsd` | total des payouts `payable` (à traiter) |
+
+**`availableUsd` change de sens** : ce n'est plus « total libéré » mais
+**« montant net encore à verser »**.
+
+## 17.5 Résultat runtime — donnée QA de 52-2 (lecture seule)
+
+| Champ | Avant | Après |
+|---|---|---|
+| `releasedUsd` | 17.85 | **17.85** (inchangé, historique) |
+| **`availableUsd`** | **17.85** ⚠️ | **0** ✅ |
+| `paidOutUsd` | *absent* | **17.85** |
+| `payoutProcessingUsd` | *absent* | **0** |
+| `payoutPayableUsd` | *absent* | **0** |
+| `pendingUsd` | 0 | 0 |
+| `inactiveUsd` | 11.9 | 11.9 |
+| `totalGrossUsd` | 44.98 | 44.98 |
+| `totalTransactions` | 2 | 2 |
+
+**Cohérence vérifiée :** `17.85 − 17.85 − 0 = 0 == availableUsd` ✅ ·
+**aucune valeur négative** ✅
+
+**Cloisonnement prouvé :** `paidOutUsd = 17.85` et **non 36.55** — les 2 payouts
+historiques d'un **autre voyageur** ne sont pas comptés. Le filtre `travelerId`
+fonctionne.
+
+**Wallet sender** (non-voyageur) : tous les champs à **0**, y compris les
+nouveaux. Aucune régression.
+
+## 17.6 Non-régression vérifiée
+
+| Contrôle | Résultat |
+|---|---|
+| `GET /payouts` traveler | 200 — 1 payout (le sien) |
+| `GET /payouts` admin | 200 — 3 payouts |
+| `GET /payouts` sender | 200 — `[]` |
+| `GET /payments` admin · `GET /admin/stats` | 200 |
+| Données en base | **inchangées** : 3 payouts, payout `paid`, payment `released` |
+| Build backend | **`EXIT=0`** |
+
+## 17.7 Page web `/wallet` — non modifiée (volontairement)
+
+La page affiche `availableUsd` sous le libellé **« Montant libérable » /
+« Releasable amount »**, avec le texte *« Le versement sera traité par l'équipe
+ColiGo : il ne vous a pas encore été transféré. »*
+
+**Ce libellé était déjà honnête** — c'est le **chiffre** qui était faux. La
+correction backend le rend **exact** : après versement, la page affiche
+« Montant libérable : 0 », ce qui est correct. La page lit
+`data.summary?.availableUsd ?? 0` : les nouveaux champs sont **additifs** et ne
+cassent rien. `/wallet` répond **200**.
+
+➡️ **Aucune modification web nécessaire.** Aucun texte, aucun design touché.
+
+## 17.8 À confirmer (non vérifiable sans mutation)
+
+| Point | Raison |
+|---|---|
+| `payoutProcessingUsd` réduit bien `availableUsd` | **Aucun payout `pending` n'existe** en base. En créer un exigerait un **nouveau paiement Stripe** — interdit par cette phase. Branche **identique** à celle de `PAID` (simple somme par statut), mais **non exercée au runtime** |
+| `payoutPayableUsd` | Idem — aucun payout `payable` en base (celui de 52-2 est passé `paid`) |
+| `FAILED` / `CANCELLED` non déduits | Idem — aucun payout dans ces statuts |
+
+> Seule la branche **`PAID` est prouvée au runtime**. Les autres relèvent du même
+> `reduce` et sont **cohérentes par lecture de code**, mais je ne les marque
+> **pas** « testé OK ». À exercer lors du prochain cycle de paiement complet.
+
+## 17.9 Impact
+
+**Mobile :** `availableUsd` devient **fiable** — il peut enfin être présenté comme
+« montant à recevoir ». `releasedUsd` reste un cumul historique à ne **pas**
+afficher comme solde. Les nouveaux champs permettent un écran wallet honnête
+(à verser / en traitement / déjà versé).
+
+**Admin :** plus de risque de double versement par lecture du wallet. L'admin
+garde `GET /payouts` comme source détaillée.
+
+## 17.10 Fichier modifié
+
+`apps/backend/api/src/modules/payments/payments.service.ts` — **`getMyWallet`
+uniquement**. Aucune modification de `release`, `mark-paid`, `prepare`, des règles
+Stripe, de commission ou de réservation. `payoutsRepository` était **déjà injecté**
+dans le service : aucun changement de module.
