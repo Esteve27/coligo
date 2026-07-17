@@ -1458,3 +1458,83 @@ garde `GET /payouts` comme source détaillée.
 uniquement**. Aucune modification de `release`, `mark-paid`, `prepare`, des règles
 Stripe, de commission ou de réservation. `payoutsRepository` était **déjà injecté**
 dans le service : aucun changement de module.
+
+---
+
+# 18. PHASE 52-4 — Remboursements et litiges financiers
+
+**Date :** 2026-07-17 · **Nature :** QA runtime avec **3 vrais paiements Stripe
+test**. **Aucun code modifié.**
+**Détail complet :** [`phase-52-4-refunds-disputes.md`](./phase-52-4-refunds-disputes.md)
+
+## 18.1 Résultat
+
+**Tous les scénarios financiers demandés sont validés**, avec de vrais
+remboursements Stripe en mode test.
+
+| Scénario | Testé |
+|---|---|
+| Refund complet | ✅ **oui** — `re_3Tu6fY…` succeeded, 2599 USD |
+| Partial refund | ✅ **oui** — `re_3Tu6hs…J5sNR4a` succeeded, 1000 cents |
+| Litige → `partial_refund` | ✅ **oui** |
+| Litige → `refund_sender` | ✅ **oui** — reliquat exact 1599 cents |
+| Litige → `release_traveler_payment` | ✅ **oui** — payout `payable` créé |
+| Litige → `close_no_action` | ✅ oui |
+| Webhook Stripe | ⛔ **non** — Stripe CLI absente |
+
+## 18.2 Objets QA
+
+3 réservations sur un trajet dédié `563053d8` (la réservation 52-2 **n'a pas été
+touchée**) : **A** `8196ce8b` (refund complet) · **B** `30eda555` (partiel puis
+refund_sender) · **C** `991b46a8` (litige → release). Chacune 25,99 $, commission
+3,15, payout 17,85. Les 3 payées avec **`simulation: false`**.
+
+## 18.3 Points forts confirmés
+
+- **Aucun sur-remboursement** : après un partiel de 10 $, `refund_sender`
+  rembourse **exactement le reliquat (15,99)**. Total Stripe = **2599 cents =
+  montant payé**.
+- **Capacité du trajet restaurée** à chaque refund (21→24, puis 24→27).
+- **Aucun payout** créé sur une réservation remboursée.
+- Emails **`skipped`**, aucun envoi réel.
+
+## 18.4 Wallet — formule 52-3 validée en conditions réelles
+
+`availableUsd = releasedUsd − paidOutUsd − payoutProcessingUsd` — **cohérente à
+chaque étape**, **jamais négative**, et **aucun montant remboursé ne devient
+disponible**.
+
+> ✅ **Les deux branches « à confirmer » de 52-3 sont maintenant prouvées** :
+> `payoutPayableUsd` (payout de C créé `payable` → 17,85) et
+> `payoutProcessingUsd` (`PAYABLE → PROCESSING` a fait passer `availableUsd` de
+> 17,85 → **0**). Restent non exercées : `FAILED` / `CANCELLED`.
+
+## 18.5 🟠 BUG-12 — Le partial refund n'ajuste pas la part du voyageur
+
+Le remboursement partiel n'écrit que `metadata.partialRefunds[]` : il ne modifie
+**ni `amountUsd` ni `travelerPayoutUsd`**. Après un partiel de 10 sur 25,99, le
+wallet compte **toujours 17,85** dû au voyageur alors que ColiGo ne détient plus
+que 15,99 → **déficit potentiel de 1,86** si la réservation est ensuite livrée et
+libérée.
+
+**Honnêteté :** le déficit **n'a pas été matérialisé** (B a été entièrement
+remboursée ensuite). Risque établi par lecture de code + observation du wallet.
+**Non corrigé** : impose de trancher la répartition du remboursement entre
+commission et payout → **décision produit**.
+
+## 18.6 ⚠️ Contrainte de séquence (non documentée jusqu'ici)
+
+**Une réservation `disputed` bloque `confirm-pickup`.** Le chemin
+litige → `release_traveler_payment` exige donc que la **livraison soit confirmée
+AVANT** l'ouverture du litige. Un litige ouvert trop tôt **fige la réservation**
+jusqu'à résolution (`close_no_action` la débloque). Ce n'est **pas un bug**, mais
+c'est contre-intuitif et impactant pour l'UX mobile.
+
+Séquence viable : `paid → pickup → in_transit → delivered → litige → release`
+
+## 18.7 Données QA à purger
+
+Trajet `563053d8` · bookings `8196ce8b` (refunded), `30eda555` (refunded),
+`991b46a8` (released) · 3 paiements Stripe test · 4 litiges ·
+⚠️ **payout `90675e4b` laissé en `pending`** (non passé `paid` pour ne pas créer
+une référence de virement fictive) · **compte admin QA**.

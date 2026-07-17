@@ -486,8 +486,14 @@ réservation **acceptée par le voyageur**.
 | POST | `/payments/create-checkout-session` | ✅ **201** — alias de `initiate` (`{ bookingId }`) |
 | POST | `/payments/confirm-checkout-session` | ✅ **201** — `{ paid: false }` si non payé · **403** si non-payeur · 🧪 cas payé |
 | PATCH | `/payments/:id/mark-paid` | ✅ **débloqué en 52-1** (était 400) — **admin-only**, **hors mobile** |
-| PATCH | `/payments/bookings/:id/refund` | ✅ **400** si non payé · 🧪 cas payé |
-| PATCH | `/payments/bookings/:id/release` | ✅ **400** si livraison non confirmée · 🧪 |
+| PATCH | `/payments/bookings/:id/refund` | ✅ **200 — refund Stripe réel (52-4)** · 400 si non payé · **403** tiers |
+| PATCH | `/payments/bookings/:id/release` | ✅ **200 (52-2)** · 400 si livraison non confirmée · **403** non-admin |
+
+> **`refund` ne prend AUCUN montant** — remboursement **total uniquement**. Le
+> **partiel** passe exclusivement par un litige (`partialRefundUsd`). Le refund
+> est refusé si le booking est `picked_up`, `in_transit`, `delivered` ou
+> `disputed`. Un refund **restaure la capacité du trajet** ✅ et fait passer le
+> booking en `cancelled`.
 | POST | `/payments/create-checkout-session` | 🧪 |
 | POST | `/payments/confirm-checkout-session` | 🧪 |
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |
@@ -804,8 +810,14 @@ Un assistant IA existe (`POST /ai/support-chat`) ❓ — pertinence mobile à tr
 
 ## L. Litiges
 
-> ✅ **Ouverture vérifiée en PHASE 50-4.** Les **décisions financières** (refund /
-> release) restent 🧪 : elles exigent un paiement encaissé.
+> ✅ **Section entièrement vérifiée (50-4 + 52-4)** — décisions financières
+> **incluses**, avec de vrais remboursements Stripe test.
+>
+> ⚠️ **Contrainte de séquence majeure (52-4) :** une réservation **`disputed`
+> bloque `confirm-pickup`**. Le chemin litige → `release_traveler_payment` exige
+> donc que la **livraison soit confirmée AVANT** l'ouverture du litige. Un litige
+> ouvert trop tôt **fige la réservation** jusqu'à résolution.
+> **L'app doit avertir l'utilisateur** : ouvrir un litige suspend la livraison.
 
 | Méthode | Chemin | Statut |
 |---|---|---|
@@ -1019,7 +1031,8 @@ donc en **polling**.
 | **Release** | ✅ **vérifié runtime (52-2)** — admin uniquement | **Oui** |
 | **Payout `PAYABLE → PROCESSING → PAID`** | ✅ **vérifié runtime (52-2)** — mais `manual_external` | Oui (lecture) |
 | **Wallet voyageur** | ✅ **vérifié + BUG-11 corrigé (52-3)** | **Oui** |
-| **Refund / partial refund / litige financier** | ⛔ **non testés** (réservation payée séparée requise) | **Non** |
+| **Refund complet / partial refund** | ✅ **vérifiés runtime (52-4)** — refunds Stripe réels | **Oui** |
+| **Litiges financiers** (`refund_sender`, `partial_refund`, `release_traveler_payment`) | ✅ **vérifiés runtime (52-4)** | **Oui** |
 | **Webhook Stripe** | ⛔ **non testé** (CLI absente) | **Non** |
 | Endpoints morts (`/wallets`…) | ❌ **n'existent pas** — ne pas utiliser | — |
 
