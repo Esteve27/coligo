@@ -1,0 +1,89 @@
+# ColiGo — Checklist de pré-production
+
+**Dernière mise à jour :** 2026-07-18 (PHASE 53)
+**Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
+**Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
+
+> Cette checklist reflète l'état **réellement vérifié** au runtime. Une case n'est
+> cochée que si la fonction a été exercée, pas seulement lue dans le code.
+
+---
+
+## 🔴 Bloquants production (à lever avant toute mise en ligne)
+
+- [ ] **Webhook Stripe testé** (`stripe listen` en local + endpoint public en prod).
+      Aujourd'hui **non testé** — seul `confirm-checkout-session` (retour web) est
+      validé. Risque : paiement perdu si l'utilisateur ferme l'app.
+- [ ] **Suppression de compte** (route + purge RGPD). **Absente** — rejet
+      App Store / Play Store garanti.
+- [ ] **Mot de passe oublié** (reset). **Absent.**
+- [ ] **Vérification d'email**. `isEmailVerified` existe mais aucun déclencheur.
+- [ ] **i18n cohérent** (PHASE 54). FR/EN mélangés aujourd'hui.
+- [ ] **Compte admin QA supprimé** (`qa-admin-phase50@coligo.test`).
+- [ ] **`success_url` / `cancel_url` configurables** — en dur `localhost:3000`
+      (`STRIPE_WEB_APP_URL`). Casse le retour paiement en staging/prod.
+- [ ] **Décision payout** (D-B) : `manual_external` assumé, ou Stripe Connect.
+
+## 🟠 Important (avant volume réel)
+
+- [ ] **BUG-12** — partial refund n'ajuste pas la part voyageur (déficit possible).
+- [ ] **Refresh token** — JWT 7 j sans renouvellement.
+- [ ] **5 endpoints à corps non validé** (`type` TS au lieu d'une classe DTO).
+- [ ] **Erreurs Stripe brutes** non masquées côté client.
+- [ ] **Purge des données QA** (9 comptes `@coligo.test` + dépendances).
+- [ ] Nettoyage code mort (4 contrôleurs stubs) + 17 `.backup*`.
+
+## ✅ Déjà validé (runtime réel — phases 50 à 52)
+
+- [x] Auth 3 rôles ; aucune escalade admin ; `passwordHash` jamais exposé.
+- [x] KYC complet (magic bytes, cloisonnement propriétaire/tiers/admin).
+- [x] Trajets / colis / matching ; verrou de capacité (test de concurrence).
+- [x] **Paiement Stripe test réel** (`simulation: false`, PaymentIntent réel).
+- [x] Livraison → release → payout `PAYABLE → PROCESSING → PAID`.
+- [x] Wallet cohérent après payout (BUG-11 corrigé).
+- [x] Refund complet + partial refund + litiges financiers, **sans sur-remboursement**.
+- [x] Garde-fous financiers (double refund, release sans livraison, etc.).
+- [x] Emails `console` → `skipped`, aucun envoi réel.
+
+---
+
+## Configuration à vérifier avant déploiement
+
+| Variable | Local | Staging/Prod | Note |
+|---|---|---|---|
+| `STRIPE_SECRET_KEY` | `sk_test_` ✅ | `sk_live_` | **Jamais de live en test** |
+| `STRIPE_WEBHOOK_SECRET` | test | prod | Requis pour le webhook (D-D) |
+| `STRIPE_WEB_APP_URL` | `localhost:3000` | URL réelle | Détermine `success_url` (P-8) |
+| `DATABASE_URL` | `coligo:coligo_password` (compose) ou `postgres:postgres` (local) | prod SSL | `.env.example` cohérent avec compose ; `.env` local diverge |
+| `EMAIL_PROVIDER` | `console` | `resend`/`brevo` | `console` = aucun envoi |
+| `FILE_STORAGE_DRIVER` | `local` | `azure` | **SDK `@azure/storage-blob` non installé** (chargement paresseux) |
+| `CORS_ORIGINS` | défaut dev | **requis** en prod | `main.ts` lève une erreur si absent en prod |
+| `JWT_ACCESS_SECRET` | requis | requis | Aucun fallback (bon) |
+| `JWT_REFRESH_SECRET` | présent | — | **Déclaré mais jamais lu** — trompeur |
+| `NEXT_PUBLIC_API_URL` | doit inclure `/api/v1` | idem | `.env` racine sans `/api/v1` (piège) |
+
+### Variables OpenAI utilisées mais absentes de `.env.example`
+
+`OPENAI_MODEL`, `OPENAI_SUPPORT_MODEL`, `OPENAI_MODERATION_MODEL` — à documenter.
+
+---
+
+## Builds
+
+```bash
+pnpm --filter @coligo/backend-api build   # vérifié EXIT=0 (phase 51)
+pnpm --filter @coligo/web build           # vérifié EXIT=0 (phase 51)
+pnpm --filter @coligo/admin build         # vérifié EXIT=0 (phase 51)
+```
+
+> Note : lancer `pnpm build` **pendant** que les serveurs de dev tournent écrase
+> `.next` et provoque des 500 transitoires. L'admin `:3001` répond actuellement
+> **500** (artefact local) — un `pnpm dev:admin` le rétablit ; ce n'est pas un
+> bug applicatif.
+
+---
+
+## Séquence recommandée
+
+PHASE 54 (i18n) → PHASE 55 (compte & sécurité) → PHASE 56 (webhook & paiement
+mobile) → PHASE 57 (BUG-12) → purge QA → Flutter.

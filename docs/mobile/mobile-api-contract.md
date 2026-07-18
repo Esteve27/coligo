@@ -1054,7 +1054,29 @@ désormais exercée **de l'inscription au litige**.
 
 > Les statuts 🧪 et ❓ doivent passer à ✅ avant de coder l'écran correspondant.
 > Un contrat honnête vaut mieux qu'un contrat complet : ne codez pas contre un 🧪.
->
+
+### Mise à jour PHASE 52 + 53 — le cycle financier est intégralement validé
+
+Depuis la rédaction ci-dessus, **tout le cycle financier a été vérifié au runtime**
+avec de vrais paiements Stripe test : paiement → `PAID` → livraison → release →
+payout `PAYABLE → PROCESSING → PAID`, **refund complet, partial refund et litiges
+financiers** (`refund_sender`, `partial_refund`, `release_traveler_payment`).
+Wallet fiable (BUG-11 corrigé, formule vérifiée). Détails : `manual-qa-run.md`
+§16-18, `phase-52-4-refunds-disputes.md`.
+
+**Décisions à trancher avant de coder les écrans mobiles concernés** (PHASE 53,
+détail dans [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md) §3) :
+
+| Écran / thème | Décision bloquante |
+|---|---|
+| **Paiement** | D-C (WebView Checkout vs natif) + `success_url` en dur `localhost` → **deep links** |
+| **Auth / session** | D-E (refresh token vs reconnexion 7 j) |
+| **Compte** | D-F (suppression de compte — **obligation store**) |
+| **Wallet / payout** | D-B (payout `manual_external` vs Stripe Connect) ; `availableUsd` fiable, `releasedUsd` = historique |
+| **Litige** | ⚠️ un litige ouvert **avant livraison fige la réservation** (52-4 §7) |
+| **Tous les libellés** | **PHASE 54 i18n** — le backend renvoie du FR (`matchReasons`, notifications) : localiser à partir des **codes**, pas des phrases |
+
 > **Flutter peut démarrer sur tout le parcours** — auth, KYC, colis, trajets,
-> matching, réservation, messagerie, support, notifications, litiges.
-> **Seuls l'écran de paiement et le wallet voyageur doivent attendre.**
+> matching, réservation, paiement (Checkout), wallet, messagerie, support,
+> notifications, litiges — **tous vérifiés**. Mais l'**écran de paiement** attend
+> D-C + deep links, et **tout libellé** attend la PHASE 54.

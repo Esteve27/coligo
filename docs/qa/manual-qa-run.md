@@ -1538,3 +1538,52 @@ Trajet `563053d8` · bookings `8196ce8b` (refunded), `30eda555` (refunded),
 `991b46a8` (released) · 3 paiements Stripe test · 4 litiges ·
 ⚠️ **payout `90675e4b` laissé en `pending`** (non passé `paid` pour ne pas créer
 une référence de virement fictive) · **compte admin QA**.
+
+---
+
+# 19. PHASE 53 — Nettoyage pré-production + décisions produit
+
+**Date :** 2026-07-18 · **Nature :** audit, inventaire, préparation.
+**Aucune suppression réelle, aucun code métier modifié, aucun paiement.**
+**Détail complet :** [`phase-53-preproduction-cleanup.md`](./phase-53-preproduction-cleanup.md)
+· **Checklist :** [`../deployment/preproduction-checklist.md`](../deployment/preproduction-checklist.md)
+
+## 19.1 État pré-production
+
+**Validé :** paiement Stripe test réel · payout complet (mais `manual_external`) ·
+refund/partial/litiges · BUG-11 corrigé · garde-fous financiers.
+
+**Bloquant production :** webhook Stripe non testé · suppression de compte absente
+· reset MDP absent · vérif email absente · **i18n incohérent (PHASE 54)** · compte
+admin QA en base · `success_url` en dur `localhost`.
+
+**Important non bloquant :** BUG-12 (partial refund) · refresh token absent ·
+5 endpoints à corps non validé.
+
+## 19.2 Données QA — dry-run (rien supprimé)
+
+3 lots distincts : **A** = QA `@coligo.test` (9 comptes, **purgeable**) · **B** =
+ancien test `@test.com` juin (hors périmètre) · **C** = comptes réels dont
+**`cosgbet@gmail.com` (votre admin)** — **jamais purger**.
+
+Lié aux 9 comptes QA : 6 bookings · 9 parcels · 4 trips · 1 KYC (3 fichiers
+disque) · 5 payments · 2 payouts · 5 disputes · 74 notifications · 67 emails
+(tous `skipped`). **Plan de purge SQL fourni** dans
+`phase-53-preproduction-cleanup.md` §2.6 — **à exécuter par le fondateur après
+sauvegarde**, base locale uniquement.
+
+## 19.3 Décisions produit (détail en §3 du doc dédié)
+
+D-A BUG-12 répartition · D-B payout réel · D-C paiement mobile · D-D webhook ·
+D-E refresh token · D-F compte (reset/vérif/suppression) · D-G i18n.
+
+## 19.4 PHASE 54 préparée
+
+i18n globale : catégories/statuts/priorités/types centralisés, 9 pages sans
+`useLanguage`, backend en codes (pas en phrases FR), tables de traduction
+dupliquées à unifier. Périmètre verrouillé en §4 du doc dédié. **Non exécuté.**
+
+## 19.5 Séquence
+
+PHASE 54 (i18n) → 55 (compte & sécurité) → 56 (webhook & paiement mobile) →
+57 (BUG-12) → purge QA → Flutter.
