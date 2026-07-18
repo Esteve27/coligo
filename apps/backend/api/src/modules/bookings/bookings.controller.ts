@@ -13,12 +13,9 @@ import {
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard';
 import { BookingsService } from './bookings.service';
+import { ConfirmBookingCodeDto } from './dto/confirm-booking-code.dto';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
-
-type ConfirmBookingCodeBody = {
-  code?: string;
-};
 
 @Controller('bookings')
 export class BookingsController {
@@ -81,7 +78,7 @@ export class BookingsController {
   confirmPickup(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() body: ConfirmBookingCodeBody,
+    @Body() body: ConfirmBookingCodeDto,
   ) {
     return this.bookingsService.confirmPickup(id, body.code ?? '', user);
   }
@@ -91,7 +88,7 @@ export class BookingsController {
   confirmDelivery(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() body: ConfirmBookingCodeBody,
+    @Body() body: ConfirmBookingCodeDto,
   ) {
     return this.bookingsService.confirmDelivery(id, body.code ?? '', user);
   }

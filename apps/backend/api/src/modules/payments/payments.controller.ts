@@ -17,23 +17,13 @@ import {
   AuthenticatedUser,
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard';
+import { ConfirmCheckoutSessionDto } from './dto/confirm-checkout-session.dto';
+import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
+import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 import { MarkPaymentPaidDto } from './dto/mark-payment-paid.dto';
 import { PaymentsService } from './payments.service';
 
 type CheckoutPlatform = 'web' | 'mobile';
-
-type InitiatePaymentBody = {
-  platform?: CheckoutPlatform;
-};
-
-type CreateCheckoutSessionBody = {
-  bookingId: string;
-  platform?: CheckoutPlatform;
-};
-
-type ConfirmCheckoutSessionBody = {
-  sessionId: string;
-};
 
 /** `web` par défaut : un client existant qui n'envoie pas `platform` reste web. */
 function resolvePlatform(value?: CheckoutPlatform): CheckoutPlatform {
@@ -71,7 +61,7 @@ export class PaymentsController {
   initiateBookingPayment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('bookingId') bookingId: string,
-    @Body() body: InitiatePaymentBody = {},
+    @Body() body: InitiatePaymentDto = {},
   ) {
     return this.paymentsService.initiateBookingPayment(
       bookingId,
@@ -102,7 +92,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   createCheckoutSession(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: CreateCheckoutSessionBody,
+    @Body() body: CreateCheckoutSessionDto,
   ) {
     return this.paymentsService.initiateBookingPayment(
       body.bookingId,
@@ -115,7 +105,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   confirmCheckoutSession(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: ConfirmCheckoutSessionBody,
+    @Body() body: ConfirmCheckoutSessionDto,
   ) {
     return this.paymentsService.confirmCheckoutSession(body.sessionId, user);
   }

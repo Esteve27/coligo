@@ -1888,3 +1888,39 @@ de Flutter, pas de live.**
 
 ✅ **PHASE 60 validée.** Staging préparé, bloc paiement intact, builds verts.
 Checklist de mise en staging : `staging-readiness.md` §10.
+
+---
+
+# 27. PHASE 61 — Validation DTO des endpoints sans corps validé
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-61-dto-validation.md`](./phase-61-dto-validation.md).
+7 endpoints migrés de `type` TS vers des DTO class-validator. **Aucune logique
+métier changée.**
+
+## 27.1 Endpoints corrigés
+
+`/ai/moderation-test`, `/ai/support-chat`, `/bookings/:id/confirm-pickup`,
+`/bookings/:id/confirm-delivery`, `/payments/bookings/:bookingId/initiate`,
+`/payments/create-checkout-session`, `/payments/confirm-checkout-session`.
+(La checklist annonçait « 5 » ; le compte réel est **7** — tous corrigés.)
+
+## 27.2 Tests runtime (compte jetable, supprimé après → base = 10 comptes)
+
+| Cas | Résultat |
+|---|---|
+| Champ superflu (tous endpoints) | **400 « property … should not exist »** ✅ |
+| `create-checkout-session {bookingId:123 / "x"}` | **400 « must be a UUID »** ✅ (était **500**) |
+| `create-checkout-session {}` / `{bookingId:""}` | **400** requis/non vide ✅ |
+| `platform:"foo"` (initiate, create) | **400** enum ✅ |
+| `confirm-checkout-session {}` | **400** sessionId requis ✅ |
+| Corps valide (uuid inexistant) → service | **404** ✅ (non cassé) |
+
+> Tous les cas d'erreur sont rejetés **au pipe, avant le service** → **aucune
+> donnée métier créée**. Chemins « corps valide → succès » non exécutés pour ne
+> pas créer de paiement Stripe (couverts par PHASES 56-58).
+
+## 27.3 Statut
+
+✅ **PHASE 61 validée.** Contrat API durci avant Flutter, webhook/refund/release
+intacts, builds ✅×3, base propre.

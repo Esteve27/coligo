@@ -1,6 +1,6 @@
 # ColiGo — Checklist de pré-production
 
-**Dernière mise à jour :** 2026-07-18 (PHASE 60)
+**Dernière mise à jour :** 2026-07-18 (PHASE 61)
 **Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
 **Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
 · Purge QA : [`../qa/phase-59-qa-purge.md`](../qa/phase-59-qa-purge.md)
@@ -43,7 +43,10 @@
       aucun déficit. Détail : `../qa/phase-57-bug12-partial-refund-payout.md`.
 - [x] **Refresh token** — ✅ **livré PHASE 55** (rotation, hashé, 30 j).
       Reste : raccourcir le JWT access (7 j) + intercepteur (décision D-E).
-- [ ] **5 endpoints à corps non validé** (`type` TS au lieu d'une classe DTO).
+- [x] **Endpoints à corps non validé** — ✅ **PHASE 61** : **7** endpoints (le
+      compte réel, pas 5) migrés vers des DTO class-validator (ai, bookings,
+      payments). `create-checkout-session` : `bookingId` uuid → 400 propre (était
+      500). Détail : `../qa/phase-61-dto-validation.md`.
 - [ ] **Erreurs Stripe brutes** non masquées côté client.
 - [x] **Purge des données QA** — ✅ **PHASE 59** : 17 comptes `@coligo.test` +
       dépendances supprimés (transaction FK-safe, backup préalable), fichiers KYC
@@ -106,4 +109,5 @@ pnpm --filter @coligo/admin build         # vérifié EXIT=0 (phase 51)
 
 PHASE 54 (i18n) → PHASE 55 (compte & sécurité) → PHASE 56 (webhook & paiement
 mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → PHASE 59 (purge QA) →
-**PHASE 60 (préparation staging) ✅** → déploiement staging → Flutter.
+PHASE 60 (préparation staging) → **PHASE 61 (validation DTO) ✅** → déploiement
+staging → Flutter.

@@ -521,6 +521,17 @@ réservation **acceptée par le voyageur**.
 | PATCH | `/payouts/:id/processing` \| `/failed` | admin, **hors mobile** |
 | PATCH | `/payouts/:id/mark-paid` | ✅ **débloqué en 52-1** (était **400 pour tous**) — admin, **hors mobile** · 🧪 cycle non exercé |
 
+> 🔒 **Validation des corps de requête (PHASE 61).** Ces endpoints valident
+> désormais leur corps via des DTO class-validator (la ValidationPipe globale est
+> en `whitelist` + `forbidNonWhitelisted`). **Règle mobile : n'envoyer que les
+> champs listés, aucun champ en trop** (sinon **400 « property X should not
+> exist »**). Corps attendus :
+> - `POST /payments/bookings/:bookingId/initiate` → `{ platform?: 'web' | 'mobile' }` (défaut `web`). Corps vide accepté.
+> - `POST /payments/create-checkout-session` → `{ bookingId: uuid, platform?: 'web' | 'mobile' }`. `bookingId` **uuid obligatoire** (400 « must be a UUID » sinon ; auparavant 500).
+> - `POST /payments/confirm-checkout-session` → `{ sessionId: string }` (obligatoire).
+> - `PATCH /bookings/:id/confirm-pickup` \| `/confirm-delivery` → `{ code: string }` (le code vide reste refusé par le service : « Le code de ... est obligatoire »).
+> - `POST /ai/support-chat` → `{ message: string, conversation?: [], context?: {} }`.
+
 **Structure wallet vérifiée ✅ :**
 
 ```json

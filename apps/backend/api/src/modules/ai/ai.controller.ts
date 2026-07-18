@@ -17,34 +17,10 @@ import {
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard';
 import { SupportService } from '../support/support.service';
-import {
-  AiService,
-  ColigoConversationMessage,
-  ColigoSupportChatInput,
-  ColigoSupportChatMessage,
-} from './ai.service';
+import { AiService, ColigoSupportChatInput } from './ai.service';
 import { AiSupportContextService } from './ai-support-context.service';
-
-type ModerationTestBody = {
-  content?: string;
-  conversation?: ColigoConversationMessage[];
-};
-
-type SupportChatBody = {
-  message?: string;
-  conversation?: ColigoSupportChatMessage[];
-  context?: Record<string, unknown> & {
-    page?: string;
-    url?: string;
-    title?: string;
-    routeGroup?: string;
-    bookingId?: string;
-    parcelId?: string;
-    tripId?: string;
-    paymentId?: string;
-    disputeId?: string;
-  };
-};
+import { ModerationTestDto } from './dto/moderation-test.dto';
+import { SupportChatDto } from './dto/support-chat.dto';
 
 type CreatedSupportTicketResponse = {
   id: string;
@@ -72,7 +48,7 @@ export class AiController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   moderationTest(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: ModerationTestBody,
+    @Body() body: ModerationTestDto,
   ) {
     if (user.role !== 'admin') {
       throw new BadRequestException(
@@ -111,7 +87,7 @@ export class AiController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async supportChat(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: SupportChatBody,
+    @Body() body: SupportChatDto,
   ) {
     const message = body.message?.trim();
 
