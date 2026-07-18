@@ -1679,3 +1679,47 @@ Vérif email en mode **soft** (login non bloqué). Durcissement = décision D-E.
 
 Admin QA supprimé par erreur pendant un test de la protection dernier-admin,
 **immédiatement restauré** (login 201). Aucune donnée financière touchée.
+
+---
+
+# 22. PHASE 56 — Webhook Stripe + paiement mobile
+
+**Date :** 2026-07-18 · Backend + web + `.env.example`. Builds ✅ exit 0.
+**`.env` réel intact.** · **Détail :** [`phase-56-stripe-webhook-mobile-payment.md`](./phase-56-stripe-webhook-mobile-payment.md)
+
+## 22.1 Livré
+
+Webhook élargi (`checkout.session.completed` + `async_payment_succeeded` +
+`async_payment_failed` + `payment_intent.payment_failed`, idempotent, non
+destructif) · **URLs de retour configurables et platform-aware** (`platform:
+web|mobile` sur `initiate`/`create-checkout-session`) · deep link mobile
+`coligo://payment/success` · pages web `/payments/success` et `/payments/cancel`.
+
+## 22.2 Découverte
+
+**Stripe accepte le schéma custom `coligo://`** en `success_url` (test direct,
+`livemode: false`) → deep link mobile viable **sans** universal link intermédiaire.
+
+## 22.3 Tests runtime (✅)
+
+Webhook sans signature → **400** · signature invalide → **400** · secret **non
+exposé** · `initiate` web → URL `/bookings` (rétrocompat) · `initiate` mobile →
+`coligo://payment/success` · `confirm-checkout-session` fallback intact · pages
+200.
+
+## 22.4 ⛔ Non testé runtime
+
+**Le traitement du webhook signé de bout en bout N'A PAS été testé — Stripe CLI
+absente.** Aucune signature falsifiée. Commandes `stripe listen` fournies dans le
+doc dédié §5. **Statut : implémenté + garde-fous vérifiés, webhook non validé
+runtime.**
+
+## 22.5 Stratégie mobile recommandée
+
+**Option A — Checkout WebView + deep link** (backend prêt, webhook sécurise,
+schéma accepté). Option B (PaymentSheet natif) en itération 2. Aucun Flutter écrit.
+
+## 22.6 Note QA
+
+1 réservation QA créée (`74b436e4`, `requires_action`) pour tester les URLs — à
+purger. 0 faux paid, 0 email réel, `sk_test_` uniquement.

@@ -139,12 +139,37 @@ export class PaymentsService {
       );
     }
 
-    if (event.type === 'checkout.session.completed') {
+    // Paiement confirmé (synchrone ou asynchrone) : même traitement idempotent.
+    if (
+      event.type === 'checkout.session.completed' ||
+      event.type === 'checkout.session.async_payment_succeeded'
+    ) {
       const session = event.data.object as Stripe.Checkout.Session;
 
       return this.handleCheckoutSessionCompleted(session);
     }
 
+    // Paiement asynchrone échoué : on marque la transaction en échec sans
+    // toucher aux règles de payout/refund.
+    if (event.type === 'checkout.session.async_payment_failed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+
+      return this.handleCheckoutSessionPaymentFailed(session);
+    }
+
+    // Échec de PaymentIntent : journalisation contrôlée, aucun effet destructif.
+    if (event.type === 'payment_intent.payment_failed') {
+      const intent = event.data.object as Stripe.PaymentIntent;
+
+      return {
+        received: true,
+        acknowledged: true,
+        type: event.type,
+        paymentIntentId: intent.id,
+      };
+    }
+
+    // Événement signé mais non géré : accusé de réception propre, sans effet.
     return {
       received: true,
       ignored: true,
@@ -152,7 +177,64 @@ export class PaymentsService {
     };
   }
 
-  async initiateBookingPayment(bookingId: string, user: AuthenticatedUser) {
+  /**
+   * Marque un paiement en échec après un `async_payment_failed`.
+   * Idempotent et non destructif : ne touche pas un paiement déjà `paid`,
+   * `released` ou `refunded`.
+   */
+  private async handleCheckoutSessionPaymentFailed(
+    session: Stripe.Checkout.Session,
+  ) {
+    const bookingId =
+      session.metadata?.bookingId ?? session.client_reference_id ?? '';
+    const paymentId = session.metadata?.paymentId ?? '';
+
+    if (!bookingId) {
+      return { received: true, ignored: true, reason: 'no_booking' };
+    }
+
+    const payment = await this.findStripeLinkedPayment(bookingId, paymentId);
+
+    if (!payment) {
+      return { received: true, ignored: true, reason: 'no_payment' };
+    }
+
+    if (
+      [
+        PaymentStatus.PAID,
+        PaymentStatus.RELEASED,
+        PaymentStatus.REFUNDED,
+      ].includes(payment.status)
+    ) {
+      // Un paiement déjà encaissé/traité ne doit pas être régressé par un échec.
+      return { received: true, ignored: true, reason: 'already_settled' };
+    }
+
+    payment.status = PaymentStatus.FAILED;
+    payment.metadata = {
+      ...this.toMetadata(payment.metadata),
+      stripeCheckoutSessionId: session.id,
+      stripePaymentStatus: session.payment_status,
+      failedAt: new Date().toISOString(),
+      confirmedBy: 'stripe_webhook',
+    };
+
+    const savedPayment = await this.paymentsRepository.save(payment);
+
+    return {
+      received: true,
+      paid: false,
+      failed: true,
+      paymentId: savedPayment.id,
+      bookingId,
+    };
+  }
+
+  async initiateBookingPayment(
+    bookingId: string,
+    user: AuthenticatedUser,
+    platform: 'web' | 'mobile' = 'web',
+  ) {
     if (!bookingId) {
       throw new BadRequestException('bookingId est obligatoire');
     }
@@ -222,6 +304,7 @@ export class PaymentsService {
     const checkout = await this.createStripeCheckoutSession(
       savedPayment,
       booking,
+      platform,
     );
 
     savedPayment.status = PaymentStatus.REQUIRES_ACTION;
@@ -1472,9 +1555,46 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * Construit les URL de retour Stripe Checkout selon la plateforme.
+   *
+   * - `web`    : `${WEB_APP_URL}${SUCCESS/CANCEL_PATH}`. Le chemin par défaut
+   *   (`/bookings?payment=...`) préserve le comportement web existant.
+   * - `mobile` : deep link `${MOBILE_APP_SCHEME}://payment/...`, à intercepter
+   *   par l'app Flutter.
+   *
+   * Aucune URL n'est codée en dur : tout vient de variables d'environnement
+   * (voir `.env.example`), avec des valeurs par défaut de développement.
+   */
+  private buildCheckoutReturnUrls(platform: 'web' | 'mobile') {
+    if (platform === 'mobile') {
+      const scheme = process.env.MOBILE_APP_SCHEME?.trim() || 'coligo';
+
+      return {
+        successUrl: `${scheme}://payment/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${scheme}://payment/cancel`,
+      };
+    }
+
+    const successPath =
+      process.env.STRIPE_CHECKOUT_SUCCESS_PATH?.trim() ||
+      '/bookings?payment=success';
+    const cancelPath =
+      process.env.STRIPE_CHECKOUT_CANCEL_PATH?.trim() ||
+      '/bookings?payment=cancelled';
+
+    const separator = successPath.includes('?') ? '&' : '?';
+
+    return {
+      successUrl: `${this.webAppUrl}${successPath}${separator}session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${this.webAppUrl}${cancelPath}`,
+    };
+  }
+
   private async createStripeCheckoutSession(
     payment: PaymentTransactionEntity,
     booking: BookingEntity,
+    platform: 'web' | 'mobile' = 'web',
   ) {
     const amountUsd = Number(payment.amountUsd);
 
@@ -1491,6 +1611,8 @@ export class PaymentsService {
         'Le montant de paiement est trop faible pour Stripe.',
       );
     }
+
+    const returnUrls = this.buildCheckoutReturnUrls(platform);
 
     const session = await this.stripe.checkout.sessions.create({
       mode: 'payment',
@@ -1524,8 +1646,8 @@ export class PaymentsService {
           },
         },
       ],
-      success_url: `${this.webAppUrl}/bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${this.webAppUrl}/bookings?payment=cancelled`,
+      success_url: returnUrls.successUrl,
+      cancel_url: returnUrls.cancelUrl,
     });
 
     if (!session.url) {

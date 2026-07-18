@@ -643,18 +643,28 @@ et `…?payment=cancelled` — **codés en dur vers le web** (`STRIPE_WEB_APP_UR
 `{ paid: false, stripePaymentStatus: "unpaid", message: "Le paiement Stripe n'est
 pas encore confirmé." }`. **Aucun faux `PAID` possible.** Non-payeur → **403**.
 
-> **Conséquence pour Flutter — décision structurante non tranchée :**
-> - **Option A (recommandée MVP)** : WebView / navigateur externe sur
->   `stripeCheckoutUrl`, puis appel de `confirm-checkout-session` au retour.
->   ✅ **Le backend est déjà prêt et vérifié — zéro développement serveur.**
->   ❌ Exige des **deep links** (`success_url` doit devenir configurable : il
->   pointe aujourd'hui en dur vers `localhost:3000`).
-> - **Option B** : PaymentSheet natif (`flutter_stripe`) → ❌ **aucun endpoint
->   PaymentIntent** aujourd'hui, backend à écrire + nouvelle dépendance.
+> **Décision (PHASE 56) — Option A recommandée pour le MVP, backend PRÊT :**
+> - `POST /payments/bookings/:id/initiate` accepte désormais
+>   **`{ "platform": "mobile" }`** → Stripe renvoie des **deep links** :
+>   `success_url = coligo://payment/success?session_id={CHECKOUT_SESSION_ID}` et
+>   `cancel_url = coligo://payment/cancel`. ✅ **Stripe accepte le schéma custom**
+>   (vérifié). Le schéma est configurable (`MOBILE_APP_SCHEME`).
+> - Flux mobile : ouvrir `stripeCheckoutUrl` (WebView/navigateur) → payer →
+>   l'OS ouvre `coligo://payment/success` → l'app relit `booking.paymentStatus`.
+> - **Le webhook Stripe est la source de vérité** : même si l'app est fermée après
+>   paiement, `booking.paymentStatus` passe `paid` côté serveur.
+>   `confirm-checkout-session` reste un **fallback**.
+> - **Option B** (PaymentSheet natif) : ❌ aucun endpoint PaymentIntent, backend à
+>   écrire + dépendance → itération 2.
 >
-> ⚠️ **Non vérifié :** tout ce qui suit un paiement réussi (passage à `PAID`,
-> webhook). Le **webhook** n'a pas pu être testé (Stripe CLI absente) — il sera
-> **indispensable en production** si l'utilisateur ferme l'app pendant le paiement.
+> **À faire côté Flutter :** enregistrer le schéma `coligo://` (Android
+> intent-filter / iOS `CFBundleURLTypes`), intercepter le retour, gérer « app
+> tuée » via `booking.paymentStatus`. Pour le web, `platform` est optionnel
+> (défaut `web`).
+>
+> ⚠️ **Webhook implémenté mais non validé runtime** (Stripe CLI absente) — à
+> tester avant production (`stripe listen`). Voir
+> [`../qa/phase-56-stripe-webhook-mobile-payment.md`](../qa/phase-56-stripe-webhook-mobile-payment.md).
 
 ---
 

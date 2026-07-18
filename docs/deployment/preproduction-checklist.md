@@ -11,9 +11,11 @@
 
 ## 🔴 Bloquants production (à lever avant toute mise en ligne)
 
-- [ ] **Webhook Stripe testé** (`stripe listen` en local + endpoint public en prod).
-      Aujourd'hui **non testé** — seul `confirm-checkout-session` (retour web) est
-      validé. Risque : paiement perdu si l'utilisateur ferme l'app.
+- [~] **Webhook Stripe** — ✅ **implémenté + élargi PHASE 56** (4 events,
+      idempotent, signature vérifiée, secret non exposé). ⛔ **Traitement signé
+      NON testé runtime** (Stripe CLI absente) : lancer `stripe listen` puis
+      `stripe trigger checkout.session.completed`. Voir
+      `../qa/phase-56-stripe-webhook-mobile-payment.md` §5.
 - [x] **Suppression de compte** (route + anonymisation RGPD) — ✅ **livré PHASE 55**
       (`DELETE /users/me`, soft delete, données financières conservées).
 - [x] **Mot de passe oublié** (reset) — ✅ **livré PHASE 55**
@@ -22,8 +24,10 @@
       Reste à décider le **hard enforcement** (décision produit).
 - [ ] **i18n cohérent** (PHASE 54). FR/EN mélangés aujourd'hui.
 - [ ] **Compte admin QA supprimé** (`qa-admin-phase50@coligo.test`).
-- [ ] **`success_url` / `cancel_url` configurables** — en dur `localhost:3000`
-      (`STRIPE_WEB_APP_URL`). Casse le retour paiement en staging/prod.
+- [x] **`success_url` / `cancel_url` configurables** — ✅ **PHASE 56** :
+      `STRIPE_CHECKOUT_SUCCESS_PATH` / `_CANCEL_PATH` + `MOBILE_APP_SCHEME`.
+      Web par défaut inchangé ; deep link mobile `coligo://` prêt.
+      Reste : renseigner `STRIPE_WEB_APP_URL` réel en staging/prod.
 - [ ] **Décision payout** (D-B) : `manual_external` assumé, ou Stripe Connect.
 
 ## 🟠 Important (avant volume réel)

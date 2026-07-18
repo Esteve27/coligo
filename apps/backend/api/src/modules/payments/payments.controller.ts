@@ -20,13 +20,25 @@ import {
 import { MarkPaymentPaidDto } from './dto/mark-payment-paid.dto';
 import { PaymentsService } from './payments.service';
 
+type CheckoutPlatform = 'web' | 'mobile';
+
+type InitiatePaymentBody = {
+  platform?: CheckoutPlatform;
+};
+
 type CreateCheckoutSessionBody = {
   bookingId: string;
+  platform?: CheckoutPlatform;
 };
 
 type ConfirmCheckoutSessionBody = {
   sessionId: string;
 };
+
+/** `web` par défaut : un client existant qui n'envoie pas `platform` reste web. */
+function resolvePlatform(value?: CheckoutPlatform): CheckoutPlatform {
+  return value === 'mobile' ? 'mobile' : 'web';
+}
 
 @Controller('payments')
 export class PaymentsController {
@@ -59,8 +71,13 @@ export class PaymentsController {
   initiateBookingPayment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('bookingId') bookingId: string,
+    @Body() body: InitiatePaymentBody = {},
   ) {
-    return this.paymentsService.initiateBookingPayment(bookingId, user);
+    return this.paymentsService.initiateBookingPayment(
+      bookingId,
+      user,
+      resolvePlatform(body?.platform),
+    );
   }
 
   @Patch('bookings/:bookingId/refund')
@@ -87,7 +104,11 @@ export class PaymentsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: CreateCheckoutSessionBody,
   ) {
-    return this.paymentsService.initiateBookingPayment(body.bookingId, user);
+    return this.paymentsService.initiateBookingPayment(
+      body.bookingId,
+      user,
+      resolvePlatform(body.platform),
+    );
   }
 
   @Post('confirm-checkout-session')
