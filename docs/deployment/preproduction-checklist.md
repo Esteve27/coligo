@@ -32,7 +32,9 @@
 
 ## 🟠 Important (avant volume réel)
 
-- [ ] **BUG-12** — partial refund n'ajuste pas la part voyageur (déficit possible).
+- [x] **BUG-12** — ✅ **corrigé + validé runtime PHASE 57** : le partial refund
+      réduit la part voyageur (payment + booking), payout au release réduit,
+      aucun déficit. Détail : `../qa/phase-57-bug12-partial-refund-payout.md`.
 - [x] **Refresh token** — ✅ **livré PHASE 55** (rotation, hashé, 30 j).
       Reste : raccourcir le JWT access (7 j) + intercepteur (décision D-E).
 - [ ] **5 endpoints à corps non validé** (`type` TS au lieu d'une classe DTO).

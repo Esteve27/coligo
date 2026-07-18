@@ -506,6 +506,13 @@ réservation **acceptée par le voyageur**.
 > est refusé si le booking est `picked_up`, `in_transit`, `delivered` ou
 > `disputed`. Un refund **restaure la capacité du trajet** ✅ et fait passer le
 > booking en `cancelled`.
+>
+> ✅ **Partial refund — part voyageur ajustée (BUG-12 corrigé, PHASE 57).** Un
+> remboursement partiel **réduit `travelerPayoutUsd`** (`new = max(old − refund,
+> 0)`) sur le paiement **et** la réservation. Le payout créé au release utilise
+> donc la part réduite. **Règle mobile :** afficher `travelerPayoutUsd` comme
+> montant réellement dû (fiable après partiel) ; le wallet `pendingUsd` reflète
+> la baisse.
 | POST | `/payments/create-checkout-session` | 🧪 |
 | POST | `/payments/confirm-checkout-session` | 🧪 |
 | PATCH | `/payments/bookings/:bookingId/refund` \| `/release` | 🧪 admin |

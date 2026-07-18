@@ -1723,3 +1723,46 @@ schéma accepté). Option B (PaymentSheet natif) en itération 2. Aucun Flutter 
 
 1 réservation QA créée (`74b436e4`, `requires_action`) pour tester les URLs — à
 purger. 0 faux paid, 0 email réel, `sk_test_` uniquement.
+
+---
+
+# 23. PHASE 57 — BUG-12 partial refund / part voyageur (VALIDÉ RUNTIME)
+
+**Date :** 2026-07-18 · Correctif commit `5f436e6` · **validation runtime réelle**
+(vrai paiement + vrai remboursement Stripe test). **Détail :**
+[`phase-57-bug12-partial-refund-payout.md`](./phase-57-bug12-partial-refund-payout.md)
+
+## 23.1 Correction
+
+Le partial refund réduit désormais la part voyageur sur **les deux champs**
+(`payment.travelerPayoutUsd` **et** `booking.travelerPayoutUsd`) :
+`new = max(old − refund, 0)`. Validation cumulative du plafond ajoutée. Refund
+complet et commission inchangés.
+
+## 23.2 Validation runtime (✅)
+
+Réservation `e800120d`, paiement `54e038e0` (vrai Stripe, `simulation: false`,
+`pi_3TuVey…`), 25,99 $, payout initial 17,85.
+
+| Étape | Résultat |
+|---|---|
+| Partial refund 10 $ | refund Stripe `re_3TuVey…` **succeeded** |
+| `payment.travelerPayoutUsd` | 17,85 → **7,85** ✅ |
+| `booking.travelerPayoutUsd` | 17,85 → **7,85** ✅ |
+| `metadata.partialRefundedTotalUsd` / `travelerPayoutAfterRefundUsd` | 10 / 7,85 ✅ |
+| Wallet `pendingUsd` | 17,85 → **7,85** ✅ |
+| Payout au partial refund | **0** ✅ |
+| **Release → payout créé** | **7,85** (et non 17,85) → **aucun déficit** ✅ |
+
+## 23.3 Non-régression
+
+Full refund / partial refund après release → **400** · **BUG-11** formule wallet
+cohérente (`43,55 − 17,85 − 17,85 = 7,85`) sans valeur négative · aucune donnée
+supprimée · 0 email réel. `refund_sender` après partiel / double partiel :
+déjà validés 52-4 + validation cumulative ajoutée (non re-exécutés ici).
+
+## 23.4 Statut
+
+✅ **BUG-12 corrigé et validé runtime.** Données QA à purger : `e800120d`
+(released, payout `d2f9b92d` payable 7,85), paiement `54e038e0`, refund
+`re_3TuVey…`, litiges QA 57.
