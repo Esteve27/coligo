@@ -1508,10 +1508,12 @@ export class PaymentsService {
 
     const paymentId = session.metadata?.paymentId ?? '';
 
+    // Un event `checkout.session.completed` sans référence ColiGo (event de test
+    // Stripe CLI, autre intégration sur le même compte, session orpheline…) doit
+    // être **acquitté et ignoré** (HTTP 200), jamais rejeté en 4xx : sinon Stripe
+    // retente indéfiniment. Aucune donnée n'est modifiée.
     if (!bookingId) {
-      throw new BadRequestException(
-        'Aucun booking ColiGo associé à cette session Stripe.',
-      );
+      return { received: true, ignored: true, reason: 'no_coligo_booking' };
     }
 
     const booking = await this.bookingsRepository.findOne({
@@ -1519,13 +1521,13 @@ export class PaymentsService {
     });
 
     if (!booking) {
-      throw new NotFoundException('Booking introuvable');
+      return { received: true, ignored: true, reason: 'booking_not_found' };
     }
 
     const payment = await this.findStripeLinkedPayment(booking.id, paymentId);
 
     if (!payment) {
-      throw new NotFoundException('Transaction de paiement introuvable');
+      return { received: true, ignored: true, reason: 'payment_not_found' };
     }
 
     if (session.payment_status !== 'paid') {

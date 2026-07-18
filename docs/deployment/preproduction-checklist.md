@@ -11,11 +11,13 @@
 
 ## 🔴 Bloquants production (à lever avant toute mise en ligne)
 
-- [~] **Webhook Stripe** — ✅ **implémenté + élargi PHASE 56** (4 events,
-      idempotent, signature vérifiée, secret non exposé). ⛔ **Traitement signé
-      NON testé runtime** (Stripe CLI absente) : lancer `stripe listen` puis
-      `stripe trigger checkout.session.completed`. Voir
-      `../qa/phase-56-stripe-webhook-mobile-payment.md` §5.
+- [x] **Webhook Stripe** — ✅ **validé runtime PHASE 58** (Stripe CLI v1.42.14) :
+      paiement ColiGo marqué `paid` **par le webhook seul** (`confirmedBy:
+      stripe_webhook`, `simulation: false`), signature vérifiée, idempotent,
+      events orphelins → 200 ignored. Détail :
+      `../qa/phase-58-stripe-webhook-runtime.md`.
+      **Reste production :** configurer `STRIPE_WEBHOOK_SECRET` + endpoint public
+      réels du dashboard Stripe.
 - [x] **Suppression de compte** (route + anonymisation RGPD) — ✅ **livré PHASE 55**
       (`DELETE /users/me`, soft delete, données financières conservées).
 - [x] **Mot de passe oublié** (reset) — ✅ **livré PHASE 55**

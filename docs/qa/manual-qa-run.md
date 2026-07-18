@@ -1766,3 +1766,45 @@ déjà validés 52-4 + validation cumulative ajoutée (non re-exécutés ici).
 ✅ **BUG-12 corrigé et validé runtime.** Données QA à purger : `e800120d`
 (released, payout `d2f9b92d` payable 7,85), paiement `54e038e0`, refund
 `re_3TuVey…`, litiges QA 57.
+
+---
+
+# 24. PHASE 58 — Webhook Stripe validé runtime (Stripe CLI)
+
+**Date :** 2026-07-18 · Stripe CLI v1.42.14 · **Détail :**
+[`phase-58-stripe-webhook-runtime.md`](./phase-58-stripe-webhook-runtime.md)
+
+## 24.1 Résultat — ✅ WEBHOOK VALIDÉ RUNTIME
+
+Test isolé (initiation `platform: mobile` → retour `coligo://` non suivi par
+Chrome → **seul le webhook confirme**) :
+
+| Vérification | Résultat |
+|---|---|
+| Paiement ColiGo marqué `paid` **par le webhook seul** | ✅ **OUI** |
+| `confirmedBy` | **`stripe_webhook`** · `simulation: false` · PI `pi_3TuWO5…` |
+| Signature vérifiée sur events signés réels | ✅ (sinon 400) |
+| Sans signature / signature invalide | **400** · secret non exposé |
+| Idempotence (confirm fallback, pas de double paid/payout/notif) | ✅ |
+| Non-régression (pas de release/payout au paiement, BUG-12 intact) | ✅ |
+
+Objets QA : réservation `15540001`, paiement `d229c38b` (18,99 $), PI
+`pi_3TuWO5Iv3VRB9wTB1vYg7gyB`.
+
+## 24.2 Correctif de robustesse
+
+`checkout.session.completed` **sans référence ColiGo** renvoyait **400** (Stripe
+retenterait indéfiniment). Corrigé → **200 `ignored`**
+(`payments.service.ts`, `handleCheckoutSessionCompleted`). Vérifié : `stripe
+trigger` → 201.
+
+## 24.3 Secret & environnement
+
+`STRIPE_WEBHOOK_SECRET` temporaire (`whsec_…` de `stripe listen`) en **variable de
+session uniquement**, **jamais dans `.env`**. Après test, `stripe listen` arrêté
+et backend redémarré avec le **secret `.env` réel**.
+
+## 24.4 Statut
+
+✅ **PHASE 58 validée.** 1 fichier code modifié (`payments.service.ts`). 0 email
+réel, 0 `mark-paid`, 0 simulation. Données QA à purger : `15540001` / `d229c38b`.
