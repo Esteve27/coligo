@@ -532,6 +532,17 @@ réservation **acceptée par le voyageur**.
 > - `PATCH /bookings/:id/confirm-pickup` \| `/confirm-delivery` → `{ code: string }` (le code vide reste refusé par le service : « Le code de ... est obligatoire »).
 > - `POST /ai/support-chat` → `{ message: string, conversation?: [], context?: {} }`.
 
+> 🛡️ **Erreurs Stripe masquées (PHASE 62).** Les échecs Stripe ne renvoient
+> **jamais** de détail technique (`No such …`, `pi_`/`cs_`, `requestId`, secrets).
+> Le client reçoit un `message` **générique et propre** avec le statut :
+> - **400** = problème d'entrée (ex. session/booking invalide) → afficher le
+>   `message` et laisser l'utilisateur corriger/réessayer.
+> - **503** = Stripe indisponible (réseau/rate limit) → afficher « réessayer plus
+>   tard ».
+> Les détails techniques (`type`, `code`, `requestId`) restent **côté logs
+> serveur uniquement**. **Règle mobile :** afficher le `message` tel quel (déjà
+> propre), traiter **503** comme réessayable.
+
 **Structure wallet vérifiée ✅ :**
 
 ```json

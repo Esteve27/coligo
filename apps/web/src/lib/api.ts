@@ -682,6 +682,32 @@ export function getAccountRestrictionFromError(
   return getActionBlockedFromError(error);
 }
 
+/**
+ * Marqueurs présents uniquement dans une erreur Stripe **brute** (jamais dans
+ * les messages métier ColiGo propres — ex. « Le paiement Stripe n'est pas encore
+ * confirmé », « Aucun PaymentIntent Stripe… » ne contiennent aucun de ces
+ * fragments techniques). Défense en profondeur : le backend masque déjà ces
+ * erreurs (PHASE 62), ceci protège tout chemin résiduel non masqué.
+ */
+const RAW_STRIPE_ERROR_MARKERS = [
+  'no such ',
+  'checkout.session',
+  'payment_intent',
+  'stripeinvalidrequest',
+  'stripeerror',
+  'requestid',
+  'request-id',
+  'pi_',
+  'cs_',
+  'sk_',
+  'whsec_',
+];
+
+function looksLikeRawStripeError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return RAW_STRIPE_ERROR_MARKERS.some((marker) => normalized.includes(marker));
+}
+
 export function getFriendlyApiErrorMessage(error: unknown, fallback: string) {
   const blocked = getActionBlockedFromError(error);
 
@@ -690,6 +716,11 @@ export function getFriendlyApiErrorMessage(error: unknown, fallback: string) {
   }
 
   if (error instanceof Error) {
+    // Ne jamais afficher une erreur Stripe technique brute au client.
+    if (looksLikeRawStripeError(error.message)) {
+      return fallback;
+    }
+
     return error.message;
   }
 

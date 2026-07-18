@@ -37,12 +37,43 @@ export class AdminApiError extends Error {
   }
 }
 
+/**
+ * Marqueurs présents uniquement dans une erreur Stripe **brute** (jamais dans
+ * les messages métier ColiGo propres). Défense en profondeur : le backend masque
+ * déjà ces erreurs (PHASE 62) ; ceci protège tout chemin résiduel côté admin.
+ */
+const RAW_STRIPE_ERROR_MARKERS = [
+  'no such ',
+  'checkout.session',
+  'payment_intent',
+  'stripeinvalidrequest',
+  'stripeerror',
+  'requestid',
+  'request-id',
+  'pi_',
+  'cs_',
+  'sk_',
+  'whsec_',
+];
+
+function looksLikeRawStripeError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return RAW_STRIPE_ERROR_MARKERS.some((marker) => normalized.includes(marker));
+}
+
 function extractApiErrorMessage(data: unknown, status: number) {
   if (typeof data === 'object' && data !== null && 'message' in data) {
     const message = (data as { message: unknown }).message;
 
     if (Array.isArray(message)) return message.join(', ');
-    if (message) return String(message);
+    if (message) {
+      const text = String(message);
+      // Ne jamais afficher une erreur Stripe technique brute dans l'admin.
+      if (looksLikeRawStripeError(text)) {
+        return 'Une erreur est survenue lors de l’opération de paiement. Réessayez ou consultez les logs serveur.';
+      }
+      return text;
+    }
   }
 
   return `Erreur API ${status}`;

@@ -1924,3 +1924,37 @@ métier changée.**
 
 ✅ **PHASE 61 validée.** Contrat API durci avant Flutter, webhook/refund/release
 intacts, builds ✅×3, base propre.
+
+---
+
+# 28. PHASE 62 — Masquage des erreurs Stripe brutes côté client
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-62-stripe-error-masking.md`](./phase-62-stripe-error-masking.md).
+5 appels Stripe encapsulés + garde front. **Aucune logique paiement changée.**
+
+## 28.1 Correctifs
+
+- Backend : helper `failStripe` → log serveur contrôlé (`type`, `code`,
+  `statusCode`, `requestId`, contexte ColiGo) + exception propre (400 input / 503
+  indispo). 5 appels SDK enrobés (`sessions.retrieve/create`, 3× `refunds.create`)
+  + webhook (message générique, plus de `error.message`).
+- Web/Admin : `looksLikeRawStripeError` remplace tout message Stripe brut résiduel
+  par un message propre (sans toucher aux messages métier ColiGo).
+
+## 28.2 Tests runtime (compte jetable, supprimé → base 10 comptes)
+
+| Cas | Résultat |
+|---|---|
+| `confirm-checkout-session {sessionId:"123"}` | **400** « Le paiement n'a pas pu être confirmé… » ✅ (était `No such checkout.session: 123`) |
+| `{sessionId:"cs_invalid_xyz_000"}` | **400** message propre ✅ |
+| Messages métier (`{}`, uuid inexistant) | **400/404** préservés ✅ |
+| webhook sans / mauvaise signature | **400** « manquante » / « invalide » ✅ (pas de détail) |
+| Scan leaks (`No such`, `pi_`, `cs_`, `sk_`, `whsec_`, `StripeInvalid`…) | **aucun** ✅ |
+| Log serveur | `type=StripeInvalidRequestError code=resource_missing status=404 requestId=req_…` conservé côté serveur uniquement ✅ |
+
+## 28.3 Statut
+
+✅ **PHASE 62 validée.** Erreurs Stripe masquées, logs techniques côté serveur,
+webhook/refund/release/BUG-12 intacts, builds ✅×3. **Dernier point visible de la
+checklist pré-production levé.**

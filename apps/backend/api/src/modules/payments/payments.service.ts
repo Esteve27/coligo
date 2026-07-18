@@ -2,7 +2,9 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import Stripe = require('stripe');
@@ -66,6 +68,7 @@ type PaymentEmailBookingDetails = BookingEntity & {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
   private readonly stripe: Stripe;
   private readonly webAppUrl: string;
 
@@ -114,6 +117,101 @@ export class PaymentsService {
     this.webAppUrl = process.env.STRIPE_WEB_APP_URL ?? 'http://localhost:3000';
   }
 
+  /**
+   * Détecte une erreur Stripe sans dépendre d'un `instanceof` sensible à la
+   * version du SDK : toutes les erreurs Stripe portent un `type` du style
+   * `StripeInvalidRequestError`, `StripeAPIError`, `StripeConnectionError`…
+   */
+  private asStripeError(error: unknown): {
+    type?: string;
+    code?: string;
+    decline_code?: string;
+    statusCode?: number;
+    requestId?: string;
+  } | null {
+    if (!error || typeof error !== 'object') {
+      return null;
+    }
+
+    const candidate = error as {
+      type?: unknown;
+      raw?: unknown;
+      code?: string;
+      decline_code?: string;
+      statusCode?: number;
+      requestId?: string;
+    };
+
+    const looksLikeStripe =
+      (typeof candidate.type === 'string' &&
+        candidate.type.startsWith('Stripe')) ||
+      (candidate.raw !== null && typeof candidate.raw === 'object');
+
+    return looksLikeStripe
+      ? (candidate as {
+          type?: string;
+          code?: string;
+          decline_code?: string;
+          statusCode?: number;
+          requestId?: string;
+        })
+      : null;
+  }
+
+  /**
+   * Masque une erreur Stripe brute : **log serveur contrôlé** (jamais de secret,
+   * de stack, de clé ni d'objet Stripe complet) + **exception NestJS propre**
+   * avec un message utilisateur générique. Ne modifie aucun montant/statut :
+   * elle est appelée uniquement dans un `catch` autour de l'appel SDK.
+   *
+   * @returns `never` — lève toujours.
+   */
+  private failStripe(
+    error: unknown,
+    context: {
+      operation: string;
+      userMessage: string;
+      bookingId?: string;
+      paymentId?: string;
+      sessionId?: string;
+    },
+  ): never {
+    // Ne jamais avaler une exception métier NestJS déjà propre.
+    if (error instanceof BadRequestException) throw error;
+    if (error instanceof NotFoundException) throw error;
+    if (error instanceof ForbiddenException) throw error;
+
+    const stripeError = this.asStripeError(error);
+    const ctx =
+      `op=${context.operation} bookingId=${context.bookingId ?? '-'} ` +
+      `paymentId=${context.paymentId ?? '-'} sessionId=${context.sessionId ?? '-'}`;
+
+    if (stripeError) {
+      // Uniquement des champs contrôlés — aucun payload, aucun secret, aucune clé.
+      this.logger.error(
+        `Stripe error [type=${stripeError.type ?? 'unknown'} ` +
+          `code=${stripeError.code ?? '-'} decline=${stripeError.decline_code ?? '-'} ` +
+          `status=${stripeError.statusCode ?? '-'} requestId=${stripeError.requestId ?? '-'}] ${ctx}`,
+      );
+
+      // Erreur de paramètre (ex. « No such checkout.session ») => 400 propre,
+      // sans exposer le détail Stripe. Autres cas (API/réseau/rate limit) => 503.
+      if (stripeError.type === 'StripeInvalidRequestError') {
+        throw new BadRequestException(context.userMessage);
+      }
+
+      throw new ServiceUnavailableException(context.userMessage);
+    }
+
+    // Erreur inattendue (non-Stripe) : log serveur (stack côté serveur seulement)
+    // + message générique. Évite un 500 « Internal server error » nu.
+    this.logger.error(
+      `Unexpected error during Stripe operation ${ctx}`,
+      error instanceof Error ? error.stack : undefined,
+    );
+    throw new ServiceUnavailableException(context.userMessage);
+  }
+
   async handleStripeWebhook(rawBody: Buffer, signature: string) {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -132,11 +230,14 @@ export class PaymentsService {
         webhookSecret,
       );
     } catch (error) {
-      throw new BadRequestException(
-        error instanceof Error
-          ? `Signature Stripe invalide : ${error.message}`
-          : 'Signature Stripe invalide.',
+      // Log serveur contrôlé (pas de secret, pas de payload) puis message
+      // générique — le détail de la vérification de signature ne fuit pas.
+      const stripeError = this.asStripeError(error);
+      this.logger.warn(
+        `Stripe webhook signature verification failed ` +
+          `[type=${stripeError?.type ?? 'unknown'} status=${stripeError?.statusCode ?? '-'}]`,
       );
+      throw new BadRequestException('Signature Stripe invalide.');
     }
 
     // Paiement confirmé (synchrone ou asynchrone) : même traitement idempotent.
@@ -333,7 +434,17 @@ export class PaymentsService {
       throw new BadRequestException('sessionId est obligatoire');
     }
 
-    const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await this.stripe.checkout.sessions.retrieve(sessionId);
+    } catch (error) {
+      this.failStripe(error, {
+        operation: 'checkout.sessions.retrieve',
+        userMessage:
+          'Le paiement n’a pas pu être confirmé pour le moment. Vérifiez votre réservation ou réessayez.',
+        sessionId,
+      });
+    }
 
     const bookingId =
       session.metadata?.bookingId ?? session.client_reference_id ?? '';
@@ -717,15 +828,26 @@ export class PaymentsService {
       );
     }
 
-    const refund = await this.stripe.refunds.create({
-      payment_intent: payment.providerPaymentIntentId,
-      reason: 'requested_by_customer',
-      metadata: {
-        source: 'coligo',
+    let refund: Stripe.Refund;
+    try {
+      refund = await this.stripe.refunds.create({
+        payment_intent: payment.providerPaymentIntentId,
+        reason: 'requested_by_customer',
+        metadata: {
+          source: 'coligo',
+          bookingId: booking.id,
+          paymentId: payment.id,
+        },
+      });
+    } catch (error) {
+      this.failStripe(error, {
+        operation: 'refunds.create',
+        userMessage:
+          'Le remboursement n’a pas pu être effectué pour le moment. Réessayez ou contactez le support.',
         bookingId: booking.id,
         paymentId: payment.id,
-      },
-    });
+      });
+    }
 
     payment.status = PaymentStatus.REFUNDED;
     payment.metadata = {
@@ -1039,17 +1161,28 @@ export class PaymentsService {
       );
     }
 
-    const refund = await this.stripe.refunds.create({
-      payment_intent: payment.providerPaymentIntentId,
-      reason: 'requested_by_customer',
-      metadata: {
-        source: 'coligo_dispute',
+    let refund: Stripe.Refund;
+    try {
+      refund = await this.stripe.refunds.create({
+        payment_intent: payment.providerPaymentIntentId,
+        reason: 'requested_by_customer',
+        metadata: {
+          source: 'coligo_dispute',
+          bookingId: booking.id,
+          paymentId: payment.id,
+          resolvedBy: user.id,
+          resolution: 'refund_sender',
+        },
+      });
+    } catch (error) {
+      this.failStripe(error, {
+        operation: 'refunds.create(dispute_refund_sender)',
+        userMessage:
+          'Le remboursement n’a pas pu être effectué pour le moment. Réessayez ou contactez le support.',
         bookingId: booking.id,
         paymentId: payment.id,
-        resolvedBy: user.id,
-        resolution: 'refund_sender',
-      },
-    });
+      });
+    }
 
     payment.status = PaymentStatus.REFUNDED;
     payment.metadata = {
@@ -1376,19 +1509,30 @@ export class PaymentsService {
       );
     }
 
-    const refund = await this.stripe.refunds.create({
-      payment_intent: payment.providerPaymentIntentId,
-      amount: Math.round(amount * 100),
-      reason: 'requested_by_customer',
-      metadata: {
-        source: 'coligo_dispute',
+    let refund: Stripe.Refund;
+    try {
+      refund = await this.stripe.refunds.create({
+        payment_intent: payment.providerPaymentIntentId,
+        amount: Math.round(amount * 100),
+        reason: 'requested_by_customer',
+        metadata: {
+          source: 'coligo_dispute',
+          bookingId: booking.id,
+          paymentId: payment.id,
+          resolvedBy: user.id,
+          resolution: 'partial_refund',
+          partialRefundUsd: String(amount),
+        },
+      });
+    } catch (error) {
+      this.failStripe(error, {
+        operation: 'refunds.create(dispute_partial_refund)',
+        userMessage:
+          'Le remboursement n’a pas pu être effectué pour le moment. Réessayez ou contactez le support.',
         bookingId: booking.id,
         paymentId: payment.id,
-        resolvedBy: user.id,
-        resolution: 'partial_refund',
-        partialRefundUsd: String(amount),
-      },
-    });
+      });
+    }
 
     /**
      * BUG-12 — le remboursement partiel doit réduire la part voyageur.
@@ -1655,7 +1799,9 @@ export class PaymentsService {
 
     const returnUrls = this.buildCheckoutReturnUrls(platform);
 
-    const session = await this.stripe.checkout.sessions.create({
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await this.stripe.checkout.sessions.create({
       mode: 'payment',
       payment_method_types: ['card'],
       client_reference_id: booking.id,
@@ -1689,7 +1835,16 @@ export class PaymentsService {
       ],
       success_url: returnUrls.successUrl,
       cancel_url: returnUrls.cancelUrl,
-    });
+      });
+    } catch (error) {
+      this.failStripe(error, {
+        operation: 'checkout.sessions.create',
+        userMessage:
+          'Impossible de préparer le paiement pour le moment. Réessayez dans quelques minutes.',
+        bookingId: booking.id,
+        paymentId: payment.id,
+      });
+    }
 
     if (!session.url) {
       throw new BadRequestException(
