@@ -192,6 +192,11 @@ non validé (§9).
 - [ ] Smoke test : health 200, login, paiement test, retour `success`.
 - [ ] **Aucune `sk_live`** dans l'environnement.
 
+> 📘 **Déploiement (PHASE 63)** : procédure exacte dans
+> [`staging-deployment-runbook.md`](./staging-deployment-runbook.md), smoke tests
+> dans [`staging-smoke-tests.md`](./staging-smoke-tests.md), et validation d'env
+> via `scripts/deployment/check-staging-env.ps1`.
+
 ## 11. Ordre recommandé avant Flutter
 
 1. Déployer staging avec cette checklist.

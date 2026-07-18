@@ -1,10 +1,13 @@
 # ColiGo — Checklist de pré-production
 
-**Dernière mise à jour :** 2026-07-18 (PHASE 62)
+**Dernière mise à jour :** 2026-07-18 (PHASE 63)
 **Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
+**Staging : ✅ préparé** (déploiement sur décision explicite).
 **Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
 · Purge QA : [`../qa/phase-59-qa-purge.md`](../qa/phase-59-qa-purge.md)
 · **Staging : [`staging-readiness.md`](./staging-readiness.md)** (PHASE 60)
+· **Runbook : [`staging-deployment-runbook.md`](./staging-deployment-runbook.md)** ·
+**Smoke tests : [`staging-smoke-tests.md`](./staging-smoke-tests.md)** (PHASE 63)
 
 > Cette checklist reflète l'état **réellement vérifié** au runtime. Une case n'est
 > cochée que si la fonction a été exercée, pas seulement lue dans le code.
@@ -113,5 +116,21 @@ pnpm --filter @coligo/admin build         # vérifié EXIT=0 (phase 51)
 
 PHASE 54 (i18n) → PHASE 55 (compte & sécurité) → PHASE 56 (webhook & paiement
 mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → PHASE 59 (purge QA) →
-PHASE 60 (préparation staging) → PHASE 61 (validation DTO) → **PHASE 62 (masquage
-erreurs Stripe) ✅** → déploiement staging → Flutter.
+PHASE 60 (préparation staging) → PHASE 61 (validation DTO) → PHASE 62 (masquage
+erreurs Stripe) → **PHASE 63 (préparation déploiement staging) ✅** → déploiement
+staging (sur décision) → Flutter.
+
+---
+
+## Classement des points restants (PHASE 63)
+
+**Bloquant production** (pas staging initial) : migrations DB absentes
+(`synchronize:true`) ; monitoring/alerting/backups automatiques.
+**Bloquant staging si la fonction est requise** : stockage KYC `local` (éphémère)
+→ `azure`.
+**Non bloquant MVP** : e-mails `console`, email verification soft, JWT 7 j, CSP
+off, comptes `@test.com` juin, table `"{table}"`, fichiers `*.backup*`, vars
+déclarées non lues (`JWT_REFRESH_SECRET`, `PUBLIC_ADMIN_APP_URL`,
+`STRIPE_CONNECT_CLIENT_ID`, `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`).
+**À traiter avant Flutter** : exécuter les smoke tests staging ; contrat mobile
+déjà clarifié (P61-62). Détail : [`../qa/phase-63-staging-deployment-prep.md`](../qa/phase-63-staging-deployment-prep.md).

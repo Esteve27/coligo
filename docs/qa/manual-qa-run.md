@@ -1958,3 +1958,31 @@ intacts, builds ✅×3, base propre.
 ✅ **PHASE 62 validée.** Erreurs Stripe masquées, logs techniques côté serveur,
 webhook/refund/release/BUG-12 intacts, builds ✅×3. **Dernier point visible de la
 checklist pré-production levé.**
+
+---
+
+# 29. PHASE 63 — Préparation du déploiement staging réel
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-63-staging-deployment-prep.md`](./phase-63-staging-deployment-prep.md).
+Préparation documentaire + outillage. **Aucun déploiement, aucune ressource
+cloud, aucun code métier modifié.**
+
+## 29.1 Livrables
+
+- **Runbook** : [`../deployment/staging-deployment-runbook.md`](../deployment/staging-deployment-runbook.md) (16 sections : archi, variables, ordre, commandes, Stripe/webhook, rollback, erreurs fréquentes).
+- **Smoke tests** : [`../deployment/staging-smoke-tests.md`](../deployment/staging-smoke-tests.md) (backend, web, admin, Stripe, sécurité).
+- **Script** : `scripts/deployment/check-staging-env.ps1` (lecture seule, masque les secrets).
+- Checklist pré-prod reclassée (bloquant staging / prod / MVP / avant Flutter).
+
+## 29.2 Preuve — `check-staging-env.ps1`
+
+| Fixture | Résultat |
+|---|---|
+| Env **mauvais** (sk_live, CORS vide, localhost, sans `/api/v1`, `whsec_change_me`) | **8 erreurs, exit 1** ; secrets masqués ✅ |
+| Env **valide** (sk_test_, https, 2 origines, `/api/v1`) | **0 erreur, exit 0** ✅ |
+
+## 29.3 Statut
+
+✅ **PHASE 63 validée.** Déploiement staging réellement préparé, sans exécution
+cloud. Builds ✅×3. Prêt à déployer **sur décision explicite**.
