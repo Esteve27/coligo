@@ -1350,9 +1350,23 @@ export class PaymentsService {
       );
     }
 
-    if (amount >= maxAmount) {
+    // Cumul des remboursements partiels déjà effectués (garde-fou anti
+    // sur-remboursement au niveau ColiGo, en plus du plafond Stripe).
+    const existingMetadata = this.toMetadata(payment.metadata);
+    const previousPartialRefunds = Array.isArray(
+      existingMetadata.partialRefunds,
+    )
+      ? (existingMetadata.partialRefunds as Array<{ amountUsd?: number }>)
+      : [];
+    const alreadyRefundedUsd = previousPartialRefunds.reduce(
+      (sum, entry) => sum + Number(entry?.amountUsd ?? 0),
+      0,
+    );
+    const remainingRefundableUsd = this.round2Value(maxAmount - alreadyRefundedUsd);
+
+    if (amount >= remainingRefundableUsd) {
       throw new BadRequestException(
-        'Le remboursement partiel doit être inférieur au montant total. Utilisez la décision remboursement complet.',
+        'Le remboursement partiel doit être inférieur au montant restant remboursable. Utilisez la décision remboursement complet.',
       );
     }
 
@@ -1376,6 +1390,28 @@ export class PaymentsService {
       },
     });
 
+    /**
+     * BUG-12 — le remboursement partiel doit réduire la part voyageur.
+     *
+     * Règle produit MVP : le remboursement est prélevé **d'abord sur la part
+     * voyageur** ; la marge/commission ColiGo absorbe le reste s'il dépasse.
+     *
+     *   nouvelle part = max(ancienne part - montant remboursé, 0)
+     *
+     * On réduit les DEUX sources de vérité :
+     *  - `payment.travelerPayoutUsd` : lu par `getMyWallet` (pending/released) ;
+     *  - `booking.travelerPayoutUsd` : lu par la création de payout au release.
+     * Sans cela, un montant remboursé resterait payable au voyageur (déficit).
+     */
+    const nextTravelerPayoutUsd = this.round2Value(
+      Math.max(Number(payment.travelerPayoutUsd ?? 0) - amount, 0),
+    );
+
+    payment.travelerPayoutUsd = nextTravelerPayoutUsd;
+    booking.travelerPayoutUsd = this.round2Value(
+      Math.max(Number(booking.travelerPayoutUsd ?? 0) - amount, 0),
+    );
+
     const metadata = this.toMetadata(payment.metadata);
     const partialRefunds = Array.isArray(metadata.partialRefunds)
       ? metadata.partialRefunds
@@ -1386,6 +1422,8 @@ export class PaymentsService {
       partialRefundedAt: new Date().toISOString(),
       partialRefundedBy: user.id,
       disputeResolution: 'partial_refund',
+      partialRefundedTotalUsd: this.round2Value(alreadyRefundedUsd + amount),
+      travelerPayoutAfterRefundUsd: nextTravelerPayoutUsd,
       partialRefunds: [
         ...partialRefunds,
         {
@@ -1397,6 +1435,7 @@ export class PaymentsService {
       ],
     };
 
+    await this.bookingsRepository.save(booking);
     const savedPayment = await this.paymentsRepository.save(payment);
 
     await Promise.all([
@@ -2095,6 +2134,11 @@ export class PaymentsService {
     }
 
     return undefined;
+  }
+
+  /** Arrondi monétaire à 2 décimales, robuste aux flottants. */
+  private round2Value(value: number): number {
+    return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
   }
 
   private toMetadata(metadata: unknown): PaymentMetadata {
