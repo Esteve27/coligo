@@ -1,9 +1,10 @@
 # ColiGo — Checklist de pré-production
 
-**Dernière mise à jour :** 2026-07-18 (PHASE 59)
+**Dernière mise à jour :** 2026-07-18 (PHASE 60)
 **Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
 **Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
 · Purge QA : [`../qa/phase-59-qa-purge.md`](../qa/phase-59-qa-purge.md)
+· **Staging : [`staging-readiness.md`](./staging-readiness.md)** (PHASE 60)
 
 > Cette checklist reflète l'état **réellement vérifié** au runtime. Une case n'est
 > cochée que si la fonction a été exercée, pas seulement lue dans le code.
@@ -74,10 +75,11 @@
 | `DATABASE_URL` | `coligo:coligo_password` (compose) ou `postgres:postgres` (local) | prod SSL | `.env.example` cohérent avec compose ; `.env` local diverge |
 | `EMAIL_PROVIDER` | `console` | `resend`/`brevo` | `console` = aucun envoi |
 | `FILE_STORAGE_DRIVER` | `local` | `azure` | **SDK `@azure/storage-blob` non installé** (chargement paresseux) |
-| `CORS_ORIGINS` | défaut dev | **requis** en prod | `main.ts` lève une erreur si absent en prod |
+| `CORS_ORIGINS` | défaut dev | **requis** en prod **et staging** | `main.ts` lève une erreur si absent en `production`/`staging`/`preproduction` (durci PHASE 60) |
+| `SWAGGER_ENABLED` | — (on) | `false` conseillé | PHASE 60 : `/api/docs` off en prod sauf `=true` |
 | `JWT_ACCESS_SECRET` | requis | requis | Aucun fallback (bon) |
 | `JWT_REFRESH_SECRET` | présent | — | **Déclaré mais jamais lu** — trompeur |
-| `NEXT_PUBLIC_API_URL` | doit inclure `/api/v1` | idem | `.env` racine sans `/api/v1` (piège) |
+| `NEXT_PUBLIC_API_URL` | doit inclure `/api/v1` | idem (**build-time**) | `.env` racine sans `/api/v1` (piège) ; à définir avant le build |
 
 ### Variables OpenAI utilisées mais absentes de `.env.example`
 
@@ -103,5 +105,5 @@ pnpm --filter @coligo/admin build         # vérifié EXIT=0 (phase 51)
 ## Séquence recommandée
 
 PHASE 54 (i18n) → PHASE 55 (compte & sécurité) → PHASE 56 (webhook & paiement
-mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → **PHASE 59 (purge QA) ✅**
-→ Flutter.
+mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → PHASE 59 (purge QA) →
+**PHASE 60 (préparation staging) ✅** → déploiement staging → Flutter.

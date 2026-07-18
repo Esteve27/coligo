@@ -29,6 +29,16 @@ const navigation = [
   { label: 'Journal d’audit', href: '/audit-logs' },
 ];
 
+// Affiche l'hôte réel de l'API (dérivé de NEXT_PUBLIC_API_URL) plutôt qu'une
+// valeur codée en dur — correct en dev comme en staging/prod.
+const apiHostLabel = (() => {
+  try {
+    return new URL(API_URL).host;
+  } catch {
+    return API_URL;
+  }
+})();
+
 export function AdminLayout({
   title,
   subtitle,
@@ -125,7 +135,7 @@ export function AdminLayout({
 
           <div className="topbar-badge">
             <span>Serveur API</span>
-            <strong>localhost:4000</strong>
+            <strong>{apiHostLabel}</strong>
           </div>
         </header>
 

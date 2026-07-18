@@ -1851,3 +1851,40 @@ effacés.
 gitignorés). Backup disponible :
 `backups/qa-purge/coligo_before_qa_purge_20260718_075956.sql`. Comptes réels et
 données non-QA intacts. Base prête pour staging / Flutter.
+
+---
+
+# 26. PHASE 60 — Préparation staging / audit final avant Flutter
+
+**Date :** 2026-07-18 · **Détail :**
+[`../deployment/staging-readiness.md`](../deployment/staging-readiness.md).
+Audit staging + 3 petites corrections config/sécurité. **Pas de déploiement, pas
+de Flutter, pas de live.**
+
+## 26.1 Corrections appliquées (petites, sûres)
+
+| Fichier | Correction |
+|---|---|
+| `apps/backend/api/src/main.ts` | CORS strict : `CORS_ORIGINS` **obligatoire** aussi en `staging`/`preproduction` (avant : production seule) |
+| `apps/backend/api/src/main.ts` | Swagger `/api/docs` **désactivé en production** sauf `SWAGGER_ENABLED=true` |
+| `apps/admin/src/components/AdminLayout.tsx` | Badge « Serveur API » dérivé de `NEXT_PUBLIC_API_URL` (au lieu de `localhost:4000` en dur) |
+| `.env.staging.example` | **créé** (variables réelles, exemples safe, aucun secret) |
+
+## 26.2 Audit (sans régression paiement)
+
+| Point | Résultat |
+|---|---|
+| CORS configurable + strict staging | ✅ |
+| Helmet / Throttler (100/60s) / raw body Stripe / validation whitelist | ✅ intacts |
+| Webhook Stripe / release / payout / refund / BUG-11/12 | ✅ **non touchés** |
+| `synchronize:true` en staging, migrations absentes | ⚠️ documenté (risque prod) |
+| Stockage KYC `local` éphémère, e-mails `console` | ⚠️ documentés |
+| Vars déclarées non lues (`JWT_REFRESH_SECRET`, `PUBLIC_ADMIN_APP_URL`, `STRIPE_CONNECT_CLIENT_ID`, `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`) | ⚠️ documentées |
+| Aucun `sk_live` | ✅ |
+| Builds backend / web / admin | ✅ / ✅ / ✅ |
+| API health (dev) | ✅ 200 (dev inchangé par le CORS strict) |
+
+## 26.3 Statut
+
+✅ **PHASE 60 validée.** Staging préparé, bloc paiement intact, builds verts.
+Checklist de mise en staging : `staging-readiness.md` §10.

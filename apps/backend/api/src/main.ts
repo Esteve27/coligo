@@ -11,16 +11,20 @@ const defaultDevCorsOrigins = [
   'http://127.0.0.1:3001',
 ];
 
+// Environnements « stricts » : CORS_ORIGINS y est obligatoire (pas de fallback
+// localhost silencieux qui casserait le web/admin déployé).
+const strictCorsEnvironments = ['production', 'staging', 'preproduction'];
+
 function resolveAllowedCorsOrigins(): string[] {
   const configuredCorsOrigins = (process.env.CORS_ORIGINS ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  if (process.env.NODE_ENV === 'production') {
+  if (strictCorsEnvironments.includes(process.env.NODE_ENV ?? '')) {
     if (configuredCorsOrigins.length === 0) {
       throw new Error(
-        'CORS_ORIGINS environment variable is required in production',
+        `CORS_ORIGINS environment variable is required when NODE_ENV=${process.env.NODE_ENV}`,
       );
     }
 
@@ -88,20 +92,30 @@ async function bootstrap() {
     )
     .build();
 
-  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  // Swagger est utile en dev/staging mais ne doit pas être exposé publiquement
+  // en production sans décision explicite (surface d'information).
+  const swaggerEnabled =
+    process.env.NODE_ENV !== 'production' ||
+    process.env.SWAGGER_ENABLED === 'true';
 
-  SwaggerModule.setup('api/docs', app, swaggerDocument, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
-  });
+  if (swaggerEnabled) {
+    const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+
+    SwaggerModule.setup('api/docs', app, swaggerDocument, {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+  }
 
   const port = process.env.PORT || 4000;
 
   await app.listen(port);
 
   console.log(`ColiGo API running on http://localhost:${port}/api/v1`);
-  console.log(`Swagger docs running on http://localhost:${port}/api/docs`);
+  if (swaggerEnabled) {
+    console.log(`Swagger docs running on http://localhost:${port}/api/docs`);
+  }
 }
 
 bootstrap();
