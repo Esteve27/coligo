@@ -12,6 +12,11 @@ import {
   type ActionBlockedInfo,
   type AuthUser,
 } from '../../lib/api';
+import {
+  getBookingStatusLabel as getBookingStatusLabelCentral,
+  getPaymentStatusLabel as getPaymentStatusLabelCentral,
+  getParcelCategoryLabel as getParcelCategoryLabelCentral,
+} from '../../lib/business-labels';
 import ActionBlockedCard from '../components/ActionBlockedCard';
 import ActionFeedback from '../components/ActionFeedback';
 import ConfirmActionModal from '../components/ConfirmActionModal';
@@ -249,53 +254,11 @@ function getRoute(parcel?: ParcelItem, trip?: TripItem) {
 }
 
 function getStatusLabel(status?: string, language: Language = 'fr') {
-  const value = status ?? 'pending';
-
-  const fr: Record<string, string> = {
-    pending: 'En attente',
-    accepted: 'Acceptée',
-    picked_up: 'Colis récupéré',
-    in_transit: 'En transit',
-    delivered: 'Livré',
-    cancelled: 'Annulé',
-    disputed: 'En dispute',
-  };
-
-  const en: Record<string, string> = {
-    pending: 'Pending',
-    accepted: 'Accepted',
-    picked_up: 'Picked up',
-    in_transit: 'In transit',
-    delivered: 'Delivered',
-    cancelled: 'Cancelled',
-    disputed: 'Disputed',
-  };
-
-  return language === 'en' ? en[value] ?? value : fr[value] ?? value;
+  return getBookingStatusLabelCentral(status ?? 'pending', language);
 }
 
 function getPaymentLabel(status?: string, language: Language = 'fr') {
-  const value = status ?? 'pending';
-
-  const fr: Record<string, string> = {
-    unpaid: 'Non payé',
-    pending: 'Paiement en attente',
-    paid: 'Payé',
-    released: 'Libéré',
-    refunded: 'Remboursé',
-    failed: 'Paiement échoué',
-  };
-
-  const en: Record<string, string> = {
-    unpaid: 'Unpaid',
-    pending: 'Payment pending',
-    paid: 'Paid',
-    released: 'Released',
-    refunded: 'Refunded',
-    failed: 'Failed',
-  };
-
-  return language === 'en' ? en[value] ?? value : fr[value] ?? value;
+  return getPaymentStatusLabelCentral(status ?? 'pending', language);
 }
 
 function getPaymentBadgeClass(status?: string) {
@@ -344,57 +307,11 @@ function getBookingCurrency(booking: BookingItem) {
 }
 
 function getParcelCategoryLabel(category?: string, language: Language = 'fr') {
-  const normalized = (category ?? '').toLowerCase();
-
-  const fr: Record<string, string> = {
-    documents: 'Documents',
-    clothes: 'Vêtements',
-    clothing: 'Vêtements',
-    electronics: 'Électronique',
-    small_electronics: 'Petit électronique',
-    personal_products: 'Produits personnels',
-    'produits personnels': 'Produits personnels',
-    accessories: 'Accessoires',
-    accessoires: 'Accessoires',
-    'petit électronique': 'Petit électronique',
-    'petit electronique': 'Petit électronique',
-    food: 'Alimentaire',
-    medicine: 'Médicaments',
-    other: 'Autre',
-  };
-
-  const en: Record<string, string> = {
-    documents: 'Documents',
-    clothes: 'Clothing',
-    clothing: 'Clothing',
-    vêtements: 'Clothing',
-    vetements: 'Clothing',
-    electronics: 'Electronics',
-    électronique: 'Electronics',
-    electronique: 'Electronics',
-    small_electronics: 'Small electronics',
-    personal_products: 'Personal products',
-    'produits personnels': 'Personal products',
-    accessories: 'Accessories',
-    accessoires: 'Accessories',
-    'petit électronique': 'Small electronics',
-    'petit electronique': 'Small electronics',
-    food: 'Food',
-    alimentaire: 'Food',
-    medicine: 'Medicine',
-    médicaments: 'Medicine',
-    medicaments: 'Medicine',
-    other: 'Other',
-    autre: 'Other',
-  };
-
   if (!category) {
     return language === 'en' ? 'Parcel' : 'Colis';
   }
 
-  return language === 'en'
-    ? en[normalized] ?? category
-    : fr[normalized] ?? category;
+  return getParcelCategoryLabelCentral(category, language);
 }
 
 function getBookingCardTitle(booking: BookingItem, language: Language) {

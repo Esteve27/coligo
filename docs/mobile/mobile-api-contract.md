@@ -1074,7 +1074,25 @@ détail dans [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preprodu
 | **Compte** | D-F (suppression de compte — **obligation store**) |
 | **Wallet / payout** | D-B (payout `manual_external` vs Stripe Connect) ; `availableUsd` fiable, `releasedUsd` = historique |
 | **Litige** | ⚠️ un litige ouvert **avant livraison fige la réservation** (52-4 §7) |
-| **Tous les libellés** | **PHASE 54 i18n** — le backend renvoie du FR (`matchReasons`, notifications) : localiser à partir des **codes**, pas des phrases |
+| **Tous les libellés** | **PHASE 54 faite côté web** — localiser à partir des **codes**, jamais des phrases serveur. Référence FR/EN : `apps/web/src/lib/business-labels.ts` à porter en Flutter |
+
+### i18n — règles pour le mobile (PHASE 54)
+
+Le web centralise désormais tous les libellés métier dans
+**`apps/web/src/lib/business-labels.ts`** (catégories, statuts, décisions,
+priorités, types, rôles — FR/EN). **Le mobile doit répliquer cette table**, pas
+réinventer des dictionnaires par écran.
+
+- **Afficher à partir des CODES** (`status`, `category`, `reason`, `type`) — jamais
+  la valeur brute (`paid`, `clothing`) ni une phrase serveur.
+- **`matchReasons`** est renvoyé **en français** par le backend : **ne pas
+  l'afficher**. Reconstruire les raisons à partir de l'objet **`reasons`**
+  (drapeaux booléens : `sameDepartureCountry`, `enoughWeight`…).
+- ⚠️ **Notifications** : `title`/`message` arrivent **en français du serveur**
+  (le `type` est un code traduisible, le corps non). Limite backend connue —
+  gérer côté app ou attendre une phase backend « codes structurés ».
+- Catégorie colis : `value` API = code canonique (`clothing`), libellé localisé
+  à l'affichage. Le backend accepte du texte libre → prévoir le fallback lisible.
 
 > **Flutter peut démarrer sur tout le parcours** — auth, KYC, colis, trajets,
 > matching, réservation, paiement (Checkout), wallet, messagerie, support,

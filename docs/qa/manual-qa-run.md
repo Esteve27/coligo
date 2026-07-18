@@ -1587,3 +1587,52 @@ dupliquées à unifier. Périmètre verrouillé en §4 du doc dédié. **Non ex�
 
 PHASE 54 (i18n) → 55 (compte & sécurité) → 56 (webhook & paiement mobile) →
 57 (BUG-12) → purge QA → Flutter.
+
+---
+
+# 20. PHASE 54 — Correction i18n globale (labels métier centralisés)
+
+**Date :** 2026-07-18 · **Périmètre :** `apps/web/src` uniquement. **Backend non
+modifié.** · **Build web : ✅ exit 0.**
+**Détail complet :** [`phase-54-i18n.md`](./phase-54-i18n.md)
+
+## 20.1 Bug corrigé
+
+« Clothing » s'affichait dans une page française : `/parcels/new` utilisait un
+tableau brut **mixte FR/EN** où la chaîne servait à la fois de `value` API et de
+libellé. Chaque page avait en plus **sa propre table de traduction dupliquée**.
+
+## 20.2 Solution : source unique
+
+**`apps/web/src/lib/business-labels.ts`** — le code d'enum n'est **jamais** affiché
+brut ; on passe par `get…Label(value, language)`. Couvre catégories colis,
+statuts (colis/trajet/réservation/paiement/payout/KYC/litige), décisions litige,
+priorités/statuts/catégories support, types notification, rôles. Alias
+historiques mappés + fallback lisible.
+
+## 20.3 Pages corrigées
+
+`/parcels/new`, `/parcels/[id]/edit` (select catégorie : valeurs canoniques +
+libellé localisé, bug résolu) · `/parcels`, `/bookings`, `/senders` (tables
+locales supprimées → central) · `/matching` (n'affiche plus `matchReasons` FR du
+serveur : reconstruit à partir de l'objet `reasons` = codes, bilingue).
+**−158 lignes** de duplication.
+
+## 20.4 Backend — non modifié (documenté)
+
+Les 456 chaînes FR en dur des services subsistent. **`matchReasons` neutralisé
+côté web.** Restent FR côté serveur : `title`/`message` des notifications et
+messages litige/support (le **type** est traduit, pas le corps). Recommandation :
+codes structurés backend en phase dédiée.
+
+## 20.5 Limites
+
+Admin **FR-only** assumé (aucune infra i18n). `/dashboard`, `/explore`,
+`/profile` FR-only (pas de valeur métier brute). Pages légales FR-only (relecture
+juridique requise). **Bascule visuelle FR↔EN à confirmer en navigateur** (selects
+rendus côté client).
+
+## 20.6 Vérifications
+
+Build web exit 0 (×3) · plus aucun tableau de catégories dupliqué · rustines
+supprimées · aucun affichage brut de statut en JSX · pages 200.

@@ -14,6 +14,10 @@ import {
   type AuthUser,
 } from '../../lib/api';
 import { translations } from '../../lib/i18n';
+import {
+  getParcelCategoryLabel as getCategoryLabelCentral,
+  getParcelStatusLabel as getParcelStatusLabelCentral,
+} from '../../lib/business-labels';
 import { useLanguage } from '../../lib/useLanguage';
 import ActionBlockedCard from '../components/ActionBlockedCard';
 import ActionFeedback from '../components/ActionFeedback';
@@ -110,29 +114,7 @@ function belongsToUser(parcel: ParcelItem, user: AuthUser | null) {
 type Language = 'fr' | 'en';
 
 function getStatusLabel(status: string | undefined, language: Language) {
-  const fr: Record<string, string> = {
-    draft: 'Brouillon',
-    published: 'Publié',
-    matched: 'Trip trouvé',
-    booked: 'Réservé',
-    in_transit: 'En transport',
-    delivered: 'Livré',
-    cancelled: 'Annulé',
-  };
-
-  const en: Record<string, string> = {
-    draft: 'Draft',
-    published: 'Published',
-    matched: 'Matched',
-    booked: 'Booked',
-    in_transit: 'In transit',
-    delivered: 'Delivered',
-    cancelled: 'Cancelled',
-  };
-
-  if (!status) return language === 'en' ? 'Unknown' : 'Inconnu';
-
-  return language === 'en' ? en[status] ?? status : fr[status] ?? status;
+  return getParcelStatusLabelCentral(status, language);
 }
 
 function formatMoney(
@@ -236,45 +218,9 @@ function canFindCompatibleTrip(parcel: ParcelItem) {
 }
 
 function getParcelCategoryLabel(category: string | undefined, language: Language) {
-  const normalized = (category ?? '').toLowerCase().trim();
-
-  const fr: Record<string, string> = {
-    documents: 'Documents',
-    clothes: 'Vêtements',
-    clothing: 'Vêtements',
-    electronics: 'Électronique',
-    small_electronics: 'Petit électronique',
-    'petit électronique': 'Petit électronique',
-    'petit electronique': 'Petit électronique',
-    personal_products: 'Produits personnels',
-    'produits personnels': 'Produits personnels',
-    accessories: 'Accessoires',
-    accessoires: 'Accessoires',
-    food: 'Alimentaire',
-    medicine: 'Médicaments',
-    other: 'Autre',
-  };
-
-  const en: Record<string, string> = {
-    documents: 'Documents',
-    clothes: 'Clothing',
-    clothing: 'Clothing',
-    electronics: 'Electronics',
-    small_electronics: 'Small electronics',
-    'petit électronique': 'Small electronics',
-    'petit electronique': 'Small electronics',
-    personal_products: 'Personal products',
-    'produits personnels': 'Personal products',
-    accessories: 'Accessories',
-    accessoires: 'Accessories',
-    food: 'Food',
-    medicine: 'Medicine',
-    other: 'Other',
-  };
-
   if (!category) return language === 'en' ? 'Parcel' : 'Colis';
 
-  return language === 'en' ? en[normalized] ?? category : fr[normalized] ?? category;
+  return getCategoryLabelCentral(category, language);
 }
 
 function getStatusToneClass(status: string | undefined) {

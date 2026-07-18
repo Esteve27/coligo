@@ -133,17 +133,19 @@ function formatRoute(
 }
 
 /**
- * Les raisons viennent du backend. Si `matchReasons` est absent, on retombe sur
- * l'objet `reasons` — sans jamais recalculer une compatibilité côté client.
+ * Les raisons de compatibilité viennent du backend. `matchReasons` est un tableau
+ * de phrases **déjà rédigées en français** côté serveur : on le traite comme un
+ * dernier recours uniquement. On privilégie l'objet `reasons` (drapeaux booléens
+ * = des « codes ») pour produire un libellé réellement localisé, sans jamais
+ * recalculer une compatibilité côté client.
  */
 function getMatchReasons(suggestion: MatchSuggestion, language: Language) {
-  if (suggestion.matchReasons?.length) {
-    return suggestion.matchReasons;
-  }
-
   const reasons = suggestion.reasons;
 
-  if (!reasons) return [];
+  if (!reasons) {
+    // Aucun code structuré : on retombe sur les phrases serveur (FR) faute de mieux.
+    return suggestion.matchReasons ?? [];
+  }
 
   const readable: string[] = [];
 

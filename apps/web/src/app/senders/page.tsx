@@ -10,6 +10,7 @@ import {
 } from '../../lib/api';
 import AppNavbar from '../components/AppNavbar';
 import { type Language } from '../../lib/i18n';
+import { getParcelCategoryLabel as getParcelCategoryLabelCentral } from '../../lib/business-labels';
 import { useLanguage } from '../../lib/useLanguage';
 
 type PublicReview = {
@@ -107,33 +108,9 @@ function isActiveParcel(parcel: ParcelItem) {
 }
 
 function getParcelCategoryLabel(category: string | undefined, language: Language) {
-  const value = normalizeText(category);
-  const key = value.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!category) return tr(language, 'Colis', 'Parcel');
 
-  const labels: Record<string, { fr: string; en: string }> = {
-    documents: { fr: 'Documents', en: 'Documents' },
-    document: { fr: 'Documents', en: 'Documents' },
-    clothes: { fr: 'Vêtements', en: 'Clothing' },
-    clothing: { fr: 'Vêtements', en: 'Clothing' },
-    vetement: { fr: 'Vêtements', en: 'Clothing' },
-    vetements: { fr: 'Vêtements', en: 'Clothing' },
-    accessoires: { fr: 'Accessoires', en: 'Accessories' },
-    accessories: { fr: 'Accessoires', en: 'Accessories' },
-    electronics: { fr: 'Électronique', en: 'Electronics' },
-    electronique: { fr: 'Électronique', en: 'Electronics' },
-    petit_electronique: { fr: 'Petit électronique', en: 'Small electronics' },
-    small_electronics: { fr: 'Petit électronique', en: 'Small electronics' },
-    food: { fr: 'Alimentaire', en: 'Food' },
-    alimentaire: { fr: 'Alimentaire', en: 'Food' },
-    medicine: { fr: 'Médicaments', en: 'Medicine' },
-    medicaments: { fr: 'Médicaments', en: 'Medicine' },
-    personal_items: { fr: 'Produits personnels', en: 'Personal items' },
-    produits_personnels: { fr: 'Produits personnels', en: 'Personal items' },
-    other: { fr: 'Autre', en: 'Other' },
-    autre: { fr: 'Autre', en: 'Other' },
-  };
-
-  return labels[value]?.[language] ?? labels[key]?.[language] ?? category ?? tr(language, 'Colis', 'Parcel');
+  return getParcelCategoryLabelCentral(category, language);
 }
 
 function getSenderName(parcel: ParcelItem, profile?: PublicUserProfile) {

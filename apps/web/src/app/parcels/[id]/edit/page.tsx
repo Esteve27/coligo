@@ -10,6 +10,10 @@ import {
   type AuthUser,
 } from '../../../../lib/api';
 import { translations } from '../../../../lib/i18n';
+import {
+  PARCEL_CATEGORY_VALUES,
+  getParcelCategoryLabel,
+} from '../../../../lib/business-labels';
 import { useLanguage } from '../../../../lib/useLanguage';
 import AppNavbar from '../../../components/AppNavbar';
 
@@ -225,15 +229,8 @@ const COUNTRIES: CountryOption[] = [
   },
 ];
 
-const CATEGORY_OPTIONS = [
-  'Documents',
-  'Electronics',
-  'Clothing',
-  'Cosmétiques',
-  'Accessoires',
-  'Aliments',
-  'Other',
-];
+// Valeurs canoniques centralisées (voir lib/business-labels).
+const CATEGORY_OPTIONS = [...PARCEL_CATEGORY_VALUES];
 
 function getCountryFromValue(value?: string): CountryOption {
   return (
@@ -538,9 +535,14 @@ export default function EditParcelPage() {
                   value={form.category}
                   onChange={(event) => updateField('category', event.target.value)}
                 >
-                  {CATEGORY_OPTIONS.map((cat) => (
+                  {(CATEGORY_OPTIONS.includes(
+                    form.category as (typeof CATEGORY_OPTIONS)[number],
+                  )
+                    ? CATEGORY_OPTIONS
+                    : [form.category, ...CATEGORY_OPTIONS]
+                  ).map((cat) => (
                     <option key={cat} value={cat}>
-                      {cat}
+                      {getParcelCategoryLabel(cat, language)}
                     </option>
                   ))}
                 </select>

@@ -9,6 +9,10 @@ import {
   type AuthUser,
 } from '../../../lib/api';
 import { translations } from '../../../lib/i18n';
+import {
+  PARCEL_CATEGORY_VALUES,
+  getParcelCategoryLabel,
+} from '../../../lib/business-labels';
 import { useLanguage } from '../../../lib/useLanguage';
 import AppNavbar from '../../components/AppNavbar';
 import {
@@ -250,15 +254,9 @@ type CreatedParcel = {
   status?: string;
 };
 
-const categories = [
-  'Documents',
-  'Clothing',
-  'Accessoires',
-  'Produits personnels',
-  'Petit électronique',
-  'Aliments',
-  'Other',
-];
+// Valeurs canoniques centralisées (voir lib/business-labels). La `value`
+// envoyée à l'API reste stable ; seul le libellé affiché est localisé.
+const categories = [...PARCEL_CATEGORY_VALUES];
 
 function getCountry(name: string) {
   return (
@@ -327,7 +325,7 @@ export default function NewParcelPage() {
   const [token, setToken] = useState('');
 
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Documents');
+  const [category, setCategory] = useState('documents');
   const [description, setDescription] = useState('');
   const [weightKg, setWeightKg] = useState('1');
   const [declaredValueLocal, setDeclaredValueLocal] = useState('');
@@ -617,7 +615,7 @@ export default function NewParcelPage() {
                 >
                   {categories.map((item) => (
                     <option key={item} value={item}>
-                      {item}
+                      {getParcelCategoryLabel(item, language)}
                     </option>
                   ))}
                 </select>
