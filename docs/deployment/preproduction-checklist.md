@@ -1,8 +1,9 @@
 # ColiGo — Checklist de pré-production
 
-**Dernière mise à jour :** 2026-07-18 (PHASE 53)
+**Dernière mise à jour :** 2026-07-18 (PHASE 59)
 **Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
 **Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
+· Purge QA : [`../qa/phase-59-qa-purge.md`](../qa/phase-59-qa-purge.md)
 
 > Cette checklist reflète l'état **réellement vérifié** au runtime. Une case n'est
 > cochée que si la fonction a été exercée, pas seulement lue dans le code.
@@ -25,7 +26,9 @@
 - [~] **Vérification d'email** — ✅ mécanisme livré (**soft**, login non bloqué).
       Reste à décider le **hard enforcement** (décision produit).
 - [ ] **i18n cohérent** (PHASE 54). FR/EN mélangés aujourd'hui.
-- [ ] **Compte admin QA supprimé** (`qa-admin-phase50@coligo.test`).
+- [x] **Compte admin QA supprimé** (`qa-admin-phase50@coligo.test`) — ✅ **PHASE 59**.
+      Vérifié FK-safe (agissait uniquement sur des données QA). Admin réel restant :
+      `cosgbet@gmail.com`.
 - [x] **`success_url` / `cancel_url` configurables** — ✅ **PHASE 56** :
       `STRIPE_CHECKOUT_SUCCESS_PATH` / `_CANCEL_PATH` + `MOBILE_APP_SCHEME`.
       Web par défaut inchangé ; deep link mobile `coligo://` prêt.
@@ -41,7 +44,10 @@
       Reste : raccourcir le JWT access (7 j) + intercepteur (décision D-E).
 - [ ] **5 endpoints à corps non validé** (`type` TS au lieu d'une classe DTO).
 - [ ] **Erreurs Stripe brutes** non masquées côté client.
-- [ ] **Purge des données QA** (9 comptes `@coligo.test` + dépendances).
+- [x] **Purge des données QA** — ✅ **PHASE 59** : 17 comptes `@coligo.test` +
+      dépendances supprimés (transaction FK-safe, backup préalable), fichiers KYC
+      QA effacés du disque. **0** `@coligo.test` restant, aucun paiement live
+      touché, comptes réels intacts. Détail : `../qa/phase-59-qa-purge.md`.
 - [ ] Nettoyage code mort (4 contrôleurs stubs) + 17 `.backup*`.
 
 ## ✅ Déjà validé (runtime réel — phases 50 à 52)
@@ -97,4 +103,5 @@ pnpm --filter @coligo/admin build         # vérifié EXIT=0 (phase 51)
 ## Séquence recommandée
 
 PHASE 54 (i18n) → PHASE 55 (compte & sécurité) → PHASE 56 (webhook & paiement
-mobile) → PHASE 57 (BUG-12) → purge QA → Flutter.
+mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → **PHASE 59 (purge QA) ✅**
+→ Flutter.

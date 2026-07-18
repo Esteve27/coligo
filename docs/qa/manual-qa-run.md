@@ -1808,3 +1808,46 @@ et backend redémarré avec le **secret `.env` réel**.
 
 ✅ **PHASE 58 validée.** 1 fichier code modifié (`payments.service.ts`). 0 email
 réel, 0 `mark-paid`, 0 simulation. Données QA à purger : `15540001` / `d229c38b`.
+
+---
+
+# 25. PHASE 59 — Purge des données QA avant staging
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-59-qa-purge.md`](./phase-59-qa-purge.md) · **Base locale/dev uniquement.**
+
+## 25.1 Méthode (sécurisée)
+
+Dry-run inventaire → **backup obligatoire** (`pg_dump`) → confirmation fondateur →
+vérification FK (admin QA agissait uniquement sur données QA) → **purge en une
+transaction `ON_ERROR_STOP`** (ordre enfants → parents). **Aucun appel Stripe
+live.**
+
+Critère QA : email `@coligo.test` ou `deleted+…@coligo.invalid` (comptes/données
+documentés phases 50-58). Paiements QA tous `livemode: false`.
+
+## 25.2 Supprimé (transaction committée)
+
+**17 users QA** + dépendances : refresh_tokens 32, reset 2, verif 8,
+notifications 102, support (msg 5 / tickets 3), messages 2, disputes 7, payouts 3,
+payments 8, bookings 9, parcels 12, trips 7, kyc (files 3 / verif 1), audit_logs
+26, email_logs 105. Fichiers KYC disque QA (`storage/kyc/47d7ff63-…`, 3 fichiers)
+effacés.
+
+## 25.3 Vérifications post-purge (✅)
+
+| Vérification | Résultat |
+|---|---|
+| `@coligo.test` restants | **0** ✅ |
+| Admin réel restant | `cosgbet@gmail.com` ✅ |
+| IDs financiers QA (`54e038e0`, `d229c38b`, `d2f9b92d`) | 0 occurrence ✅ |
+| Comptes conservés | 7 `@test.com` (juin, hors périmètre) + 3 réels ✅ |
+| API health / register / auth 401 | 200 / 201 / 401 ✅ |
+| Builds backend / web / admin | ✅ / ✅ / ✅ |
+
+## 25.4 Statut
+
+✅ **PHASE 59 validée.** 0 fichier code modifié (purge = base + fichiers
+gitignorés). Backup disponible :
+`backups/qa-purge/coligo_before_qa_purge_20260718_075956.sql`. Comptes réels et
+données non-QA intacts. Base prête pour staging / Flutter.
