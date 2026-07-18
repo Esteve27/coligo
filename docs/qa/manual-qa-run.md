@@ -1986,3 +1986,45 @@ cloud, aucun code métier modifié.**
 
 ✅ **PHASE 63 validée.** Déploiement staging réellement préparé, sans exécution
 cloud. Builds ✅×3. Prêt à déployer **sur décision explicite**.
+
+---
+
+# 30. PHASE 64-B — Modèle compte unique
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-64b-single-account-model.md`](./phase-64b-single-account-model.md).
+Suppression de toute logique/texte « deux comptes » (expéditeur/voyageur séparés).
+**Aucune migration, aucun changement paiement/payout/refund.**
+
+## 30.1 Règle figée
+
+Un seul compte ColiGo : le même compte **envoie des colis** ET **publie des
+trajets**. `sender`/`traveler` = **rôles transactionnels** (position dans une
+réservation), pas des types de comptes. `role` ne distingue plus que
+**admin vs utilisateur**.
+
+## 30.2 Corrections
+
+- **Backend** : gate de rôle retiré pour publier un trajet (`assertCanCreateTrip`
+  + doublon `trips.service`) ; `payouts.findAll` scopé par `travelerId` pour tout
+  non-admin ; `register` `role` optionnel (défaut sender).
+- **Web** : register sans sélecteur de profil ; dashboard **actions doubles pour
+  tous** ; wallet / mes colis / mes trajets **accessibles à tout compte** ; badge
+  profil = état d'identité ; i18n neutralisé.
+- **Admin** : rôle affiché = **système** (Admin/Utilisateur) ; stats/filtres
+  reformulés. `bookings`/`disputes` : sender/traveler **transactionnels** conservés.
+- **KYC** conservé pour transporter (garde-fou, pas un type de compte).
+
+## 30.3 Tests runtime (compte jetable, supprimé → base 10 comptes)
+
+| Test | Résultat |
+|---|---|
+| `register` sans `role` | `sender` par défaut ✅ |
+| `POST /trips` (sender sans KYC) | **`TRAVELER_KYC_REQUIRED`** (KYC, plus « Seul un voyageur… ») ✅ |
+| `GET /trips` / `GET /payouts` (sender) | **200** / **200 `[]`** (pas de blocage rôle) ✅ |
+| Recherche finale web/admin | **0** trace « compte voyageur/expéditeur » ✅ |
+
+## 30.4 Statut
+
+✅ **PHASE 64-B validée.** Modèle compte unique appliqué, bloc paiement intact,
+builds ✅×3, base propre.

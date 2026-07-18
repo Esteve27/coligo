@@ -17,7 +17,6 @@ import {
   refreshUserProfileFromApi,
   getUserToken,
   isFrontendUserProfile,
-  resolveStoredFrontendRole,
   type AccountRestrictionInfo,
   type AuthUser,
 } from '../../lib/api';
@@ -260,13 +259,6 @@ function getFirstName(user: AuthUser | null, language: 'fr' | 'en' = 'fr') {
   return getDisplayName(user, language).split(' ')[0] || fallback;
 }
 
-function getRoleLabel(role: string | undefined, language: 'fr' | 'en') {
-  if (role === 'traveler') return tr(language, 'Voyageur', 'Traveler');
-  if (role === 'sender') return tr(language, 'Expéditeur', 'Sender');
-
-  return tr(language, 'Expéditeur', 'Sender');
-}
-
 type VerificationState = 'verified' | 'pending' | 'unverified';
 
 /** Lecture seule du dossier KYC : GET /kyc/me renvoie un objet ou null. */
@@ -300,22 +292,22 @@ function getVerificationState(
   return isKycVerified ? 'verified' : 'unverified';
 }
 
-function getRoleStatusLabel(
-  role: string | undefined,
+// Compte unique (PHASE 64-B) : le badge de profil reflète l'état d'identité
+// (KYC), pas un « type de compte ». On n'étiquette plus le compte en
+// « Voyageur » / « Expéditeur ».
+function getIdentityStatusLabel(
   state: VerificationState,
   language: 'fr' | 'en',
 ) {
-  const roleLabel = getRoleLabel(role, language);
-
   if (state === 'verified') {
-    return `${roleLabel} ${tr(language, 'vérifié', 'verified')}`;
+    return tr(language, 'Identité vérifiée', 'Identity verified');
   }
 
   if (state === 'pending') {
-    return `${roleLabel} ${tr(language, 'en attente', 'pending')}`;
+    return tr(language, 'Vérification en attente', 'Verification pending');
   }
 
-  return `${roleLabel} ${tr(language, 'non vérifié', 'not verified')}`;
+  return tr(language, 'Identité non vérifiée', 'Identity not verified');
 }
 
 function getTrustTone(score: number) {
@@ -898,18 +890,12 @@ export default function AccountPage() {
 
   const displayName = getDisplayName(user, language);
   const firstName = getFirstName(user, language);
-  const effectiveRole = resolveStoredFrontendRole(user, getUserToken()) ?? 'sender';
   const verificationState = getVerificationState(kycStatus, user?.isKycVerified);
-  const roleStatusLabel = getRoleStatusLabel(
-    effectiveRole,
-    verificationState,
-    language,
-  );
+  const identityStatusLabel = getIdentityStatusLabel(verificationState, language);
   const trustScore = Math.max(0, Math.min(100, Math.round(trustData.score)));
   const trustLevel = trustData.label;
   const trustToneClass = getTrustToneClass(trustScore);
   const trustColor = getTrustColorFromScore(trustScore);
-  const isTravelerAccount = effectiveRole === 'traveler';
 
   return (
     <main
@@ -933,9 +919,7 @@ export default function AccountPage() {
         <section className="dashboard-hero">
           <div className="dashboard-hero-text">
             <span className="dashboard-hero-badge">
-              {isTravelerAccount
-                ? tr(language, 'Espace voyageur', 'Traveler space')
-                : tr(language, 'Espace expéditeur', 'Sender space')}
+              {tr(language, 'Espace ColiGo', 'ColiGo space')}
             </span>
 
             <h1>
@@ -959,7 +943,7 @@ export default function AccountPage() {
             <div className="dashboard-profile-info">
               <span className={`account-status-badge ${verificationState}`}>
                 <i aria-hidden="true" />
-                {roleStatusLabel}
+                {identityStatusLabel}
               </span>
               <strong data-coligo-no-translate>{user?.email ?? '—'}</strong>
 
@@ -1077,83 +1061,66 @@ export default function AccountPage() {
               </div>
             </div>
 
-            <Link
-              href={isTravelerAccount ? '/senders' : '/travelers'}
-              className="account-quick-primary"
-            >
+            <Link href="/explore" className="account-quick-primary">
               <span className="account-quick-primary-icon">
-                <DashboardIcon name={isTravelerAccount ? 'box' : 'user'} />
+                <DashboardIcon name="user" />
               </span>
 
               <span className="account-quick-primary-text">
-                <strong>
-                  {isTravelerAccount
-                    ? tr(language, 'Trouvez des expéditeurs', 'Find senders')
-                    : tr(language, 'Trouvez un voyageur', 'Find a traveler')}
-                </strong>
+                <strong>{tr(language, 'Explorer ColiGo', 'Explore ColiGo')}</strong>
                 <small>
-                  {isTravelerAccount
-                    ? tr(language, 'Colis à transporter sur vos trajets.', 'Parcels to carry on your trips.')
-                    : tr(language, 'Voyageurs disponibles pour votre colis.', 'Travelers available for your parcel.')}
+                  {tr(
+                    language,
+                    'Trouvez un trajet pour votre colis, ou des colis pour vos trajets.',
+                    'Find a trip for your parcel, or parcels for your trips.',
+                  )}
                 </small>
               </span>
 
               <span className="account-quick-primary-cta">
-                {isTravelerAccount
-                  ? tr(language, 'Voir les colis', 'View parcels')
-                  : tr(language, 'Voir les voyageurs', 'View travelers')}
+                {tr(language, 'Explorer', 'Explore')}
                 <DashboardIcon name="arrow" />
               </span>
             </Link>
 
+            {/* Compte unique (PHASE 64-B) : les deux usages — envoyer un colis ET
+                publier un trajet — sont proposés au même compte, sans branche de
+                rôle. sender/traveler = rôles transactionnels, pas des comptes. */}
             <div className="account-quick-grid">
-              {isTravelerAccount ? (
-                <>
-                  <Link href="/trips/new" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
-                    <strong>{tr(language, 'Proposer un trajet', 'Propose a trip')}</strong>
-                    <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
-                  </Link>
+              <Link href="/parcels/new" className="account-quick-card">
+                <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
+                <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
+                <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
+                <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
+              </Link>
 
-                  <Link href="/trips" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
-                    <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
-                    <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
-                  </Link>
+              <Link href="/trips/new" className="account-quick-card">
+                <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
+                <strong>{tr(language, 'Publier un trajet', 'Publish a trip')}</strong>
+                <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
+                <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
+              </Link>
 
-                  <Link href="/bookings" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
-                    <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                    <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link href="/parcels/new" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
-                    <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
-                    <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
-                  </Link>
+              <Link href="/parcels" className="account-quick-card">
+                <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
+                <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
+                <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
+                <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
+              </Link>
 
-                  <Link href="/parcels" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
-                    <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
-                    <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
-                  </Link>
+              <Link href="/trips" className="account-quick-card">
+                <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
+                <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
+                <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
+                <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
+              </Link>
 
-                  <Link href="/bookings" className="account-quick-card">
-                    <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
-                    <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                    <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
-                    <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
-                  </Link>
-                </>
-              )}
+              <Link href="/bookings" className="account-quick-card">
+                <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
+                <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
+                <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
+                <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
+              </Link>
             </div>
           </article>
 

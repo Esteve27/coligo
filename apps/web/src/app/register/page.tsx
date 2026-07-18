@@ -1,55 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, type ReactNode, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import {
   apiJson,
   saveUserSession,
   type AuthResponse,
   type RegisterPayload,
-  type UserRole,
 } from '../../lib/api';
 import { useLanguage } from '../../lib/useLanguage';
 
 function tr(language: 'fr' | 'en', fr: string, en: string) {
   return language === 'fr' ? fr : en;
-}
-
-function SenderRoleIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="m12 3 8 4.4v9.2L12 21l-8-4.4V7.4L12 3Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4.6 7.7 12 12l7.4-4.3M12 12v8.3"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function TravelerRoleIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M6.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17.5 21.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M9 5h3.5a3.5 3.5 0 0 1 0 7H11a3.5 3.5 0 0 0 0 7h4"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 const countries = [
@@ -62,35 +24,8 @@ const countries = [
   'Côte d’Ivoire',
 ];
 
-const roleOptions: Array<{
-  value: UserRole;
-  titleFr: string;
-  titleEn: string;
-  descriptionFr: string;
-  descriptionEn: string;
-  icon: ReactNode;
-}> = [
-  {
-    value: 'sender',
-    titleFr: 'Expéditeur',
-    titleEn: 'Sender',
-    descriptionFr: 'Je veux envoyer des colis.',
-    descriptionEn: 'I want to send parcels.',
-    icon: <SenderRoleIcon />,
-  },
-  {
-    value: 'traveler',
-    titleFr: 'Voyageur',
-    titleEn: 'Traveler',
-    descriptionFr: 'Je veux proposer mes trajets.',
-    descriptionEn: 'I want to publish my trips.',
-    icon: <TravelerRoleIcon />,
-  },
-];
-
 export default function RegisterPage() {
   const { language } = useLanguage();
-  const [role, setRole] = useState<UserRole>('sender');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -113,7 +48,6 @@ export default function RegisterPage() {
       lastName,
       email,
       password,
-      role,
       country,
       city,
     };
@@ -150,62 +84,24 @@ export default function RegisterPage() {
 
       <section className="auth-card">
         <div className="auth-card-header">
-          <h2>{tr(language, 'Créez votre compte', 'Create your account')}</h2>
+          <h2>{tr(language, 'Créez votre compte ColiGo', 'Create your ColiGo account')}</h2>
           <p>
             {tr(
               language,
-              'Choisissez votre profil, puis renseignez vos informations.',
-              'Choose your profile, then enter your information.',
+              'Un seul compte : envoyez des colis et publiez des trajets.',
+              'One account: send parcels and publish trips.',
             )}
           </p>
         </div>
 
-        <div
-          className="register-role-block"
-          aria-label={tr(language, 'Choix du profil ColiGo', 'ColiGo profile selection')}
-        >
-          <div className="register-role-block-header">
-            <span>{tr(language, 'Type de profil', 'Profile type')}</span>
-            <small>
-              {tr(
-                language,
-                'Ce choix adapte automatiquement votre espace.',
-                'This choice automatically adapts your workspace.',
-              )}
-            </small>
-          </div>
-
-          <div
-            className="register-role-selector"
-            role="radiogroup"
-            aria-label={tr(language, 'Type de profil', 'Profile type')}
-          >
-            {roleOptions.map((option) => {
-              const isActive = role === option.value;
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={isActive ? 'register-role-card active' : 'register-role-card'}
-                  onClick={() => setRole(option.value)}
-                  role="radio"
-                  aria-checked={isActive}
-                >
-                  <span className="register-role-icon" aria-hidden="true">
-                    {option.icon}
-                  </span>
-                  <span className="register-role-copy">
-                    <strong>{tr(language, option.titleFr, option.titleEn)}</strong>
-                    <small>{tr(language, option.descriptionFr, option.descriptionEn)}</small>
-                  </span>
-                  <span className="register-role-check" aria-hidden="true">
-                    {isActive ? '✓' : ''}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="register-single-account-note">
+          <p>
+            {tr(
+              language,
+              'Avec votre compte ColiGo, vous pouvez à la fois envoyer un colis et publier un trajet. Pas besoin de créer deux comptes.',
+              'With your ColiGo account you can both send a parcel and publish a trip. No need to create two accounts.',
+            )}
+          </p>
         </div>
 
         <form onSubmit={register} className="auth-form">

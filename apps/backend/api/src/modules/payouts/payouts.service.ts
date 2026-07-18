@@ -220,14 +220,14 @@ export class PayoutsService {
       });
     }
 
-    if (user.role === 'traveler') {
-      return this.payoutsRepository.find({
-        where: { travelerId: user.id },
-        order: { createdAt: 'DESC' },
-      });
-    }
-
-    return [];
+    // Compte unique (PHASE 64-B) : tout compte non-admin voit SES versements,
+    // scopés par `travelerId` (rôle transactionnel de transporteur), sans
+    // dépendre d'un « type de compte » voyageur. Un compte « sender » qui a
+    // transporté des colis récupère bien ses gains.
+    return this.payoutsRepository.find({
+      where: { travelerId: user.id },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async findOne(id: string, user: AuthenticatedUser) {

@@ -9,7 +9,6 @@ import {
   getFriendlyApiErrorMessage,
   getUserProfile,
   getUserToken,
-  resolveStoredFrontendRole,
   type ActionBlockedInfo,
   type AuthUser,
 } from '../../lib/api';
@@ -87,7 +86,9 @@ function normalizeTrips(data: unknown): TripItem[] {
 }
 
 function belongsToUser(trip: TripItem, user: AuthUser | null) {
-  if (!user?.id || resolveStoredFrontendRole(user, getUserToken()) !== 'traveler') return false;
+  // Compte unique (PHASE 64-B) : l'appartenance d'un trajet se juge par l'id du
+  // propriétaire (travelerId), pas par un « type de compte ».
+  if (!user?.id) return false;
 
   return trip.travelerId === user.id || trip.traveler?.id === user.id;
 }
@@ -263,33 +264,14 @@ export default function TripsPage() {
 
       const tl = translations[language].trips.list;
 
-      let roleBlocked: ActionBlockedInfo | null = null;
-      const accountBlocked = getActionBlockedFromUser(profile);
+      // Compte unique (PHASE 64-B) : « Mes trajets » n'est plus réservé à un
+      // « compte voyageur ». Restent seulement : un blocage de statut de compte
+      // (restreint/suspendu/banni) et l'exigence KYC — vérification d'identité
+      // pour transporter, appliquée à TOUT compte, pas à un type de compte.
+      let roleBlocked: ActionBlockedInfo | null =
+        getActionBlockedFromUser(profile);
 
-      if (accountBlocked) {
-        roleBlocked = accountBlocked;
-      } else if (profile && resolveStoredFrontendRole(profile, getUserToken()) !== 'traveler') {
-        roleBlocked = {
-          code: 'TRAVELER_ROLE_REQUIRED',
-          status: profile.accountStatus,
-          title: tl.travelerOnlyTitle,
-          message: tl.travelerOnlyMessage,
-          href: '/account',
-          primaryAction: {
-            label: tl.travelerOnlyPrimary,
-            href: '/account',
-            variant: 'primary',
-          },
-          secondaryAction: {
-            label: tl.travelerOnlySecondary,
-            href: '/bookings',
-            variant: 'secondary',
-          },
-        };
-      } else if (
-        resolveStoredFrontendRole(profile, getUserToken()) === 'traveler' &&
-        profile?.isKycVerified !== true
-      ) {
+      if (!roleBlocked && profile?.isKycVerified !== true) {
         roleBlocked = {
           code: 'TRAVELER_KYC_REQUIRED',
           status: profile?.accountStatus,
@@ -315,7 +297,7 @@ export default function TripsPage() {
       setError('');
       setSuccess('');
 
-      if (roleBlocked?.code === 'TRAVELER_ROLE_REQUIRED') {
+      if (roleBlocked) {
         setTrips([]);
         setLoading(false);
         return;

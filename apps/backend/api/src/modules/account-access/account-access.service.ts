@@ -52,14 +52,11 @@ export class AccountAccessService {
   }
 
   async assertCanCreateTrip(actor: AccessActor, travelerId?: string) {
-    if (
-      actor.role !== UserRole.ADMIN &&
-      actor.role !== UserRole.TRAVELER
-    ) {
-      // Refus lié au rôle : l'utilisateur est authentifié mais non autorisé.
-      throw new ForbiddenException('Seul un voyageur peut publier un trajet.');
-    }
-
+    // Compte unique (PHASE 64-B) : publier un trajet n'exige PLUS un « type de
+    // compte » voyageur. Tout compte ColiGo peut publier un trajet, sous réserve
+    // des garde-fous réels ci-dessous : propriété du trajet, statut du compte et
+    // vérification KYC (exigence de sécurité pour transporter, pas un type de
+    // compte). « traveler » reste un rôle transactionnel, pas un compte séparé.
     if (actor.role !== UserRole.ADMIN && travelerId && actor.id !== travelerId) {
       // Refus d'autorisation (usurpation de compte), pas une erreur de payload.
       throw new ForbiddenException(

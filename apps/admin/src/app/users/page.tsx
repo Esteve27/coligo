@@ -49,15 +49,16 @@ function normalizeUsersResponse(response: unknown): User[] {
   return [];
 }
 
+// Compte unique (PHASE 64-B) : ColiGo n'a pas de « types de comptes » séparés.
+// L'admin affiche le rôle SYSTÈME (Admin vs Utilisateur), pas un compte
+// « expéditeur/voyageur » (qui ne sont que des rôles transactionnels).
 function roleLabel(role: UserRole) {
   if (role === 'admin') return 'Admin';
-  if (role === 'traveler') return 'Voyageur';
-  return 'Expéditeur';
+  return 'Utilisateur';
 }
 
 function roleClass(role: UserRole) {
   if (role === 'admin') return 'badge badge-admin';
-  if (role === 'traveler') return 'badge badge-traveler';
   return 'badge badge-sender';
 }
 
@@ -71,7 +72,7 @@ function statusBadge(active?: boolean) {
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'user' | 'admin'>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -117,7 +118,11 @@ export default function UsersPage() {
         user.country?.toLowerCase().includes(query) ||
         user.city?.toLowerCase().includes(query);
 
-      const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+      const matchesRole =
+        roleFilter === 'all' ||
+        (roleFilter === 'admin'
+          ? user.role === 'admin'
+          : user.role !== 'admin');
 
       return matchesSearch && matchesRole;
     });
@@ -127,8 +132,8 @@ export default function UsersPage() {
     return {
       total: users.length,
       admins: users.filter((user) => user.role === 'admin').length,
-      senders: users.filter((user) => user.role === 'sender').length,
-      travelers: users.filter((user) => user.role === 'traveler').length,
+      // Compte unique : un seul type de compte utilisateur (non-admin).
+      standardUsers: users.filter((user) => user.role !== 'admin').length,
       kycVerified: users.filter((user) => user.isKycVerified).length,
     };
   }, [users]);
@@ -136,7 +141,7 @@ export default function UsersPage() {
   return (
     <AdminLayout
       title="Utilisateurs"
-      subtitle="Gérez les expéditeurs, les voyageurs et les administrateurs."
+      subtitle="Gérez les comptes ColiGo et les administrateurs."
     >
       <section className="grid users-stats-grid">
         <article className="card stat-card">
@@ -152,15 +157,9 @@ export default function UsersPage() {
         </article>
 
         <article className="card stat-card">
-          <p className="stat-label">Expéditeurs</p>
-          <strong className="stat-value">{stats.senders}</strong>
-          <span className="stat-helper">Créateurs de parcel</span>
-        </article>
-
-        <article className="card stat-card">
-          <p className="stat-label">Voyageurs</p>
-          <strong className="stat-value">{stats.travelers}</strong>
-          <span className="stat-helper">Transporteurs</span>
+          <p className="stat-label">Utilisateurs</p>
+          <strong className="stat-value">{stats.standardUsers}</strong>
+          <span className="stat-helper">Comptes ColiGo (envois et trajets)</span>
         </article>
 
         <article className="card stat-card">
@@ -187,12 +186,11 @@ export default function UsersPage() {
             <select
               value={roleFilter}
               onChange={(event) =>
-                setRoleFilter(event.target.value as 'all' | UserRole)
+                setRoleFilter(event.target.value as 'all' | 'user' | 'admin')
               }
             >
-              <option value="all">Tous les rôles</option>
-              <option value="sender">Expéditeurs</option>
-              <option value="traveler">Voyageurs</option>
+              <option value="all">Tous les rôles système</option>
+              <option value="user">Utilisateurs</option>
               <option value="admin">Admins</option>
             </select>
 

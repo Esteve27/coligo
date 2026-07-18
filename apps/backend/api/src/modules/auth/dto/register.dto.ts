@@ -11,9 +11,12 @@ import {
 import { UserRole } from '../../../database/entities/users.entity';
 
 /**
- * Rôles qu'un visiteur peut s'attribuer lui-même via l'inscription publique.
- * `admin` et `recipient` en sont volontairement exclus : un compte
- * d'administration ne se crée jamais depuis une requête publique.
+ * Compte unique (PHASE 64-B) : ColiGo n'a **pas** de « types de comptes »
+ * séparés expéditeur/voyageur. L'inscription ne demande plus de choisir un rôle
+ * (le web n'envoie plus ce champ ; défaut = `sender`). Le champ reste accepté,
+ * optionnel, pour compatibilité ascendante : il n'ouvre **aucune** capacité
+ * exclusive (un même compte peut envoyer un colis ET publier un trajet).
+ * `admin`/`recipient` restent exclus de l'inscription publique.
  */
 export const PUBLIC_REGISTRATION_ROLES = [
   UserRole.SENDER,
@@ -50,8 +53,9 @@ export class RegisterDto {
     enum: [...PUBLIC_REGISTRATION_ROLES],
     default: UserRole.SENDER,
     description:
-      'Rôle choisi à l’inscription : « sender » ou « traveler ». Toute autre ' +
-      'valeur (dont « admin ») est rejetée. Par défaut : « sender ».',
+      'Optionnel (compte unique) : ColiGo n’a pas de types de comptes séparés. ' +
+      'Non fourni => « sender » par défaut. N’ouvre aucune capacité exclusive : ' +
+      'un même compte envoie des colis ET publie des trajets. « admin » rejeté.',
   })
   @IsOptional()
   @IsIn(PUBLIC_REGISTRATION_ROLES, {

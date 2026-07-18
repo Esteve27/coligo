@@ -82,15 +82,10 @@ function getUserName(user: UserItem) {
   return fullName || user.email || 'Utilisateur';
 }
 
+// Compte unique (PHASE 64-B) : rôle SYSTÈME uniquement (Admin vs Utilisateur).
+// sender/traveler ne sont pas des types de comptes.
 function getRoleLabel(role?: string) {
-  const labels: Record<string, string> = {
-    sender: 'Expéditeur',
-    traveler: 'Voyageur',
-    destinataire: 'Destinataire',
-    admin: 'Admin',
-  };
-
-  return labels[role ?? ''] ?? role ?? 'Utilisateur';
+  return role === 'admin' ? 'Admin' : 'Utilisateur';
 }
 
 function getTrustLevelLabel(level?: string) {
@@ -215,7 +210,11 @@ function CompteModerationContent() {
       const matchesStatut =
         statutFilter === 'all' || accountStatut === statutFilter;
 
-      const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+      const matchesRole =
+        roleFilter === 'all' ||
+        (roleFilter === 'admin'
+          ? user.role === 'admin'
+          : user.role !== 'admin');
 
       const searchable = [
         user.firstName,
@@ -525,10 +524,8 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
               setFocusedUser(null);
             }}
           >
-            <option value="all">Tous les rôles</option>
-            <option value="sender">Expéditeurs</option>
-            <option value="traveler">Voyageurs</option>
-            <option value="destinataire">Destinataires</option>
+            <option value="all">Tous les rôles système</option>
+            <option value="user">Utilisateurs</option>
             <option value="admin">Admins</option>
           </select>
         </div>
@@ -586,7 +583,7 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
 
                   <div className="account-moderation-grid">
                     <div>
-                      <span>Rôle</span>
+                      <span>Rôle système</span>
                       <strong>{getRoleLabel(user.role)}</strong>
                     </div>
 

@@ -9,7 +9,6 @@ import {
   getFriendlyApiErrorMessage,
   getUserProfile,
   getUserToken,
-  resolveStoredFrontendRole,
   type ActionBlockedInfo,
   type AuthUser,
 } from '../../lib/api';
@@ -106,7 +105,9 @@ function normalizeParcels(data: unknown): ParcelItem[] {
 }
 
 function belongsToUser(parcel: ParcelItem, user: AuthUser | null) {
-  if (!user?.id || resolveStoredFrontendRole(user, getUserToken()) !== 'sender') return false;
+  // Compte unique (PHASE 64-B) : l'appartenance d'un colis se juge par l'id du
+  // propriétaire (senderId), pas par un « type de compte ».
+  if (!user?.id) return false;
 
   return parcel.senderId === user.id || parcel.sender?.id === user.id;
 }
@@ -297,30 +298,11 @@ export default function ParcelsPage() {
 
       const tl = translations[language].parcels.list;
 
-      let roleBlocked: ActionBlockedInfo | null = null;
-      const accountBlocked = getActionBlockedFromUser(profile);
-
-      if (accountBlocked) {
-        roleBlocked = accountBlocked;
-      } else if (profile && resolveStoredFrontendRole(profile, getUserToken()) !== 'sender') {
-        roleBlocked = {
-          code: 'SENDER_ROLE_REQUIRED',
-          status: profile.accountStatus,
-          title: tl.senderOnlyTitle,
-          message: tl.senderOnlyMessage,
-          href: '/account',
-          primaryAction: {
-            label: tl.senderOnlyPrimary,
-            href: '/account',
-            variant: 'primary',
-          },
-          secondaryAction: {
-            label: tl.senderOnlySecondary,
-            href: '/bookings',
-            variant: 'secondary',
-          },
-        };
-      }
+      // Compte unique (PHASE 64-B) : « Mes colis » est accessible à tout compte
+      // ColiGo. Plus de blocage « réservé aux expéditeurs » ; seul un blocage de
+      // statut de compte (restreint/suspendu/banni) reste appliqué.
+      const roleBlocked: ActionBlockedInfo | null =
+        getActionBlockedFromUser(profile);
 
       setBlocked(roleBlocked);
       setLoading(true);

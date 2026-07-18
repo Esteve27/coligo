@@ -20,7 +20,11 @@ export type RegisterPayload = {
   lastName: string;
   email: string;
   password: string;
-  role: UserRole;
+  // Modèle compte unique (PHASE 64-B) : l'inscription ne demande plus de
+  // « type de compte ». Champ conservé optionnel pour compat ; le backend
+  // applique « sender » par défaut. sender/traveler = rôles transactionnels,
+  // pas des comptes séparés.
+  role?: UserRole;
   country: string;
   city: string;
 };
@@ -155,7 +159,7 @@ export function saveUserSession(response: AuthResponse) {
   if (user && !isFrontendUserProfile(user)) {
     clearUserSession();
     throw new Error(
-      'Ce compte est réservé au back-office. Connecte-toi ici avec un compte expéditeur ou voyageur.',
+      'Ce compte est réservé au back-office. Connecte-toi ici avec ton compte ColiGo.',
     );
   }
 

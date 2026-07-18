@@ -27,7 +27,7 @@ const COPY = {
     showPassword: 'Afficher',
     hidePassword: 'Masquer',
     frontendOnly:
-      'La session active était un compte back-office. Connectez-vous ici avec un compte expéditeur ou voyageur.',
+      'La session active était un compte back-office. Connectez-vous ici avec votre compte ColiGo.',
     fallbackError: 'Connexion impossible.',
   },
   en: {
@@ -46,7 +46,7 @@ const COPY = {
     showPassword: 'Show',
     hidePassword: 'Hide',
     frontendOnly:
-      'The active session was a back-office account. Log in here with a sender or traveler account.',
+      'The active session was a back-office account. Log in here with your ColiGo account.',
     fallbackError: 'Unable to log in.',
   },
 } as const;

@@ -6,7 +6,6 @@ import {
   apiJson,
   getUserProfile,
   getUserToken,
-  resolveStoredFrontendRole,
   type AuthUser,
 } from '../../lib/api';
 import { useLanguage } from '../../lib/useLanguage';
@@ -238,7 +237,6 @@ export default function WalletPage() {
   const [payouts, setPayouts] = useState<PayoutItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [restrictedToTraveler, setRestrictedToTraveler] = useState(false);
 
   const transactions = wallet?.transactions ?? [];
   const currency = wallet?.currency ?? 'USD';
@@ -276,17 +274,12 @@ export default function WalletPage() {
       setWallet(createEmptyWallet());
       setLoading(true);
       setError('');
-      setRestrictedToTraveler(false);
 
       try {
-        const role = resolveStoredFrontendRole(profile, token);
-
-        if (role !== 'traveler') {
-          setWallet(createEmptyWallet());
-          setRestrictedToTraveler(true);
-          return;
-        }
-
+        // Compte unique (PHASE 64-B) : le portefeuille est accessible à tout
+        // compte ColiGo. Les gains sont calculés côté backend par `travelerId`
+        // (rôle transactionnel) ; un compte sans gain voit simplement un solde à
+        // zéro, sans blocage « réservé aux voyageurs ».
         const data = await withTimeout(
           apiJson<WalletResponse>('/payments/me/wallet', {
             method: 'GET',
@@ -362,30 +355,7 @@ export default function WalletPage() {
         </div>
       </section>
 
-      {restrictedToTraveler ? (
-        <section className="wallet-restricted">
-          <div className="empty-state-card wallet-restricted-card">
-            <span className="wallet-restricted-eyebrow">
-              {tr(language, 'ESPACE VOYAGEUR', 'TRAVELER AREA')}
-            </span>
-            <h2>
-              {tr(language, 'Le portefeuille est réservé aux voyageurs.', 'The wallet is reserved for travelers.')}
-            </h2>
-            <p>
-              {tr(
-                language,
-                'Seuls les comptes voyageurs reçoivent des gains pour les livraisons. Passez en mode voyageur ou publiez un trajet pour commencer à gagner.',
-                'Only traveler accounts receive earnings for deliveries. Switch to traveler mode or publish a trip to start earning.',
-              )}
-            </p>
-            <div className="wallet-restricted-actions">
-              <Link href="/account" className="btn primary">
-                {tr(language, 'Aller à mon espace', 'Go to my account')}
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : (
+      {
         <>
           <section className="wallet-summary-grid">
             <article className="wallet-summary-card">
@@ -672,7 +642,7 @@ export default function WalletPage() {
             ) : null}
           </section>
         </>
-      )}
+      }
     </main>
   );
 }

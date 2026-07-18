@@ -16,6 +16,39 @@ runtime des sessions QA ([`docs/qa/manual-qa-run.md`](../qa/manual-qa-run.md)).
 
 ---
 
+## 🔑 Règle produit figée — COMPTE UNIQUE (PHASE 64-B) — à lire avant Flutter
+
+**ColiGo utilise UN SEUL compte utilisateur.** Il n'existe PAS de « compte
+expéditeur » ni de « compte voyageur » séparés.
+
+- Un même compte peut **envoyer des colis** ET **publier des trajets**.
+- `sender` / `traveler` sont des **rôles transactionnels** (la position d'un
+  utilisateur dans une réservation donnée), **jamais des types de comptes**. Un
+  même utilisateur est `senderId` sur certaines réservations et `travelerId` sur
+  d'autres.
+- Le champ `role` de l'utilisateur ne sert qu'à distinguer **admin** vs
+  **utilisateur** (il n'ouvre aucune capacité exclusive côté métier).
+- **Le mobile NE DOIT PAS** proposer de créer deux comptes, ni demander
+  « êtes-vous expéditeur ou voyageur ? » à l'inscription. `POST /auth/register`
+  n'exige plus de `role` (défaut `sender`, champ ignoré fonctionnellement).
+
+**Deux actions principales, un seul compte :**
+1. **Envoyer un colis** → `POST /parcels` puis le flux de réservation.
+2. **Publier un trajet** → `POST /trips` (exige seulement une **identité KYC
+   vérifiée** — garde-fou de sécurité pour transporter, PAS un type de compte).
+
+**Navigation mobile recommandée :** `Accueil` · `Mes colis` · `Mes trajets` ·
+`Messages` · `Compte`. Un éventuel sélecteur « Envois / Trajets » est un **filtre
+d'affichage** (jamais une permission ni un profil séparé).
+
+**Garde-fous conservés (par compte, pas par type de compte) :**
+- Publier/gérer un trajet, accepter/livrer une réservation, recevoir un
+  payout → **KYC requis** (403 `TRAVELER_KYC_REQUIRED` sinon).
+- `GET /payouts` et `GET /payments/me/wallet` sont accessibles à **tout** compte
+  et scopés par `travelerId` (solde à zéro si aucun gain).
+
+---
+
 ## ✅ État après PHASE 50-4 — à lire avant tout développement Flutter
 
 **Mise à jour PHASE 50-4 (2026-07-16) — BUG-06 corrigé, marketplace exercée.**

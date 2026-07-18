@@ -37,10 +37,9 @@ export class TripsService {
       dto.travelerId,
     );
 
-    if (userRole !== 'admin' && userRole !== 'traveler') {
-      throw new BadRequestException('Seul un voyageur peut publier un trajet');
-    }
-
+    // Compte unique (PHASE 64-B) : plus de restriction « type de compte »
+    // voyageur. Seule la propriété du trajet est vérifiée (le garde-fou de rôle
+    // a été retiré de `assertCanCreateTrip`, qui applique déjà statut + KYC).
     if (userRole !== 'admin' && userId !== dto.travelerId) {
       throw new BadRequestException(
         'Vous ne pouvez publier un trajet que pour votre propre compte',
