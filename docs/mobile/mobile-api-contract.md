@@ -186,15 +186,27 @@ invalides · `429`.
 
 Profil courant, sans `passwordHash`. Erreur : `401`.
 
-### Refresh / logout ❌ **manquants**
+### Refresh / logout ✅ **livrés (PHASE 55)**
 
-- **Aucun `POST /auth/refresh`.** `JWT_REFRESH_SECRET` existe dans `.env` mais
-  **aucun refresh token n'est émis ni accepté** (`auth.service.signToken` ne
-  produit qu'un access token).
-- **Aucun `POST /auth/logout`** → déconnexion = suppression locale du token.
-- **Durée de vie du JWT : 7 jours** (`expiresIn: '7d'`). Passé ce délai,
-  l'utilisateur est déconnecté **sans possibilité de renouvellement silencieux**.
-  → Décision produit requise en PHASE 50-2 (voir §O).
+- ✅ `register` et `login` renvoient désormais **`refreshToken`** en plus de
+  `accessToken` (champ additif, rétrocompatible).
+- ✅ **`POST /auth/refresh`** `{ refreshToken }` → nouveau couple
+  `{ accessToken, refreshToken }`. **Rotation** : l'ancien refresh est révoqué.
+- ✅ **`POST /auth/logout`** `{ refreshToken }` → révoque le refresh (idempotent).
+- ✅ **`POST /auth/logout-all`** (JWT) → révoque toutes les sessions.
+- Refresh token : **30 jours**, opaque, stocké **hashé** en base.
+- **Access token (JWT) : toujours 7 jours** (inchangé). Le mobile doit rafraîchir
+  via `/auth/refresh` avant expiration.
+
+> **Règles mobile :** stocker le `refreshToken` en **`flutter_secure_storage`**
+> (jamais `SharedPreferences`). Implémenter un intercepteur qui appelle
+> `/auth/refresh` sur 401 et rejoue la requête. ⚠️ Rotation : **toujours
+> remplacer** le refresh stocké par celui renvoyé. Un `logout` local doit appeler
+> `/auth/logout` pour révoquer côté serveur.
+>
+> ⚠️ **Limite (stateless JWT) :** `logout` révoque le refresh, **pas** l'access
+> token en cours (valide jusqu'à ≤ 7 j). Exception : après **suppression de
+> compte**, le guard rejette l'access token immédiatement.
 
 ---
 

@@ -89,8 +89,19 @@ export class UserEntity {
   @Column({ default: false })
   isEmailVerified!: boolean;
 
+  /** Horodatage de vérification email (source de vérité ; `isEmailVerified` reste synchronisé). */
+  @Column({ type: 'timestamp', nullable: true })
+  emailVerifiedAt?: Date | null;
+
   @Column({ default: false })
   isKycVerified!: boolean;
+
+  /**
+   * Suppression logique de compte. Renseigné = compte supprimé : login et
+   * refresh refusés, PII anonymisées, mais données financières conservées.
+   */
+  @Column({ type: 'timestamp', nullable: true })
+  deletedAt?: Date | null;
 
   @CreateDateColumn()
   createdAt!: Date;

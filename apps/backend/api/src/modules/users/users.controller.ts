@@ -1,5 +1,14 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { DeleteAccountDto } from '../auth/dto/delete-account.dto';
 import {
   AuthenticatedUser,
   JwtAuthGuard,
@@ -16,6 +25,19 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   findAll(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.findAll(user);
+  }
+
+  /**
+   * Suppression de son propre compte (soft delete + anonymisation).
+   * Déclarée avant les routes `:id` génériques.
+   */
+  @Delete('me')
+  @UseGuards(JwtAuthGuard)
+  deleteMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DeleteAccountDto,
+  ) {
+    return this.usersService.deleteMyAccount(user, dto);
   }
 
   @Get('public-profile/:id')

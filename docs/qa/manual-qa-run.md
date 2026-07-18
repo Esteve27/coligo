@@ -1636,3 +1636,46 @@ rendus côté client).
 
 Build web exit 0 (×3) · plus aucun tableau de catégories dupliqué · rustines
 supprimées · aucun affichage brut de statut en JSX · pages 200.
+
+---
+
+# 21. PHASE 55 — Compte & sécurité
+
+**Date :** 2026-07-18 · **Backend + web.** Builds ✅ exit 0. **Aucune dépendance
+ajoutée.** · **Détail complet :** [`phase-55-account-security.md`](./phase-55-account-security.md)
+
+## 21.1 Livré
+
+Refresh token réel (rotation, hashé bcrypt), logout serveur, logout-all, mot de
+passe oublié / reset, vérification email « soft », **suppression de compte**
+(soft delete + anonymisation, données financières conservées).
+
+**8 endpoints ajoutés** : `/auth/refresh`, `/auth/logout`, `/auth/logout-all`,
+`/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`,
+`/auth/resend-verification-email`, `DELETE /users/me`. `register`/`login`
+**rétrocompatibles** (ajoutent `refreshToken`).
+
+## 21.2 Tests runtime (tous ✅)
+
+register/login → refreshToken · rotation (ancien → 401) · logout (refresh → 401) ·
+token invalide → 401 · forgot générique (anti-énumération) · reset (ancien mdp
+401, réutilisation 400) · verify-email (usage unique) · delete (401/400/403 puis
+anonymisation, login/refresh/access → 401) · **données financières inchangées**
+(29 bookings, 17 payments, 4 payouts, 10 disputes) · tokens **bcrypt**, jamais en
+clair · emails **skipped**.
+
+## 21.3 Bugs corrigés en cours
+
+`/auth/refresh` token non-UUID → 500 corrigé en 401 · révocation `revokedAt`
+inopérante corrigée · `ipAddress` type Postgres.
+
+## 21.4 Limites
+
+Access token JWT reste 7 j (stateless) : `logout` révoque le refresh, pas
+l'access token en cours (sauf suppression de compte, rejetée par le guard).
+Vérif email en mode **soft** (login non bloqué). Durcissement = décision D-E.
+
+## 21.5 Note QA
+
+Admin QA supprimé par erreur pendant un test de la protection dernier-admin,
+**immédiatement restauré** (login 201). Aucune donnée financière touchée.

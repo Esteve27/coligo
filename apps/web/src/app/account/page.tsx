@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   clearUserSession,
+  logoutSession,
   apiJson,
   getAccountRestrictionFromError,
   getAccountRestrictionFromUser,
@@ -840,8 +841,59 @@ export default function AccountPage() {
   }, [language]);
 
   function logoutRestrictedAccount() {
-    clearUserSession();
-    window.location.href = '/login';
+    // Révoque le refresh token côté serveur puis vide la session locale.
+    void logoutSession().finally(() => {
+      window.location.href = '/login';
+    });
+  }
+
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  async function handleDeleteAccount() {
+    const confirmText = tr(
+      language,
+      'Supprimer définitivement votre compte ? Vos données personnelles seront anonymisées. Cette action est irréversible.',
+      'Permanently delete your account? Your personal data will be anonymized. This cannot be undone.',
+    );
+
+    if (!window.confirm(confirmText)) {
+      return;
+    }
+
+    const password = window.prompt(
+      tr(
+        language,
+        'Confirmez avec votre mot de passe :',
+        'Confirm with your password:',
+      ),
+    );
+
+    if (!password) {
+      return;
+    }
+
+    setDeleteLoading(true);
+    setDeleteError('');
+
+    try {
+      await apiJson('/users/me', {
+        method: 'DELETE',
+        token: getUserToken(),
+        body: { password },
+      });
+
+      clearUserSession();
+      window.location.href = '/login';
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : tr(language, 'Suppression impossible.', 'Unable to delete account.'),
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
   }
 
   const displayName = getDisplayName(user, language);
@@ -1199,6 +1251,45 @@ export default function AccountPage() {
             <span>{tr(language, 'Consulter le document légal', 'Read the legal document')}</span>
             <DashboardIcon name="arrow" />
           </Link>
+        </section>
+
+        <section className="account-bottom-legal">
+          <div className="account-bottom-legal-copy">
+            <strong>{tr(language, 'Compte et sécurité', 'Account and security')}</strong>
+            <p>
+              {tr(
+                language,
+                'Déconnectez-vous en toute sécurité ou supprimez définitivement votre compte. La suppression anonymise vos données personnelles et est irréversible.',
+                'Log out securely or permanently delete your account. Deletion anonymizes your personal data and cannot be undone.',
+              )}
+            </p>
+          </div>
+
+          <div className="account-quick-actions-row">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={logoutRestrictedAccount}
+            >
+              <DashboardIcon name="logout" />
+              <span>{tr(language, 'Déconnexion', 'Log out')}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn secondary account-delete-button"
+              onClick={handleDeleteAccount}
+              disabled={deleteLoading}
+            >
+              <span>
+                {deleteLoading
+                  ? tr(language, 'Suppression...', 'Deleting...')
+                  : tr(language, 'Supprimer mon compte', 'Delete my account')}
+              </span>
+            </button>
+          </div>
+
+          {deleteError ? <p className="form-error">{deleteError}</p> : null}
         </section>
       </section>
     </main>

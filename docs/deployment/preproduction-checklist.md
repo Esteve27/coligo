@@ -14,10 +14,12 @@
 - [ ] **Webhook Stripe testé** (`stripe listen` en local + endpoint public en prod).
       Aujourd'hui **non testé** — seul `confirm-checkout-session` (retour web) est
       validé. Risque : paiement perdu si l'utilisateur ferme l'app.
-- [ ] **Suppression de compte** (route + purge RGPD). **Absente** — rejet
-      App Store / Play Store garanti.
-- [ ] **Mot de passe oublié** (reset). **Absent.**
-- [ ] **Vérification d'email**. `isEmailVerified` existe mais aucun déclencheur.
+- [x] **Suppression de compte** (route + anonymisation RGPD) — ✅ **livré PHASE 55**
+      (`DELETE /users/me`, soft delete, données financières conservées).
+- [x] **Mot de passe oublié** (reset) — ✅ **livré PHASE 55**
+      (`/auth/forgot-password` + `/auth/reset-password`, anti-énumération).
+- [~] **Vérification d'email** — ✅ mécanisme livré (**soft**, login non bloqué).
+      Reste à décider le **hard enforcement** (décision produit).
 - [ ] **i18n cohérent** (PHASE 54). FR/EN mélangés aujourd'hui.
 - [ ] **Compte admin QA supprimé** (`qa-admin-phase50@coligo.test`).
 - [ ] **`success_url` / `cancel_url` configurables** — en dur `localhost:3000`
@@ -27,7 +29,8 @@
 ## 🟠 Important (avant volume réel)
 
 - [ ] **BUG-12** — partial refund n'ajuste pas la part voyageur (déficit possible).
-- [ ] **Refresh token** — JWT 7 j sans renouvellement.
+- [x] **Refresh token** — ✅ **livré PHASE 55** (rotation, hashé, 30 j).
+      Reste : raccourcir le JWT access (7 j) + intercepteur (décision D-E).
 - [ ] **5 endpoints à corps non validé** (`type` TS au lieu d'une classe DTO).
 - [ ] **Erreurs Stripe brutes** non masquées côté client.
 - [ ] **Purge des données QA** (9 comptes `@coligo.test` + dépendances).

@@ -5,15 +5,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcryptjs';
 import { Repository } from 'typeorm';
+import { RefreshTokenEntity } from '../../database/entities/refresh-tokens.entity';
 import { ReviewEntity } from '../../database/entities/reviews.entity';
 import {
   UserAccountStatus,
   UserEntity,
+  UserRole,
 } from '../../database/entities/users.entity';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { AuthenticatedUser } from '../auth/guards/jwt-auth.guard';
 import { EmailsService } from '../emails/emails.service';
+import { DeleteAccountDto } from '../auth/dto/delete-account.dto';
 import { ModerateUserDto } from './dto/moderate-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -26,10 +30,95 @@ export class UsersService {
     @InjectRepository(ReviewEntity)
     private readonly reviewsRepository: Repository<ReviewEntity>,
 
+    @InjectRepository(RefreshTokenEntity)
+    private readonly refreshTokensRepository: Repository<RefreshTokenEntity>,
+
     private readonly auditLogsService: AuditLogsService,
 
     private readonly emailsService: EmailsService,
   ) {}
+
+  /**
+   * Suppression de compte « soft » et conforme :
+   * - PII anonymisées (email, nom, téléphone) ;
+   * - `deletedAt` renseigné, statut `banned` (login refusé par le service auth) ;
+   * - refresh tokens révoqués ;
+   * - AUCUNE donnée financière supprimée (réservations, paiements, payouts,
+   *   litiges restent pour l'audit comptable/légal).
+   */
+  async deleteMyAccount(actor: AuthenticatedUser, dto: DeleteAccountDto) {
+    const user = await this.usersRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id: actor.id })
+      .getOne();
+
+    if (!user || user.deletedAt) {
+      throw new NotFoundException('Compte introuvable.');
+    }
+
+    // Confirmation par mot de passe (obligatoire tant que l'utilisateur en a un).
+    if (user.passwordHash) {
+      if (!dto.password) {
+        throw new BadRequestException(
+          'Le mot de passe est requis pour supprimer le compte.',
+        );
+      }
+
+      const passwordMatches = await bcrypt.compare(
+        dto.password,
+        user.passwordHash,
+      );
+
+      if (!passwordMatches) {
+        throw new ForbiddenException('Mot de passe incorrect.');
+      }
+    }
+
+    // Protection : ne pas supprimer le dernier administrateur actif.
+    if (user.role === UserRole.ADMIN) {
+      const activeAdmins = await this.usersRepository
+        .createQueryBuilder('user')
+        .where('user.role = :role', { role: UserRole.ADMIN })
+        .andWhere('user.deletedAt IS NULL')
+        .getCount();
+
+      if (activeAdmins <= 1) {
+        throw new BadRequestException(
+          'Impossible de supprimer le dernier administrateur.',
+        );
+      }
+    }
+
+    const now = new Date();
+    const anonymizedEmail = `deleted+${user.id}@coligo.invalid`;
+
+    user.deletedAt = now;
+    user.accountStatus = UserAccountStatus.BANNED;
+    user.email = anonymizedEmail;
+    user.firstName = 'Compte';
+    user.lastName = 'supprimé';
+    user.phone = null as unknown as undefined;
+    // Mot de passe rendu inutilisable (hash aléatoire non dérivable).
+    user.passwordHash = await bcrypt.hash(`deleted-${user.id}-${now.getTime()}`, 10);
+
+    await this.usersRepository.save(user);
+
+    // Révocation de toutes les sessions actives.
+    await this.refreshTokensRepository
+      .createQueryBuilder()
+      .update(RefreshTokenEntity)
+      .set({ revokedAt: now })
+      .where('userId = :userId', { userId: user.id })
+      .andWhere('revokedAt IS NULL')
+      .execute();
+
+    return {
+      success: true,
+      message:
+        'Votre compte a été supprimé. Vos données personnelles ont été anonymisées.',
+    };
+  }
 
   async findByEmail(email: string) {
     return this.usersRepository.findOne({

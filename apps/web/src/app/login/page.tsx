@@ -23,6 +23,7 @@ const COPY = {
     loading: 'Connexion...',
     noAccount: 'Pas encore de compte ?',
     createAccount: 'Créer un compte',
+    forgotPassword: 'Mot de passe oublié ?',
     showPassword: 'Afficher',
     hidePassword: 'Masquer',
     frontendOnly:
@@ -41,6 +42,7 @@ const COPY = {
     loading: 'Logging in...',
     noAccount: 'No account yet?',
     createAccount: 'Create an account',
+    forgotPassword: 'Forgot password?',
     showPassword: 'Show',
     hidePassword: 'Hide',
     frontendOnly:
@@ -172,6 +174,10 @@ export default function LoginPage() {
             {loading ? t.loading : t.submit}
           </button>
         </form>
+
+        <p className="auth-switch">
+          <Link href="/forgot-password">{t.forgotPassword}</Link>
+        </p>
 
         <p className="auth-switch">
           {t.noAccount}{' '}

@@ -3,6 +3,7 @@ export const API_URL =
 
 export const USER_TOKEN_KEY = 'coligo-user-token';
 export const USER_PROFILE_KEY = 'coligo-user-profile';
+export const REFRESH_TOKEN_KEY = 'coligo-refresh-token';
 
 export type UserRole = 'sender' | 'traveler';
 
@@ -50,6 +51,7 @@ export type AuthResponse = {
   accessToken?: string;
   token?: string;
   access_token?: string;
+  refreshToken?: string;
   user?: AuthUser;
 };
 
@@ -161,9 +163,40 @@ export function saveUserSession(response: AuthResponse) {
     window.localStorage.setItem(USER_TOKEN_KEY, normalizedToken);
   }
 
+  if (response.refreshToken) {
+    window.localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
+  }
+
   if (user) {
     window.localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(user));
   }
+}
+
+export function getRefreshToken() {
+  if (typeof window === 'undefined') return '';
+
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY) ?? '';
+}
+
+/**
+ * Déconnexion propre : révoque le refresh token côté serveur puis vide la
+ * session locale. Le nettoyage local a lieu même si l'appel réseau échoue.
+ */
+export async function logoutSession() {
+  const refreshToken = getRefreshToken();
+
+  if (refreshToken) {
+    try {
+      await apiJson('/auth/logout', {
+        method: 'POST',
+        body: { refreshToken },
+      });
+    } catch {
+      // Déconnexion locale garantie quoi qu'il arrive.
+    }
+  }
+
+  clearUserSession();
 }
 
 export function getUserToken() {
@@ -415,6 +448,7 @@ export function clearUserSession() {
 
   window.localStorage.removeItem(USER_TOKEN_KEY);
   window.localStorage.removeItem(USER_PROFILE_KEY);
+  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
 export function isBlockedAccountStatus(status?: UserAccountStatus) {

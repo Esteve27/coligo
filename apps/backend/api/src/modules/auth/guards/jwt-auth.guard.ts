@@ -94,6 +94,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Utilisateur introuvable');
     }
 
+    if (user.deletedAt) {
+      throw new UnauthorizedException('Ce compte a été supprimé');
+    }
+
     return user;
   }
 
