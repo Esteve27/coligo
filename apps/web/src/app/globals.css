@@ -9519,3 +9519,111 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   .account-edit-grid { grid-template-columns: 1fr; }
   .account-edit-card { padding: 26px 22px; }
 }
+
+/* =====================================================================
+   PHASE 64-E — Pages résultat paiement (/payments/success | /cancel)
+   Carte premium centrée, rassurante, cohérente avec Mon espace.
+   ===================================================================== */
+.payment-result-page {
+  align-items: center;
+  background: linear-gradient(160deg, #f3f8ff 0%, #eef4fb 100%);
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 20px;
+}
+.payment-result-card {
+  background: #fff;
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 26px;
+  box-shadow: 0 30px 70px rgba(15,23,42,.1);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  max-width: 480px;
+  padding: 44px 40px 38px;
+  text-align: center;
+  width: 100%;
+}
+.payment-result-icon {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  height: 68px;
+  justify-content: center;
+  margin-bottom: 8px;
+  width: 68px;
+}
+.payment-result-icon svg { height: 34px; width: 34px; }
+.payment-result-confirmed .payment-result-icon { background: #eafbf0; color: #16a34a; }
+.payment-result-pending .payment-result-icon { background: #eef4ff; color: #0b6ee8; }
+.payment-result-cancel .payment-result-icon { background: #fef2f2; color: #dc2626; }
+.payment-result-card .payment-result-eyebrow {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.payment-result-card h1 {
+  color: #0a1f3f;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  margin: 2px 0 0;
+}
+.payment-result-card p {
+  color: #5b6b86;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 40ch;
+}
+.payment-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 22px;
+  width: 100%;
+}
+.payment-result-btn {
+  align-items: center;
+  background: #f4f8ff;
+  border: 1px solid rgba(210,228,250,.95);
+  border-radius: 999px;
+  color: #274064;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 850;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.payment-result-btn.primary {
+  background: linear-gradient(135deg, #0b6ee8, #0a53c4);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 16px 34px rgba(11,110,232,.24);
+}
+.payment-result-btn:hover { transform: translateY(-1px); }
+.payment-result-loading { color: #5b6b86; font-weight: 650; margin: 14px 0 0; }
+.payment-result-spinner {
+  animation: paymentResultSpin .8s linear infinite;
+  border: 3px solid rgba(11,110,232,.18);
+  border-radius: 999px;
+  border-top-color: #0b6ee8;
+  display: inline-block;
+  height: 40px;
+  width: 40px;
+}
+@keyframes paymentResultSpin { to { transform: rotate(360deg); } }
+
+@media (max-width: 520px) {
+  .payment-result-card { padding: 34px 24px 30px; }
+  .payment-result-btn { width: 100%; }
+}

@@ -2102,3 +2102,43 @@ backend). Succès → profil rafraîchi + retour `/account` ; erreurs propres.
 
 ✅ **PHASE 64-D validée.** Édition profil et vérification KYC séparées, builds
 web/backend/admin ✅.
+
+---
+
+# 33. PHASE 64-E — Harmonisation UI/UX des pages web restantes
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-64e-web-ui-harmonization.md`](./phase-64e-web-ui-harmonization.md).
+Audit de 13 pages + corrections ciblées. **Aucun backend, logique compte unique
+préservée.**
+
+## 33.1 Audit
+
+13 pages auditées. La majorité (`parcels`, `trips`, `bookings`, `wallet`,
+`messages`, `notifications`, `kyc`, `legal`, `travelers`, `senders`) partagent
+déjà `account-page` + AppNavbar + cartes/empty-states stylés → **cohérentes,
+non retouchées**. **3 écarts** corrigés : `payments/success`, `payments/cancel`,
+`support`.
+
+## 33.2 Corrections
+
+- **Pages paiement** (`success`/`cancel`) : refonte premium — carte centrée,
+  icône de statut (✔/⏱/✖), spinner, **double CTA** (Mes réservations + Mon
+  espace), copie rassurante, **aucun Stripe brut** ; flux de confirmation
+  **inchangé**.
+- **Support** : navbar custom au menu réduit → **`AppNavbar` partagée** (menu
+  compte unique complet).
+
+## 33.3 Vérifications
+
+| Point | Résultat |
+|---|---|
+| Traces « compte expéditeur/voyageur » etc. | **0** ✅ |
+| Menu compte unique (toutes pages, support inclus) | ✅ |
+| Soulignement onglet actif | absent ✅ |
+| KYC / profil séparés (rappel 64-D) | ✅ |
+| Pages paiement rassurantes, sans Stripe brut | ✅ |
+
+## 33.4 Statut
+
+✅ **PHASE 64-E validée.** Écarts UI corrigés, reste cohérent, builds ✅×3.

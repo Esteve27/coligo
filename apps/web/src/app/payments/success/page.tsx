@@ -7,36 +7,52 @@ import { useLanguage } from '../../../lib/useLanguage';
 
 const COPY = {
   fr: {
-    heroTitle: 'Paiement',
+    eyebrow: 'Paiement',
     confirming: 'Confirmation de votre paiement en cours...',
     confirmedTitle: 'Paiement confirmé',
-    confirmedText: 'Merci, votre paiement a bien été confirmé.',
+    confirmedText: 'Merci, votre paiement a bien été confirmé. Votre réservation est à jour.',
     pendingTitle: 'Paiement en cours de confirmation',
     pendingText:
       'Votre paiement est en cours de traitement. Vous recevrez une confirmation dès qu’il sera validé.',
     errorTitle: 'Confirmation impossible',
     missingSession: 'Aucune session de paiement à confirmer.',
-    fallbackError:
-      'Impossible de confirmer automatiquement. Le webhook Stripe finalisera le paiement.',
     backToBookings: 'Voir mes réservations',
+    backToAccount: 'Mon espace',
   },
   en: {
-    heroTitle: 'Payment',
+    eyebrow: 'Payment',
     confirming: 'Confirming your payment...',
     confirmedTitle: 'Payment confirmed',
-    confirmedText: 'Thank you, your payment has been confirmed.',
+    confirmedText: 'Thank you, your payment has been confirmed. Your booking is up to date.',
     pendingTitle: 'Payment being confirmed',
     pendingText:
       'Your payment is being processed. You will receive a confirmation once it is validated.',
     errorTitle: 'Confirmation failed',
     missingSession: 'No payment session to confirm.',
-    fallbackError:
-      'Automatic confirmation failed. The Stripe webhook will finalize the payment.',
     backToBookings: 'View my bookings',
+    backToAccount: 'My account',
   },
 } as const;
 
 type Status = 'confirming' | 'confirmed' | 'pending' | 'error';
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8.4 12.1l2.3 2.3 4.9-5.1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function PaymentSuccessPage() {
   const { language } = useLanguage();
@@ -78,35 +94,43 @@ export default function PaymentSuccessPage() {
         ? t.errorTitle
         : t.pendingTitle;
 
-  return (
-    <main className="auth-screen" data-coligo-no-translate>
-      <div className="auth-page">
-        <section className="auth-hero">
-          <h1>{t.heroTitle}</h1>
-        </section>
+  const text =
+    status === 'confirmed'
+      ? t.confirmedText
+      : status === 'error'
+        ? error
+        : t.pendingText;
 
-        <section className="auth-card">
-          {status === 'confirming' ? (
-            <p>{t.confirming}</p>
-          ) : (
-            <>
-              <div className="auth-card-header">
-                <h2>{title}</h2>
-                <p>
-                  {status === 'confirmed'
-                    ? t.confirmedText
-                    : status === 'error'
-                      ? error
-                      : t.pendingText}
-                </p>
-              </div>
-              <p className="auth-switch">
-                <Link href="/bookings">{t.backToBookings}</Link>
-              </p>
-            </>
-          )}
+  const variantClass =
+    status === 'confirmed' ? 'payment-result-confirmed' : 'payment-result-pending';
+
+  return (
+    <main className="payment-result-page" data-coligo-no-translate>
+      {status === 'confirming' ? (
+        <section className="payment-result-card">
+          <span className="payment-result-spinner" aria-hidden="true" />
+          <p className="payment-result-loading">{t.confirming}</p>
         </section>
-      </div>
+      ) : (
+        <section className={`payment-result-card ${variantClass}`}>
+          <span className="payment-result-icon">
+            {status === 'confirmed' ? <CheckIcon /> : <ClockIcon />}
+          </span>
+
+          <span className="payment-result-eyebrow">{t.eyebrow}</span>
+          <h1>{title}</h1>
+          <p>{text}</p>
+
+          <div className="payment-result-actions">
+            <Link href="/bookings" className="payment-result-btn primary">
+              {t.backToBookings}
+            </Link>
+            <Link href="/account" className="payment-result-btn">
+              {t.backToAccount}
+            </Link>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

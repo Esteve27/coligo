@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../../lib/useLanguage';
 import { type Language } from '../../lib/i18n';
+import AppNavbar from '../components/AppNavbar';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -720,23 +721,9 @@ export default function SupportPage() {
   return (
     <main className="support-page">
       <section className="support-shell">
-        <header className="support-navbar">
-          <a href="/" className="support-brand">
-            <span>C</span>
-            <div>
-              <strong>ColiGo</strong>
-              <small>Support</small>
-            </div>
-          </a>
-
-          <nav>
-            <a href="/">{t.navHome}</a>
-            <a href="/account">{t.navAccount}</a>
-            <a href="/bookings">{t.navBookings}</a>
-            <a href="/messages">{t.navMessages}</a>
-            <a href="/wallet">{t.navWallet}</a>
-          </nav>
-        </header>
+        {/* PHASE 64-E : navigation unifiée (menu compte unique partagé) au lieu
+            d'une navbar custom au menu réduit. */}
+        <AppNavbar subtitle={language === 'fr' ? 'Support' : 'Support'} />
 
         <section className="support-hero">
           <div>
