@@ -425,6 +425,9 @@ export default function TravelersPage() {
             </p>
 
             <div className="empty-state-actions">
+              <Link href="/parcels/new" className="btn primary">
+                {tr(language, 'Envoyer un colis', 'Send a parcel')}
+              </Link>
               <Link href="/account" className="btn secondary">
                 {tr(language, 'Retour à mon espace', 'Back to my account')}
               </Link>

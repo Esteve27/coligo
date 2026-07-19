@@ -8,7 +8,6 @@ import {
   getFriendlyApiErrorMessage,
   getUserProfile,
   getUserToken,
-  resolveStoredFrontendRole,
   type AuthUser,
 } from '../../lib/api';
 import AppNavbar from '../components/AppNavbar';
@@ -353,8 +352,6 @@ function MatchingPageContent() {
     }
   }
 
-  const role = resolveStoredFrontendRole(user, getUserToken());
-
   const headerRoute =
     mode === 'parcel' ? formatRoute(parcel ?? undefined) : formatRoute(trip ?? undefined);
 
@@ -434,23 +431,15 @@ function MatchingPageContent() {
               )}
             </p>
 
+            {/* Compte unique (PHASE 64-G) : les deux destinations sont proposées
+                à tout compte, sans branche de rôle. */}
             <div className="empty-state-actions">
-              <Link
-                href={role === 'traveler' ? '/trips' : '/parcels'}
-                className="btn primary"
-              >
-                {role === 'traveler'
-                  ? tr(language, 'Voir mes trajets', 'View my trips')
-                  : tr(language, 'Voir mes colis', 'View my parcels')}
+              <Link href="/parcels" className="btn primary">
+                {tr(language, 'Voir mes colis', 'View my parcels')}
               </Link>
 
-              <Link
-                href={role === 'traveler' ? '/parcels' : '/trips'}
-                className="btn secondary"
-              >
-                {role === 'traveler'
-                  ? tr(language, 'Voir les colis', 'View parcels')
-                  : tr(language, 'Voir les trajets', 'View trips')}
+              <Link href="/trips" className="btn secondary">
+                {tr(language, 'Voir mes trajets', 'View my trips')}
               </Link>
             </div>
           </div>

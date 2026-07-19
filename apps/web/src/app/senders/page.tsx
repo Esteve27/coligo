@@ -432,6 +432,9 @@ export default function SendersPage() {
             </p>
 
             <div className="empty-state-actions">
+              <Link href="/trips/new" className="btn primary">
+                {tr(language, 'Publier un trajet', 'Publish a trip')}
+              </Link>
               <Link href="/account" className="btn secondary">
                 {tr(language, 'Retour à mon espace', 'Back to my account')}
               </Link>

@@ -2181,3 +2181,46 @@ endpoints). Rendu pixel à valider par le fondateur.
 
 ✅ **PHASE 64-F validée.** Parcours web fonctionnel de bout en bout, compte unique
 respecté, builds ✅×3. Aucun changement de code (phase de test).
+
+---
+
+# 35. PHASE 64-G — Nettoyage final web avant Flutter
+
+**Date :** 2026-07-19 · **Détail :**
+[`phase-64g-final-web-cleanup-before-flutter.md`](./phase-64g-final-web-cleanup-before-flutter.md).
+Dernier audit + corrections ciblées + synthèse de référence Flutter.
+
+## 35.1 Audit
+
+Responsive **OK** (tous les composants ont leurs breakpoints, aucun débordement) ·
+FR/EN **cohérent** · états vides **propres** · erreurs **propres** (pas de Stripe
+brut/JSON) · liens sensibles **tous valides**.
+
+## 35.2 Corrections compte unique (blocages UI par rôle supprimés)
+
+| Fichier | Correction |
+|---|---|
+| `parcels/new` | `role !== 'sender'` bloquait la création → **retiré** |
+| `trips/new` | `role !== 'traveler'` bloquait la publication → **retiré** (KYC seul garde-fou) |
+| `trips/[id]/edit`, `parcels/[id]/edit` | propriété par **id** au lieu du rôle |
+| `matching` | CTAs neutralisés |
+| `users/[id]/public` | badge rôle → **« Membre ColiGo »** |
+| `travelers` / `senders` | états vides + CTA de création |
+
+> C'étaient de **vrais bugs** : un compte `sender` (défaut) ne pouvait ni publier
+> ni éditer un trajet côté web, alors que le backend l'autorise (64-B).
+
+## 35.3 Référence Flutter
+
+Synthèse produite (navigation, écrans prioritaires, composants, règles produit à
+ne pas casser) — cf. doc §11.
+
+## 35.4 Limite
+
+Profil public : activité affichée selon le rôle (trajets **ou** colis) au lieu des
+deux — écart mineur documenté, suivi séparé.
+
+## 35.5 Statut
+
+✅ **PHASE 64-G validée.** Web figé comme référence, compte unique renforcé,
+builds ✅×3.

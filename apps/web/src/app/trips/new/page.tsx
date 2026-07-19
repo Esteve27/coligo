@@ -439,10 +439,9 @@ export default function NewTripPage() {
       return;
     }
 
-    if (user.role !== 'traveler') {
-      setError(t.errorTravelerOnly);
-      return;
-    }
+    // Compte unique (PHASE 64-G) : tout compte ColiGo peut publier un trajet —
+    // plus de blocage « type de compte » voyageur. Le backend applique la seule
+    // exigence réelle (identité KYC vérifiée) et renvoie un blocage clair sinon.
 
     if (pricing.availableWeightKg <= 0) {
       setError(t.errorWeight);

@@ -110,17 +110,6 @@ function getDisplayName(profile?: PublicUserProfile | null, language: Language =
   return fullName || (language === 'en' ? 'ColiGo user' : 'Utilisateur ColiGo');
 }
 
-function getRoleLabel(role?: string, language: Language = 'fr') {
-  const labels: Record<string, { fr: string; en: string }> = {
-    sender: { fr: 'Expéditeur', en: 'Sender' },
-    traveler: { fr: 'Voyageur', en: 'Traveler' },
-    recipient: { fr: 'Destinataire', en: 'Recipient' },
-    admin: { fr: 'Administrateur', en: 'Admin' },
-  };
-
-  return labels[role ?? '']?.[language] ?? (language === 'en' ? 'User' : 'Utilisateur');
-}
-
 function getTrustLevelLabel(level?: string, language: Language = 'fr') {
   const labels: Record<string, { fr: string; en: string }> = {
     bronze: { fr: 'Bronze', en: 'Bronze' },
@@ -349,7 +338,9 @@ export default function PublicUserProfilePage() {
         </div>
 
         <div className="account-profile-card">
-          <span>{getRoleLabel(profile?.role, language)}</span>
+          {/* Compte unique (PHASE 64-G) : badge neutre — pas de « type de compte »
+              voyageur/expéditeur sur le profil public. */}
+          <span>{language === 'en' ? 'ColiGo member' : 'Membre ColiGo'}</span>
           <strong>{getTrustLevelLabel(profile?.trustLevel, language)}</strong>
           <p>
             {language === 'en' ? 'Trust score' : 'Score de confiance'} : {profile?.trustScore ?? 50}/100

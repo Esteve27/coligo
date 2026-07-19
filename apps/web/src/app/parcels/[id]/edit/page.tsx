@@ -478,8 +478,10 @@ export default function EditParcelPage() {
     }
   }
 
-  const isOwner =
-    user?.role === 'sender' && Boolean(parcel?.senderId) && parcel?.senderId === user?.id;
+  // Compte unique (PHASE 64-G) : la propriété se juge par l'id du propriétaire
+  // (senderId), pas par un « type de compte ». Tout compte ayant publié le colis
+  // peut le modifier.
+  const isOwner = Boolean(parcel?.senderId) && parcel?.senderId === user?.id;
 
   return (
     <main className="parcel-page parcel-create-page parcel-edit-page">

@@ -386,8 +386,9 @@ export default function NewParcelPage() {
     setToken(currentToken);
     setUser(profile);
 
-    if (!profile || profile.role !== 'sender') {
-      setError(translations[language].parcels.new.errorSenderOnly);
+    // Compte unique (PHASE 64-G) : tout compte ColiGo peut envoyer un colis —
+    // plus de blocage « type de compte » expéditeur.
+    if (!profile) {
       return;
     }
 

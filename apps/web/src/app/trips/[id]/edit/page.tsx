@@ -420,8 +420,10 @@ export default function EditTripPage() {
     }
   }
 
-  const isOwner =
-    user?.role === 'traveler' && Boolean(trip?.travelerId) && trip?.travelerId === user?.id;
+  // Compte unique (PHASE 64-G) : la propriété se juge par l'id du propriétaire
+  // (travelerId), pas par un « type de compte ». Tout compte ayant publié le
+  // trajet peut le modifier.
+  const isOwner = Boolean(trip?.travelerId) && trip?.travelerId === user?.id;
 
   return (
     <main className="parcel-page trip-create-page trip-edit-page">

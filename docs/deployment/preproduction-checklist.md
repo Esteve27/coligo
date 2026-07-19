@@ -1,6 +1,6 @@
 # ColiGo — Checklist de pré-production
 
-**Dernière mise à jour :** 2026-07-18 (PHASE 64-E)
+**Dernière mise à jour :** 2026-07-19 (PHASE 64-G)
 **Statut global :** ❌ **NON production-ready** — voir bloquants ci-dessous.
 **Staging : ✅ préparé** (déploiement sur décision explicite).
 **Détails :** [`../qa/phase-53-preproduction-cleanup.md`](../qa/phase-53-preproduction-cleanup.md)
@@ -120,8 +120,8 @@ PHASE 60 (préparation staging) → PHASE 61 (validation DTO) → PHASE 62 (masq
 erreurs Stripe) → PHASE 63 (préparation déploiement staging) → PHASE 64-B
 (modèle compte unique) → PHASE 64-C (refonte UI Accueil + Mon espace) → PHASE
 64-D (édition profil + séparation KYC) → PHASE 64-E (harmonisation UI pages
-restantes) → **PHASE 64-F (test complet parcours web) ✅** → déploiement staging
-(sur décision) → Flutter.
+restantes) → PHASE 64-F (test complet parcours web) → **PHASE 64-G (nettoyage
+final web + référence Flutter) ✅** → déploiement staging (sur décision) → Flutter.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des
