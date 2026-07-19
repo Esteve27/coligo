@@ -324,68 +324,17 @@ function getFrontendRole(user: AuthUser | null, token?: string | null): 'sender'
   return resolveStoredFrontendRole(user, token ?? undefined);
 }
 
-function getNavItems(user: AuthUser | null, token?: string | null) {
-  const role = getFrontendRole(user, token);
-
-  const baseItems = [
-    {
-      key: 'home',
-      href: '/',
-      icon: 'home' as IconName,
-    },
-    {
-      key: 'account',
-      href: '/account',
-      icon: 'user' as IconName,
-    },
-  ];
-
-  const senderItems =
-    role === 'sender'
-      ? [
-          {
-            key: 'parcels',
-            href: '/parcels',
-            icon: 'box' as IconName,
-          },
-        ]
-      : [];
-
-  const travelerItems =
-    role === 'traveler'
-      ? [
-          {
-            key: 'trips',
-            href: '/trips',
-            icon: 'route' as IconName,
-          },
-          {
-            key: 'wallet',
-            href: '/wallet',
-            icon: 'wallet' as IconName,
-          },
-        ]
-      : [];
-
+// Compte unique (PHASE 64-B/64-C) : le menu est le MÊME pour tous les comptes —
+// aucune branche de rôle. Un seul compte envoie des colis ET publie des trajets.
+function getNavItems() {
   return [
-    ...baseItems,
-    ...senderItems,
-    ...travelerItems,
-    {
-      key: 'messages',
-      href: '/messages',
-      icon: 'message' as IconName,
-    },
-    {
-      key: 'bookings',
-      href: '/bookings',
-      icon: 'calendar' as IconName,
-    },
-    {
-      key: 'notifications',
-      href: '/notifications',
-      icon: 'bell' as IconName,
-    },
+    { key: 'home', href: '/', icon: 'home' as IconName },
+    { key: 'account', href: '/account', icon: 'user' as IconName },
+    { key: 'parcels', href: '/parcels', icon: 'box' as IconName },
+    { key: 'trips', href: '/trips', icon: 'route' as IconName },
+    { key: 'wallet', href: '/wallet', icon: 'wallet' as IconName },
+    { key: 'messages', href: '/messages', icon: 'message' as IconName },
+    { key: 'notifications', href: '/notifications', icon: 'bell' as IconName },
   ];
 }
 
@@ -401,7 +350,7 @@ export default function AppNavbar({ subtitle }: AppNavbarProps) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
-  const navItems = useMemo(() => getNavItems(user, token), [user, token]);
+  const navItems = useMemo(() => getNavItems(), []);
 
 
   async function refreshUnreadCount(currentToken?: string | null) {

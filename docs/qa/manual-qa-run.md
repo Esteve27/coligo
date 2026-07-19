@@ -2028,3 +2028,41 @@ réservation), pas des types de comptes. `role` ne distingue plus que
 
 ✅ **PHASE 64-B validée.** Modèle compte unique appliqué, bloc paiement intact,
 builds ✅×3, base propre.
+
+---
+
+# 31. PHASE 64-C — Refonte UI/UX web ciblée (Accueil + Mon espace)
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-64c-web-premium-ui.md`](./phase-64c-web-premium-ui.md).
+Refonte visuelle ciblée de 2 pages + nav. **Aucun backend, logique compte unique
+préservée.**
+
+## 31.1 Décisions fondateur appliquées
+
+- Accueil : badge **« Voyageur - Expéditeur »** (relation marketplace) au lieu de
+  « Je suis un expéditeur/voyageur » ; 2 CTA conservés.
+- Mon espace : badge **« Espace ColiGo » supprimé** ; menu **complet compte
+  unique** (Accueil, Mon espace, Mes colis, Mes trajets, Portefeuille, Messages +
+  notifications) ; bloc **« Actions rapides » entièrement refait**.
+
+## 31.2 Changements clés
+
+- **Nav (`AppNavbar`)** : menu **identique pour tous** (fin du branchement par
+  rôle qui masquait la moitié des entrées).
+- **Actions rapides** : « Que voulez-vous faire aujourd'hui ? » → 2 grandes
+  actions (Envoyer un colis / Publier un trajet) + rubans secondaires (Mes colis,
+  Mes trajets, Mes réservations, Portefeuille).
+- **État vide activité** : message utile + CTA.
+- **Polish premium** : hero, CTA, cartes étapes, pays, CTA final.
+
+## 31.3 Recherche finale
+
+`apps/web/src` : **0** trace « Je suis… », « compte voyageur/expéditeur »,
+« Espace ColiGo » (badge), « ColiGo space », « réservé aux… ». Seul le badge
+relationnel « Voyageur - Expéditeur » subsiste.
+
+## 31.4 Statut
+
+✅ **PHASE 64-C validée.** Accueil + Mon espace refondus, menu complet, builds
+web/backend/admin ✅.

@@ -35,6 +35,7 @@ type DashboardIconName =
   | 'bolt'
   | 'id'
   | 'arrow'
+  | 'wallet'
   | 'edit';
 
 type ParcelActivityItem = {
@@ -191,6 +192,15 @@ function DashboardIcon({ name }: { name: DashboardIconName }) {
       <svg {...commonProps}>
         <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z" stroke="currentColor" strokeWidth="1.8" />
         <path d="M8 9h8M8 13h4M8 17h7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (name === 'wallet') {
+    return (
+      <svg {...commonProps}>
+        <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 1 4 17.5v-10Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M4 8h15M15.5 14.5H20v-4h-4.5a2 2 0 0 0 0 4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -918,10 +928,6 @@ export default function AccountPage() {
         <div className="account-hub-head">
         <section className="dashboard-hero">
           <div className="dashboard-hero-text">
-            <span className="dashboard-hero-badge">
-              {tr(language, 'Espace ColiGo', 'ColiGo space')}
-            </span>
-
             <h1>
               {tr(language, 'Bonjour', 'Hello')}
               <br />
@@ -931,7 +937,7 @@ export default function AccountPage() {
             <p>
               {tr(language, 'Retrouvez vos colis, vos trajets, vos réservations', 'Find your parcels, trips, bookings')}
               <br />
-              {tr(language, 'et les actions principales de votre espace ColiGo.', 'and the main actions in your ColiGo account.')}
+              {tr(language, 'et les actions principales de votre compte ColiGo.', 'and the main actions in your ColiGo account.')}
             </p>
           </div>
 
@@ -1053,73 +1059,94 @@ export default function AccountPage() {
         </div>
 
         <section className="account-hub-grid">
-          <article className="dashboard-panel account-quick-panel">
-            <div className="activity-heading">
-              <div>
+          {/* Compte unique (PHASE 64-C-FIX) : « Vos actions principales » —
+              deux grandes actions de recherche/matching (trouver des voyageurs /
+              des expéditeurs) puis des rubans secondaires. Aucune branche de
+              rôle, aucun « type de compte ». */}
+          <article className="dashboard-panel account-do-panel">
+            <div className="account-do-heading">
+              <span className="account-do-eyebrow">
                 <DashboardIcon name="bolt" />
-                <span>{tr(language, 'Actions rapides', 'Quick actions')}</span>
-              </div>
+                {tr(language, 'Actions rapides', 'Quick actions')}
+              </span>
+              <h2>
+                {tr(language, 'Vos actions principales', 'Your main actions')}
+              </h2>
             </div>
 
-            <Link href="/explore" className="account-quick-primary">
-              <span className="account-quick-primary-icon">
-                <DashboardIcon name="user" />
-              </span>
+            <div className="account-do-primary-grid">
+              <Link href="/travelers" className="account-do-primary account-do-primary-send">
+                <span className="account-do-primary-icon"><DashboardIcon name="route" /></span>
+                <span className="account-do-primary-body">
+                  <strong>{tr(language, 'Trouver des voyageurs', 'Find travelers')}</strong>
+                  <p>
+                    {tr(
+                      language,
+                      'Consultez les trajets disponibles pour transporter votre colis.',
+                      'Browse available trips to carry your parcel.',
+                    )}
+                  </p>
+                </span>
+                <span className="account-do-primary-cta">
+                  {tr(language, 'Rechercher', 'Search')}
+                  <DashboardIcon name="arrow" />
+                </span>
+              </Link>
 
-              <span className="account-quick-primary-text">
-                <strong>{tr(language, 'Explorer ColiGo', 'Explore ColiGo')}</strong>
-                <small>
-                  {tr(
-                    language,
-                    'Trouvez un trajet pour votre colis, ou des colis pour vos trajets.',
-                    'Find a trip for your parcel, or parcels for your trips.',
-                  )}
-                </small>
-              </span>
+              <Link href="/senders" className="account-do-primary account-do-primary-trip">
+                <span className="account-do-primary-icon"><DashboardIcon name="box" /></span>
+                <span className="account-do-primary-body">
+                  <strong>{tr(language, 'Trouver des expéditeurs', 'Find senders')}</strong>
+                  <p>
+                    {tr(
+                      language,
+                      'Trouvez des colis compatibles avec vos trajets.',
+                      'Find parcels that match your trips.',
+                    )}
+                  </p>
+                </span>
+                <span className="account-do-primary-cta">
+                  {tr(language, 'Explorer', 'Explore')}
+                  <DashboardIcon name="arrow" />
+                </span>
+              </Link>
+            </div>
 
-              <span className="account-quick-primary-cta">
-                {tr(language, 'Explorer', 'Explore')}
+            <div className="account-do-secondary">
+              <Link href="/parcels/new" className="account-do-ribbon">
+                <span className="account-do-ribbon-icon"><DashboardIcon name="box" /></span>
+                <span className="account-do-ribbon-text">
+                  <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
+                  <small>{tr(language, 'Publier une demande d’envoi', 'Publish a shipping request')}</small>
+                </span>
                 <DashboardIcon name="arrow" />
-              </span>
-            </Link>
-
-            {/* Compte unique (PHASE 64-B) : les deux usages — envoyer un colis ET
-                publier un trajet — sont proposés au même compte, sans branche de
-                rôle. sender/traveler = rôles transactionnels, pas des comptes. */}
-            <div className="account-quick-grid">
-              <Link href="/parcels/new" className="account-quick-card">
-                <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
-                <strong>{tr(language, 'Envoyer un colis', 'Send a parcel')}</strong>
-                <p>{tr(language, 'Publiez un colis en quelques informations.', 'Publish a parcel in a few details.')}</p>
-                <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
               </Link>
 
-              <Link href="/trips/new" className="account-quick-card">
-                <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
-                <strong>{tr(language, 'Publier un trajet', 'Publish a trip')}</strong>
-                <p>{tr(language, 'Ajoutez un trajet et l’espace disponible.', 'Add a trip and available space.')}</p>
-                <span className="account-quick-card-cta">{tr(language, 'Publier', 'Publish')}</span>
+              <Link href="/trips/new" className="account-do-ribbon">
+                <span className="account-do-ribbon-icon"><DashboardIcon name="route" /></span>
+                <span className="account-do-ribbon-text">
+                  <strong>{tr(language, 'Publier un trajet', 'Publish a trip')}</strong>
+                  <small>{tr(language, 'Indiquer votre espace disponible', 'Indicate your available space')}</small>
+                </span>
+                <DashboardIcon name="arrow" />
               </Link>
 
-              <Link href="/parcels" className="account-quick-card">
-                <span className="account-quick-card-icon"><DashboardIcon name="box" /></span>
-                <strong>{tr(language, 'Mes colis', 'My parcels')}</strong>
-                <p>{tr(language, 'Gérez vos colis et trouvez un trajet.', 'Manage your parcels and find a trip.')}</p>
-                <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
+              <Link href="/bookings" className="account-do-ribbon">
+                <span className="account-do-ribbon-icon"><DashboardIcon name="calendar" /></span>
+                <span className="account-do-ribbon-text">
+                  <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
+                  <small>{tr(language, 'Suivre vos échanges', 'Track your exchanges')}</small>
+                </span>
+                <DashboardIcon name="arrow" />
               </Link>
 
-              <Link href="/trips" className="account-quick-card">
-                <span className="account-quick-card-icon"><DashboardIcon name="route" /></span>
-                <strong>{tr(language, 'Mes trajets', 'My trips')}</strong>
-                <p>{tr(language, 'Suivez vos trajets et leur statut.', 'Track your trips and their status.')}</p>
-                <span className="account-quick-card-cta">{tr(language, 'Gérer', 'Manage')}</span>
-              </Link>
-
-              <Link href="/bookings" className="account-quick-card">
-                <span className="account-quick-card-icon"><DashboardIcon name="calendar" /></span>
-                <strong>{tr(language, 'Mes réservations', 'My bookings')}</strong>
-                <p>{tr(language, 'Suivez vos réservations et paiements.', 'Track your bookings and payments.')}</p>
-                <span className="account-quick-card-cta">{tr(language, 'Suivre', 'Track')}</span>
+              <Link href="/wallet" className="account-do-ribbon">
+                <span className="account-do-ribbon-icon"><DashboardIcon name="wallet" /></span>
+                <span className="account-do-ribbon-text">
+                  <strong>{tr(language, 'Portefeuille', 'Wallet')}</strong>
+                  <small>{tr(language, 'Vos gains et versements', 'Your earnings and payouts')}</small>
+                </span>
+                <DashboardIcon name="arrow" />
               </Link>
             </div>
           </article>
@@ -1162,11 +1189,20 @@ export default function AccountPage() {
                         <DashboardIcon name="calendar" />
                     </span>
 
-                    <div>
-                        <strong>{tr(language, 'Aucune activité récente', 'No recent activity')}</strong>
+                    <div className="dashboard-empty-activity-body">
+                        <strong>{tr(language, 'Aucune activité pour l’instant', 'Nothing here yet')}</strong>
                         <p>
-                        {tr(language, 'Les prochaines réservations apparaîtront ici lorsqu’un colis sera associé à un trajet.', 'Upcoming bookings will appear here once a parcel is matched with a trip.')}
+                        {tr(language, 'Publiez un colis ou un trajet : vos réservations et leur suivi apparaîtront ici.', 'Publish a parcel or a trip: your bookings and their tracking will appear here.')}
                         </p>
+
+                        <div className="dashboard-empty-activity-actions">
+                          <Link href="/parcels/new" className="dashboard-empty-activity-btn primary">
+                            {tr(language, 'Envoyer un colis', 'Send a parcel')}
+                          </Link>
+                          <Link href="/trips/new" className="dashboard-empty-activity-btn">
+                            {tr(language, 'Publier un trajet', 'Publish a trip')}
+                          </Link>
+                        </div>
                     </div>
                     </div>
                 )}
@@ -1201,62 +1237,75 @@ export default function AccountPage() {
           </div>
         </section>
 
-        <section className="account-bottom-legal-access">
-          <div>
-            <span>{tr(language, 'Cadre légal ColiGo', 'ColiGo legal framework')}</span>
-            <strong>{tr(language, 'Conditions, confidentialité et règles de sécurité', 'Terms, privacy and safety rules')}</strong>
-            <p>
-              {tr(
-                language,
-                'Retrouvez sur une seule page les règles d’utilisation, la confidentialité, la conformité, les articles interdits, les responsabilités et la gestion des litiges.',
-                'Find on one page the terms of use, privacy, compliance, prohibited items, responsibilities and dispute handling rules.',
-              )}
-            </p>
-          </div>
+        {/* PHASE 64-C-FIX : paire de cartes premium cohérentes (même famille
+            visuelle) — cadre légal + compte/sécurité. */}
+        <section className="account-footer-cards">
+          <article className="account-footer-card">
+            <span className="account-footer-card-icon">
+              <DashboardIcon name="shield" />
+            </span>
 
-          <Link href="/legal" className="account-bottom-legal-button">
-            <span>{tr(language, 'Consulter le document légal', 'Read the legal document')}</span>
-            <DashboardIcon name="arrow" />
-          </Link>
-        </section>
+            <div className="account-footer-card-body">
+              <h3>{tr(language, 'Cadre légal et confidentialité', 'Legal and privacy')}</h3>
+              <p>
+                {tr(
+                  language,
+                  'Consultez les conditions d’utilisation, la politique de confidentialité et les règles de sécurité de la plateforme.',
+                  'Read the terms of use, the privacy policy and the platform safety rules.',
+                )}
+              </p>
+            </div>
 
-        <section className="account-bottom-legal">
-          <div className="account-bottom-legal-copy">
-            <strong>{tr(language, 'Compte et sécurité', 'Account and security')}</strong>
-            <p>
-              {tr(
-                language,
-                'Déconnectez-vous en toute sécurité ou supprimez définitivement votre compte. La suppression anonymise vos données personnelles et est irréversible.',
-                'Log out securely or permanently delete your account. Deletion anonymizes your personal data and cannot be undone.',
-              )}
-            </p>
-          </div>
+            <div className="account-footer-card-actions">
+              <Link href="/legal" className="account-footer-btn primary">
+                <span>{tr(language, 'Consulter les documents', 'View the documents')}</span>
+                <DashboardIcon name="arrow" />
+              </Link>
+            </div>
+          </article>
 
-          <div className="account-quick-actions-row">
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={logoutRestrictedAccount}
-            >
-              <DashboardIcon name="logout" />
-              <span>{tr(language, 'Déconnexion', 'Log out')}</span>
-            </button>
+          <article className="account-footer-card">
+            <span className="account-footer-card-icon">
+              <DashboardIcon name="user" />
+            </span>
 
-            <button
-              type="button"
-              className="btn secondary account-delete-button"
-              onClick={handleDeleteAccount}
-              disabled={deleteLoading}
-            >
-              <span>
-                {deleteLoading
-                  ? tr(language, 'Suppression...', 'Deleting...')
-                  : tr(language, 'Supprimer mon compte', 'Delete my account')}
-              </span>
-            </button>
-          </div>
+            <div className="account-footer-card-body">
+              <h3>{tr(language, 'Compte et sécurité', 'Account and security')}</h3>
+              <p>
+                {tr(
+                  language,
+                  'Gérez votre session et les actions sensibles de votre compte.',
+                  'Manage your session and the sensitive actions of your account.',
+                )}
+              </p>
+            </div>
 
-          {deleteError ? <p className="form-error">{deleteError}</p> : null}
+            <div className="account-footer-card-actions">
+              <button
+                type="button"
+                className="account-footer-btn"
+                onClick={logoutRestrictedAccount}
+              >
+                <DashboardIcon name="logout" />
+                <span>{tr(language, 'Se déconnecter', 'Log out')}</span>
+              </button>
+
+              <button
+                type="button"
+                className="account-footer-btn danger"
+                onClick={handleDeleteAccount}
+                disabled={deleteLoading}
+              >
+                <span>
+                  {deleteLoading
+                    ? tr(language, 'Suppression...', 'Deleting...')
+                    : tr(language, 'Supprimer mon compte', 'Delete my account')}
+                </span>
+              </button>
+            </div>
+
+            {deleteError ? <p className="form-error account-footer-error">{deleteError}</p> : null}
+          </article>
         </section>
       </section>
     </main>

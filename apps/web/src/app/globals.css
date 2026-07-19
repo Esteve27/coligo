@@ -9054,3 +9054,362 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   .matching-page .matching-card-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .matching-page .matching-card-head { flex-direction: column; }
 }
+
+/* =====================================================================
+   PHASE 64-C — Refonte premium : Actions rapides « Mon espace »
+   (bloc account-do-*, structure 2 grandes actions + rubans secondaires)
+   ===================================================================== */
+.account-dashboard-page .account-do-panel {
+  display: grid;
+  gap: 24px;
+  padding: 30px 30px 32px;
+}
+.account-dashboard-page .account-do-heading { display: grid; gap: 8px; }
+.account-dashboard-page .account-do-eyebrow {
+  align-items: center;
+  color: var(--primary);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 900;
+  gap: 8px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.account-dashboard-page .account-do-eyebrow svg { height: 16px; width: 16px; }
+.account-dashboard-page .account-do-heading h2 {
+  color: #10233f;
+  font-size: clamp(18px, 1.9vw, 21px);
+  font-weight: 650;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+/* Deux grandes actions principales */
+.account-dashboard-page .account-do-primary-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.account-dashboard-page .account-do-primary {
+  align-items: flex-start;
+  border-radius: 22px;
+  color: #fff;
+  display: grid;
+  gap: 16px;
+  grid-template-rows: auto 1fr auto;
+  min-height: 190px;
+  overflow: hidden;
+  padding: 26px 26px 24px;
+  position: relative;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.account-dashboard-page .account-do-primary::after {
+  background: radial-gradient(circle at 82% 12%, rgba(255,255,255,.28), transparent 60%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.account-dashboard-page .account-do-primary-send {
+  background: linear-gradient(150deg, #0b6ee8, #0a53c4);
+  box-shadow: 0 22px 44px rgba(11,110,232,.28);
+}
+.account-dashboard-page .account-do-primary-trip {
+  background: linear-gradient(150deg, #06b6d4, #0a8bb8);
+  box-shadow: 0 22px 44px rgba(6,182,212,.26);
+}
+.account-dashboard-page .account-do-primary:hover {
+  box-shadow: 0 30px 60px rgba(15,23,42,.22);
+  transform: translateY(-3px);
+}
+.account-dashboard-page .account-do-primary-icon {
+  align-items: center;
+  background: rgba(255,255,255,.2);
+  border-radius: 14px;
+  color: #fff;
+  display: inline-flex;
+  height: 48px;
+  justify-content: center;
+  position: relative;
+  width: 48px;
+  z-index: 1;
+}
+.account-dashboard-page .account-do-primary-icon svg { height: 24px; width: 24px; }
+.account-dashboard-page .account-do-primary-body { position: relative; z-index: 1; }
+.account-dashboard-page .account-do-primary-body strong {
+  color: #fff;
+  display: block;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -.01em;
+  margin-bottom: 7px;
+}
+.account-dashboard-page .account-do-primary-body p {
+  color: rgba(255,255,255,.92);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 34ch;
+}
+.account-dashboard-page .account-do-primary-cta {
+  align-items: center;
+  background: rgba(255,255,255,.16);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 900;
+  gap: 6px;
+  padding: 9px 18px;
+  position: relative;
+  transition: background .16s ease, gap .16s ease;
+  width: fit-content;
+  z-index: 1;
+}
+.account-dashboard-page .account-do-primary:hover .account-do-primary-cta { background: rgba(255,255,255,.26); gap: 10px; }
+.account-dashboard-page .account-do-primary-cta svg { height: 15px; width: 15px; }
+
+/* Rubans secondaires */
+.account-dashboard-page .account-do-secondary {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.account-dashboard-page .account-do-ribbon {
+  align-items: center;
+  background: #fff;
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 16px;
+  color: inherit;
+  display: flex;
+  gap: 14px;
+  padding: 15px 18px;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.account-dashboard-page .account-do-ribbon:hover {
+  border-color: rgba(21,101,192,.32);
+  box-shadow: 0 16px 34px rgba(15,23,42,.08);
+  transform: translateY(-2px);
+}
+.account-dashboard-page .account-do-ribbon-icon {
+  align-items: center;
+  background: linear-gradient(135deg, #eaf4ff, #dcecff);
+  border-radius: 12px;
+  color: var(--primary);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+.account-dashboard-page .account-do-ribbon-icon svg { height: 20px; width: 20px; }
+.account-dashboard-page .account-do-ribbon-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.account-dashboard-page .account-do-ribbon-text strong { color: #0a2b66; font-size: 14.5px; font-weight: 800; }
+.account-dashboard-page .account-do-ribbon-text small { color: #64748b; font-size: 12px; font-weight: 600; }
+.account-dashboard-page .account-do-ribbon > svg { color: #9fb6d6; height: 16px; width: 16px; }
+
+/* État vide « Activité récente » enrichi */
+.account-dashboard-page .dashboard-empty-activity-body { display: grid; gap: 6px; }
+.account-dashboard-page .dashboard-empty-activity-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.account-dashboard-page .dashboard-empty-activity-btn {
+  align-items: center;
+  border: 1px solid rgba(21,101,192,.3);
+  border-radius: 999px;
+  color: var(--primary);
+  display: inline-flex;
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 9px 16px;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.account-dashboard-page .dashboard-empty-activity-btn.primary {
+  background: linear-gradient(135deg, #0b6ee8, #0a53c4);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(11,110,232,.24);
+}
+.account-dashboard-page .dashboard-empty-activity-btn:hover { transform: translateY(-1px); }
+
+@media (max-width: 900px) {
+  .account-dashboard-page .account-do-primary-grid { grid-template-columns: 1fr; }
+  .account-dashboard-page .account-do-secondary { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   PHASE 64-C — Polish premium page d'accueil (respiration / hiérarchie)
+   Overrides additifs, structure inchangée.
+   ===================================================================== */
+/* CTA hero : plus élégants, hiérarchie claire (Envoyer un colis = principal) */
+.home-v2-hero-actions { gap: 16px; }
+.home-v2-primary-cta, .home-v2-secondary-cta {
+  border-radius: 14px;
+  letter-spacing: .01em;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.home-v2-primary-cta:hover { box-shadow: 0 22px 48px rgba(15,23,42,.2); transform: translateY(-2px); }
+.home-v2-secondary-cta:hover { background: rgba(255,255,255,.16); transform: translateY(-2px); }
+
+/* Badge relationnel « Voyageur - Expéditeur » (marketplace, pas un compte) */
+.home-v2-verified-badge {
+  box-shadow: 0 12px 28px rgba(6,32,74,.22);
+  min-height: 46px;
+  padding: 0 22px;
+}
+.home-v2-verified-badge span[aria-hidden] { font-size: 11px; }
+
+/* Section « Comment ColiGo fonctionne » : cartes moins tassées, titres lisibles */
+.home-v2-steps-section { padding: 30px 34px 20px; }
+.home-v2-section-heading h2 { font-size: clamp(30px, 3.4vw, 40px); margin-top: 14px; }
+.home-v2-section-heading p { font-size: 15px; margin-top: 8px; }
+.home-v2-steps-row { gap: 24px; margin-top: 40px; }
+.home-v2-step-card {
+  padding: 28px 26px;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.home-v2-step-card:hover {
+  border-color: rgba(21,101,192,.28);
+  box-shadow: 0 26px 56px rgba(15,23,42,.1);
+  transform: translateY(-3px);
+}
+.home-v2-step-card h3 { font-size: 17px; letter-spacing: -.01em; }
+.home-v2-step-card p { font-size: 13.5px; line-height: 1.6; }
+
+/* Section confiance + pays : plus d'air, moins « liste dense » */
+.home-v2-trust-panel { gap: 34px; padding: 34px; }
+.home-v2-check-item { gap: 16px; }
+.home-v2-country-panel h3 { margin-bottom: 18px; }
+.home-v2-country-grid { gap: 12px; }
+.home-v2-country-pill {
+  padding: 9px 14px;
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.home-v2-country-pill:hover { box-shadow: 0 12px 26px rgba(15,23,42,.08); transform: translateY(-1px); }
+
+/* CTA final : plus premium et plus lisible */
+.home-v2-bottom-cta { padding: 44px 48px; }
+.home-v2-bottom-cta h2 { font-size: clamp(28px, 3.4vw, 42px); letter-spacing: -.03em; line-height: 1.1; }
+
+/* =====================================================================
+   PHASE 64-C — Nav « Mon espace » : plus lisible, mieux espacée
+   (menu compte unique identique pour tous : 7 entrées)
+   ===================================================================== */
+.app-shell-navbar .dashboard-nav-links { gap: 4px; }
+.app-shell-navbar .dashboard-nav-link {
+  font-size: 13px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.app-shell-navbar .dashboard-nav-link.active {
+  background: #eaf4ff;
+  color: #006edb;
+}
+.app-shell-navbar .dashboard-nav-link.active::after {
+  background: linear-gradient(90deg, #0b6ee8, #06b6d4);
+  border-radius: 999px;
+  bottom: 4px;
+  content: "";
+  height: 3px;
+  left: 14px;
+  position: absolute;
+  right: 14px;
+}
+.app-shell-navbar .dashboard-nav-link { position: relative; }
+@media (max-width: 1180px) {
+  .app-shell-navbar .dashboard-nav-link { padding: 0 11px; }
+  .app-shell-navbar .dashboard-nav-link span:last-child { font-size: 12.5px; }
+}
+
+/* =====================================================================
+   PHASE 64-C-FIX — Cartes bas de page « Mon espace » (famille unifiée)
+   Cadre légal + Compte/sécurité : mêmes rayons, bordures, paddings, titres.
+   ===================================================================== */
+.account-dashboard-page .account-footer-cards {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+.account-dashboard-page .account-footer-card {
+  background: #fff;
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 22px;
+  display: grid;
+  gap: 16px;
+  grid-template-rows: auto 1fr auto;
+  padding: 28px 28px 26px;
+}
+.account-dashboard-page .account-footer-card-icon {
+  align-items: center;
+  background: linear-gradient(135deg, #eaf4ff, #dcecff);
+  border-radius: 14px;
+  color: var(--primary);
+  display: inline-flex;
+  height: 46px;
+  justify-content: center;
+  width: 46px;
+}
+.account-dashboard-page .account-footer-card-icon svg { height: 22px; width: 22px; }
+.account-dashboard-page .account-footer-card-body { display: grid; gap: 8px; }
+.account-dashboard-page .account-footer-card h3 {
+  color: #10233f;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  margin: 0;
+}
+.account-dashboard-page .account-footer-card p {
+  color: #5b6b86;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 46ch;
+}
+.account-dashboard-page .account-footer-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-dashboard-page .account-footer-btn {
+  align-items: center;
+  background: #f4f8ff;
+  border: 1px solid rgba(210,228,250,.95);
+  border-radius: 999px;
+  color: #274064;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 850;
+  gap: 8px;
+  padding: 11px 20px;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+}
+.account-dashboard-page .account-footer-btn svg { height: 16px; width: 16px; }
+.account-dashboard-page .account-footer-btn:hover {
+  box-shadow: 0 14px 30px rgba(15,23,42,.08);
+  transform: translateY(-1px);
+}
+.account-dashboard-page .account-footer-btn.primary {
+  background: linear-gradient(135deg, #0b6ee8, #0a53c4);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 14px 30px rgba(11,110,232,.24);
+}
+.account-dashboard-page .account-footer-btn.danger {
+  background: #fff;
+  border-color: rgba(220,38,38,.32);
+  color: #c81e1e;
+}
+.account-dashboard-page .account-footer-btn.danger:hover { background: #fef2f2; border-color: rgba(220,38,38,.5); }
+.account-dashboard-page .account-footer-btn:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+.account-dashboard-page .account-footer-error { grid-column: 1 / -1; margin: 4px 0 0; }
+
+@media (max-width: 900px) {
+  .account-dashboard-page .account-footer-cards { grid-template-columns: 1fr; }
+}

@@ -5,10 +5,7 @@ import { useEffect, useState } from 'react';
 import {
   apiJson,
   clearUserSession,
-  getUserProfile,
   getUserToken,
-  resolveStoredFrontendRole,
-  type UserRole,
 } from '../lib/api';
 import type { Language } from '../lib/i18n';
 import { translations } from '../lib/i18n';
@@ -201,7 +198,6 @@ function HomeBellIcon() {
 export default function HomePage() {
   const { language, setLanguage } = useLanguage();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeRole, setActiveRole] = useState<UserRole>('sender');
   const [parcelIndex, setParcelIndex] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const t = translations[language];
@@ -215,19 +211,11 @@ export default function HomePage() {
         : ['Secure payment', 'Clear tracking', 'Protected information'],
   };
 
-  // Badge neutre : espace actif réel, aucun statut de vérification affirmé ici.
+  // Compte unique (PHASE 64-C) : badge RELATIONNEL marketplace, jamais un type de
+  // compte. Toujours « Voyageur - Expéditeur » — les deux faces d'un échange.
   const roleBadgeVariant = isAuthenticated ? 'green' : 'blue';
-  const roleBadgeLabel = !isAuthenticated
-    ? language === 'fr'
-      ? 'Voyageur - Expéditeur'
-      : 'Traveler - Sender'
-    : activeRole === 'traveler'
-      ? language === 'fr'
-        ? 'Je suis un voyageur'
-        : 'I am a traveler'
-      : language === 'fr'
-        ? 'Je suis un expéditeur'
-        : 'I am a sender';
+  const roleBadgeLabel =
+    language === 'fr' ? 'Voyageur - Expéditeur' : 'Traveler - Sender';
 
   const parcelSlides = parcelExamples[language];
   const parcelCarouselLabel = language === 'fr' ? 'Colis disponible' : 'Available parcel';
@@ -249,7 +237,7 @@ export default function HomePage() {
     ? {
         title:
           language === 'fr'
-            ? 'Continuez depuis votre espace ColiGo.'
+            ? 'Continuez depuis votre compte ColiGo.'
             : 'Continue from your ColiGo account.',
         buttonLabel: language === 'fr' ? 'Accéder à mon espace' : 'Go to my account',
         href: '/account',
@@ -264,9 +252,6 @@ export default function HomePage() {
     const currentToken = getUserToken();
 
     setIsAuthenticated(Boolean(currentToken));
-
-    // Rôle résolu par le helper existant : profil stocké, puis JWT, puis repli expéditeur.
-    setActiveRole(resolveStoredFrontendRole(getUserProfile(), currentToken) ?? 'sender');
 
     async function refreshUnreadCount(token?: string | null) {
       if (!token) {
