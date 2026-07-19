@@ -2142,3 +2142,42 @@ non retouchées**. **3 écarts** corrigés : `payments/success`, `payments/cance
 ## 33.4 Statut
 
 ✅ **PHASE 64-E validée.** Écarts UI corrigés, reste cohérent, builds ✅×3.
+
+---
+
+# 34. PHASE 64-F — Test complet du parcours utilisateur web
+
+**Date :** 2026-07-19 · **Détail :**
+[`phase-64f-full-web-user-flow.md`](./phase-64f-full-web-user-flow.md).
+Test de bout en bout après refontes 64-B→64-E. **Aucun bug bloquant, aucune
+correction nécessaire.**
+
+## 34.1 Environnement
+
+Backend `localhost:4000` (health 200) · web `localhost:3000` (dev, code courant) ·
+Stripe **sk_test** (aucun live, aucune carte) · compte QA `qa64f+<ts>@coligo.test`
+(**supprimé après**).
+
+## 34.2 Résultats clés
+
+| Test | Résultat |
+|---|---|
+| 18 routes web | **200 partout** ✅ |
+| Liens internes + navigations impératives | **tous valides** ✅ |
+| Endpoints compte unique (parcels/trips/bookings/wallet/payouts/messaging/notifications/support) | **200**, aucun blocage rôle ✅ |
+| Endpoint protégé sans token | **401** ✅ |
+| `PATCH /users/:id` profil | mis à jour ✅ ; email **inchangé**, `isKycVerified` **non escaladé** ✅ |
+| Pages paiement (double CTA, pas de Stripe brut) | ✅ |
+| Modifier → /account/edit · Vérifier → /kyc | ✅ |
+| Traces « compte expéditeur/voyageur » | **0** ✅ |
+
+## 34.3 Limites
+
+Cycle paiement Stripe complet + création réelle colis/trajet/réservation : non
+rejoués (déjà validés PHASES 56-58 ; ici vérifiés structurellement + accès
+endpoints). Rendu pixel à valider par le fondateur.
+
+## 34.4 Statut
+
+✅ **PHASE 64-F validée.** Parcours web fonctionnel de bout en bout, compte unique
+respecté, builds ✅×3. Aucun changement de code (phase de test).

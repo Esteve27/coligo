@@ -119,8 +119,9 @@ mobile) → PHASE 57 (BUG-12) → PHASE 58 (webhook runtime) → PHASE 59 (purge
 PHASE 60 (préparation staging) → PHASE 61 (validation DTO) → PHASE 62 (masquage
 erreurs Stripe) → PHASE 63 (préparation déploiement staging) → PHASE 64-B
 (modèle compte unique) → PHASE 64-C (refonte UI Accueil + Mon espace) → PHASE
-64-D (édition profil + séparation KYC) → **PHASE 64-E (harmonisation UI pages
-restantes) ✅** → déploiement staging (sur décision) → Flutter.
+64-D (édition profil + séparation KYC) → PHASE 64-E (harmonisation UI pages
+restantes) → **PHASE 64-F (test complet parcours web) ✅** → déploiement staging
+(sur décision) → Flutter.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des
