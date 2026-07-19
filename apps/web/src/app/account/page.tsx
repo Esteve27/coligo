@@ -1059,19 +1059,16 @@ export default function AccountPage() {
         </div>
 
         <section className="account-hub-grid">
-          {/* Compte unique (PHASE 64-C-FIX) : « Vos actions principales » —
-              deux grandes actions de recherche/matching (trouver des voyageurs /
-              des expéditeurs) puis des rubans secondaires. Aucune branche de
-              rôle, aucun « type de compte ». */}
+          {/* Compte unique (PHASE 64-C-UI-FIX-2) : label « Actions rapides » seul
+              (gros titre retiré), deux grandes actions de recherche/matching
+              (trouver des voyageurs / des expéditeurs) puis des rubans
+              secondaires. Aucune branche de rôle, aucun « type de compte ». */}
           <article className="dashboard-panel account-do-panel">
             <div className="account-do-heading">
               <span className="account-do-eyebrow">
                 <DashboardIcon name="bolt" />
                 {tr(language, 'Actions rapides', 'Quick actions')}
               </span>
-              <h2>
-                {tr(language, 'Vos actions principales', 'Your main actions')}
-              </h2>
             </div>
 
             <div className="account-do-primary-grid">

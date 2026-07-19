@@ -9061,8 +9061,8 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
    ===================================================================== */
 .account-dashboard-page .account-do-panel {
   display: grid;
-  gap: 24px;
-  padding: 30px 30px 32px;
+  gap: 18px;
+  padding: 26px 30px 30px;
 }
 .account-dashboard-page .account-do-heading { display: grid; gap: 8px; }
 .account-dashboard-page .account-do-eyebrow {
@@ -9300,25 +9300,18 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
    ===================================================================== */
 .app-shell-navbar .dashboard-nav-links { gap: 4px; }
 .app-shell-navbar .dashboard-nav-link {
+  border: 1px solid transparent;
   font-size: 13px;
   min-height: 44px;
   padding: 0 14px;
 }
+/* Onglet actif : fond bleu clair + texte/icône bleus + bordure légère.
+   PHASE 64-C-UI-FIX-2 : soulignement décoratif retiré. */
 .app-shell-navbar .dashboard-nav-link.active {
   background: #eaf4ff;
+  border: 1px solid rgba(21,101,192,.18);
   color: #006edb;
 }
-.app-shell-navbar .dashboard-nav-link.active::after {
-  background: linear-gradient(90deg, #0b6ee8, #06b6d4);
-  border-radius: 999px;
-  bottom: 4px;
-  content: "";
-  height: 3px;
-  left: 14px;
-  position: absolute;
-  right: 14px;
-}
-.app-shell-navbar .dashboard-nav-link { position: relative; }
 @media (max-width: 1180px) {
   .app-shell-navbar .dashboard-nav-link { padding: 0 11px; }
   .app-shell-navbar .dashboard-nav-link span:last-child { font-size: 12.5px; }
