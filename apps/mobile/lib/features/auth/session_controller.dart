@@ -19,7 +19,9 @@ class SessionState {
         user = null;
 }
 
-/// Gère la session : restauration au démarrage, login/register, logout.
+/// Gère la session : restauration au démarrage, login/register, logout,
+/// mise à jour du profil. Les erreurs API (`ApiException`) **remontent** aux
+/// écrans, qui affichent le message et gèrent leur propre état de chargement.
 class SessionController extends StateNotifier<SessionState> {
   SessionController(this._auth) : super(const SessionState.unknown()) {
     restore();
@@ -44,6 +46,7 @@ class SessionController extends StateNotifier<SessionState> {
     required String lastName,
     required String email,
     required String password,
+    String? phone,
     String? country,
     String? city,
   }) async {
@@ -52,10 +55,33 @@ class SessionController extends StateNotifier<SessionState> {
       lastName: lastName,
       email: email,
       password: password,
+      phone: phone,
       country: country,
       city: city,
     );
+    // L'API renvoie un token : on connecte directement l'utilisateur.
     state = SessionState(status: SessionStatus.authenticated, user: user);
+  }
+
+  /// Met à jour le profil courant puis rafraîchit l'utilisateur en mémoire.
+  Future<void> updateUser({
+    String? firstName,
+    String? lastName,
+    String? phone,
+    String? country,
+    String? city,
+  }) async {
+    final current = state.user;
+    if (current == null) return;
+    final updated = await _auth.updateProfile(
+      userId: current.id,
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+      country: country,
+      city: city,
+    );
+    state = SessionState(status: SessionStatus.authenticated, user: updated);
   }
 
   Future<void> logout() async {

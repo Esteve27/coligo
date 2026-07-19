@@ -55,14 +55,14 @@ class AccountScreen extends ConsumerWidget {
                       Text(
                         user?.displayName.isNotEmpty == true
                             ? user!.displayName
-                            : s.tr('Membre ColiGo', 'ColiGo member'),
+                            : s.coligoMember,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                           color: ColiGoTheme.textStrong,
                         ),
                       ),
-                      if (user?.email != null)
+                      if (user?.email.isNotEmpty == true)
                         Text(
                           user!.email,
                           style: const TextStyle(
@@ -70,6 +70,16 @@ class AccountScreen extends ConsumerWidget {
                             fontSize: 13,
                           ),
                         ),
+                      if (user?.phone?.isNotEmpty == true)
+                        Text(
+                          user!.phone!,
+                          style: const TextStyle(
+                            color: ColiGoTheme.textMuted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      _KycBadge(verified: user?.isKycVerified ?? false, s: s),
                     ],
                   ),
                 ),
@@ -109,4 +119,43 @@ class _AccountItem {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+}
+
+/// Pastille d'état KYC (vérifié / non vérifié), tolérante à une donnée absente.
+class _KycBadge extends StatelessWidget {
+  const _KycBadge({required this.verified, required this.s});
+
+  final bool verified;
+  final AppStrings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = verified ? ColiGoTheme.success : ColiGoTheme.textMuted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            verified ? LucideIcons.shieldCheck : LucideIcons.shieldAlert,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            verified ? s.identityVerified : s.identityNotVerified,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

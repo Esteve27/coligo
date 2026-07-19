@@ -124,7 +124,10 @@ restantes) → PHASE 64-F (test complet parcours web) → PHASE 64-G (nettoyage 
 web + référence Flutter) → PHASE 65 (architecture Flutter Android + iOS) → **PHASE
 66 (génération android/ios + `pub get` + `analyze` 0 erreur + `test` vert,
 identifiants `com.coligo.app`) ✅ validée** (build APK debug à finaliser sur une
-machine avec plus de RAM — OOM Gradle, non-code ; iOS via macOS/Xcode) →
+machine avec plus de RAM — OOM Gradle, non-code ; iOS via macOS/Xcode) → **PHASE
+67 (auth mobile complet : login/register/restauration/refresh-401/logout, Compte,
+Modifier mes informations `PATCH /users/:id`, navigation protégée ; `analyze` 0
+erreur, `test` 9/9 vert ; build APK non retenté) ✅ validée** →
 déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis

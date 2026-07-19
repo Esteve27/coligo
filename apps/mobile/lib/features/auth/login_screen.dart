@@ -6,8 +6,9 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/widgets/button_spinner.dart';
 
-/// Connexion (squelette fonctionnel : démontre le câblage session/API).
+/// Connexion mobile — appel API réel vers `POST /auth/login`.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,6 +17,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
@@ -28,6 +30,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    final s = AppStrings.of(context);
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _loading = true);
     try {
       await ref.read(sessionProvider.notifier).login(
@@ -36,60 +41,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
       if (mounted) context.go('/');
     } on ApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
-      }
+      _showError(e.message);
+    } catch (_) {
+      _showError(s.tr('Une erreur est survenue.', 'Something went wrong.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: ColiGoTheme.danger,
+      ));
   }
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.tr('Connexion', 'Log in'))),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            s.tr('Votre compte ColiGo', 'Your ColiGo account'),
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: ColiGoTheme.textStrong,
+      appBar: AppBar(title: Text(s.login)),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              s.loginTitle,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: ColiGoTheme.textStrong,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Email'),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: s.tr('Mot de passe', 'Password'),
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              enabled: !_loading,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: s.email),
+              validator: (v) {
+                final value = (v ?? '').trim();
+                if (value.isEmpty) return s.fieldRequired;
+                if (!value.contains('@') || !value.contains('.')) {
+                  return s.invalidEmail;
+                }
+                return null;
+              },
             ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _loading ? null : _submit,
-            child: Text(
-              _loading
-                  ? s.tr('Connexion...', 'Logging in...')
-                  : s.tr('Se connecter', 'Log in'),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              enabled: !_loading,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _loading ? null : _submit(),
+              decoration: InputDecoration(labelText: s.password),
+              validator: (v) =>
+                  (v ?? '').isEmpty ? s.fieldRequired : null,
             ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () => context.push('/register'),
-            child: Text(s.tr('Créer un compte ColiGo', 'Create a ColiGo account')),
-          ),
-        ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _loading ? null : _submit,
+              child: _loading
+                  ? ButtonSpinner(label: s.loggingIn)
+                  : Text(s.login),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: _loading ? null : () => context.push('/register'),
+              child: Text(s.noAccountYet),
+            ),
+          ],
+        ),
       ),
     );
   }

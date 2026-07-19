@@ -1,6 +1,6 @@
 # ColiGo — Feuille de route mobile (Flutter)
 
-**Mis à jour :** 2026-07-19 (PHASE 66-RETRY).
+**Mis à jour :** 2026-07-19 (PHASE 67).
 
 Réf. : [`phase-65-flutter-architecture.md`](./phase-65-flutter-architecture.md) ·
 [`mobile-api-contract.md`](./mobile-api-contract.md).
@@ -16,7 +16,7 @@ visuelle. Android **et** iOS dès la conception.
 |---|---|---|
 | **65** | Architecture / scaffold Flutter (app, core, features, shared), navigation, thème, API client, auth/token storage, contrat web→mobile | ✅ |
 | **66** | `flutter create` (android/ios) · `pub get` · **`analyze` 0 erreur** · `test` vert · correctifs de version (intl, icônes Lucide, CardThemeData) · identifiants `com.coligo.app` | ✅ **validée** — build APK debug ⚠️ bloqué par la **RAM de la machine** (OOM Gradle, non-code), à relancer avec plus de mémoire ; iOS non buildable sur Windows. Voir [`phase-66`](./phase-66-flutter-install-analyze.md) |
-| **67** | Auth complet (register) + Compte + Modifier mes informations (`PATCH /users/:id`) | ⬜ |
+| **67** | Auth mobile complet : **login** + **register** (auto-login) + **restauration de session** + **refresh 401** + **logout** ; **Compte** (infos + badge KYC) ; **Modifier mes informations** (`PATCH /users/:id`) ; navigation protégée | ✅ **validée** — `analyze` 0 erreur, `test` vert (9 tests). Build APK debug **non retenté** (RAM machine). Voir [`phase-67`](./phase-67-auth-account.md) |
 | **68** | Mes colis / Mes trajets (listes + création) + marketplace (travelers/senders) | ⬜ |
 | **69** | Mes réservations (workflow booking → suivi) + Messages | ⬜ |
 | **70** | Portefeuille · Notifications · KYC (upload) · Support · Legal | ⬜ |

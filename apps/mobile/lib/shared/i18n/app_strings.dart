@@ -40,7 +40,61 @@ class AppStrings {
   String get legal => tr('Cadre légal', 'Legal');
   String get logout => tr('Se déconnecter', 'Log out');
 
+  // Champs formulaires.
+  String get firstName => tr('Prénom', 'First name');
+  String get lastName => tr('Nom', 'Last name');
+  String get email => tr('Email', 'Email');
+  String get phone => tr('Téléphone', 'Phone');
+  String get country => tr('Pays', 'Country');
+  String get city => tr('Ville', 'City');
+  String get password => tr('Mot de passe', 'Password');
+  String get confirmPassword =>
+      tr('Confirmer le mot de passe', 'Confirm password');
+  String get optional => tr('facultatif', 'optional');
+
+  // Validation.
+  String get fieldRequired => tr('Champ requis.', 'Required field.');
+  String get invalidEmail => tr('Email invalide.', 'Invalid email.');
+  String get passwordTooShort =>
+      tr('8 caractères minimum.', 'At least 8 characters.');
+  String get passwordsMismatch => tr(
+        'Les mots de passe ne correspondent pas.',
+        'Passwords do not match.',
+      );
+
+  // Auth.
+  String get login => tr('Se connecter', 'Log in');
+  String get loginTitle => tr('Votre compte ColiGo', 'Your ColiGo account');
+  String get loggingIn => tr('Connexion...', 'Logging in...');
+  String get createAccount =>
+      tr('Créer un compte ColiGo', 'Create a ColiGo account');
+  String get registerTitle => tr('Un seul compte ColiGo', 'A single ColiGo account');
+  String get registerSubtitle => tr(
+        'Envoyez des colis et publiez des trajets avec le même compte.',
+        'Send parcels and publish trips with the same account.',
+      );
+  String get creatingAccount => tr('Création...', 'Creating...');
+  String get alreadyMember =>
+      tr('Déjà membre ? Se connecter', 'Already a member? Log in');
+  String get noAccountYet =>
+      tr('Pas encore de compte ? Créer un compte', 'No account yet? Sign up');
+
+  // Compte.
+  String get coligoMember => tr('Membre ColiGo', 'ColiGo member');
+  String get identityVerified => tr('Identité vérifiée', 'Identity verified');
+  String get identityNotVerified =>
+      tr('Identité non vérifiée', 'Identity not verified');
+
+  // Édition profil.
+  String get emailReadOnly =>
+      tr('Email (non modifiable ici)', 'Email (not editable here)');
+  String get save => tr('Enregistrer', 'Save');
+  String get saving => tr('Enregistrement...', 'Saving...');
+  String get profileUpdated =>
+      tr('Informations mises à jour.', 'Information updated.');
+
   // Divers.
+  String get retry => tr('Réessayer', 'Retry');
   String get comingSoon =>
       tr('Écran en préparation.', 'Screen under construction.');
 }
