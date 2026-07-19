@@ -1,24 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/widgets/placeholder_screen.dart';
+import '../../shared/widgets/state_views.dart';
+import 'widgets/trip_card.dart';
 
 /// Mes trajets — accessible à **tout** compte (KYC requis pour publier, pas un
-/// type de compte). Réf. web : `/trips`.
-class TripsScreen extends StatelessWidget {
+/// type de compte). Réf. web `/trips`. Charge `GET /trips` et filtre sur le
+/// voyageur courant.
+class TripsScreen extends ConsumerWidget {
   const TripsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
-    return PlaceholderScreen(
-      title: s.navTrips,
-      subtitle: s.tr(
-        'Vos trajets publiés apparaîtront ici. (Réf. web /trips)',
-        'Your published trips will appear here. (Web ref /trips)',
+    final trips = ref.watch(myTripsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.navTrips),
+        actions: [
+          IconButton(
+            tooltip: s.createTrip,
+            icon: const Icon(LucideIcons.plus),
+            onPressed: () => context.push('/trips/new'),
+          ),
+        ],
       ),
-      icon: LucideIcons.navigation,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/trips/new'),
+        icon: const Icon(LucideIcons.plus),
+        label: Text(s.createTrip),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(myTripsProvider.future),
+        child: trips.when(
+          loading: () => const LoadingView(),
+          error: (_, __) => ErrorStateView(
+            message: s.loadError,
+            onRetry: () => ref.invalidate(myTripsProvider),
+          ),
+          data: (items) {
+            if (items.isEmpty) {
+              return RefreshableCenter(
+                child: EmptyStateView(
+                  icon: LucideIcons.navigation,
+                  title: s.noTripsTitle,
+                  subtitle: s.noTripsSubtitle,
+                  actionLabel: s.createTrip,
+                  onAction: () => context.push('/trips/new'),
+                ),
+              );
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              itemCount: items.length,
+              itemBuilder: (_, i) => TripCard(trip: items[i]),
+            );
+          },
+        ),
+      ),
     );
   }
 }

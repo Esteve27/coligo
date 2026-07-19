@@ -127,7 +127,11 @@ identifiants `com.coligo.app`) ✅ validée** (build APK debug à finaliser sur 
 machine avec plus de RAM — OOM Gradle, non-code ; iOS via macOS/Xcode) → **PHASE
 67 (auth mobile complet : login/register/restauration/refresh-401/logout, Compte,
 Modifier mes informations `PATCH /users/:id`, navigation protégée ; `analyze` 0
-erreur, `test` 9/9 vert ; build APK non retenté) ✅ validée** →
+erreur, `test` 9/9 vert ; build APK non retenté) ✅ validée** → **PHASE 68 (Mes
+colis + Créer colis `POST /parcels`, Mes trajets + Créer trajet `POST /trips`
+avec gestion 403 KYC, marketplace voyageurs/expéditeurs `GET /trips`|`GET
+/parcels` + filtres pays ; filtrage « mien » côté client faute d'endpoint scopé ;
+`analyze` 0 erreur, `test` 18/18 vert ; build APK non retenté) ✅ validée** →
 déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis

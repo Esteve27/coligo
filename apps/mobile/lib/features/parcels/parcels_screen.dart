@@ -1,24 +1,67 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/widgets/placeholder_screen.dart';
+import '../../shared/widgets/state_views.dart';
+import 'widgets/parcel_card.dart';
 
-/// Mes colis — accessible à **tout** compte (compte unique).
-/// Réf. web : `/parcels`.
-class ParcelsScreen extends StatelessWidget {
+/// Mes colis — accessible à **tout** compte (compte unique). Réf. web `/parcels`.
+/// Charge `GET /parcels` et filtre sur le propriétaire courant.
+class ParcelsScreen extends ConsumerWidget {
   const ParcelsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
-    return PlaceholderScreen(
-      title: s.navParcels,
-      subtitle: s.tr(
-        'Vos colis publiés apparaîtront ici. (Réf. web /parcels)',
-        'Your published parcels will appear here. (Web ref /parcels)',
+    final parcels = ref.watch(myParcelsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.navParcels),
+        actions: [
+          IconButton(
+            tooltip: s.createParcel,
+            icon: const Icon(LucideIcons.plus),
+            onPressed: () => context.push('/parcels/new'),
+          ),
+        ],
       ),
-      icon: LucideIcons.package,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/parcels/new'),
+        icon: const Icon(LucideIcons.plus),
+        label: Text(s.createParcel),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(myParcelsProvider.future),
+        child: parcels.when(
+          loading: () => const LoadingView(),
+          error: (_, __) => ErrorStateView(
+            message: s.loadError,
+            onRetry: () => ref.invalidate(myParcelsProvider),
+          ),
+          data: (items) {
+            if (items.isEmpty) {
+              return RefreshableCenter(
+                child: EmptyStateView(
+                  icon: LucideIcons.package,
+                  title: s.noParcelsTitle,
+                  subtitle: s.noParcelsSubtitle,
+                  actionLabel: s.createParcel,
+                  onAction: () => context.push('/parcels/new'),
+                ),
+              );
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              itemCount: items.length,
+              itemBuilder: (_, i) => ParcelCard(parcel: items[i]),
+            );
+          },
+        ),
+      ),
     );
   }
 }

@@ -93,6 +93,109 @@ class AppStrings {
   String get profileUpdated =>
       tr('Informations mises à jour.', 'Information updated.');
 
+  // Listes / états.
+  String get loadError => tr(
+        'Impossible de charger les données. Réessayez.',
+        'Could not load data. Please retry.',
+      );
+  String get noParcelsTitle => tr('Aucun colis', 'No parcels yet');
+  String get noParcelsSubtitle => tr(
+        'Vos colis publiés apparaîtront ici. Créez votre premier envoi.',
+        'Your published parcels will appear here. Create your first one.',
+      );
+  String get noTripsTitle => tr('Aucun trajet', 'No trips yet');
+  String get noTripsSubtitle => tr(
+        'Vos trajets publiés apparaîtront ici. Publiez votre premier trajet.',
+        'Your published trips will appear here. Publish your first one.',
+      );
+  String get noTravelersTitle =>
+      tr('Aucun trajet disponible', 'No available trips');
+  String get noTravelersSubtitle => tr(
+        'Aucun trajet publié par d’autres membres pour le moment.',
+        'No trips published by other members yet.',
+      );
+  String get noSendersTitle => tr('Aucun colis disponible', 'No available parcels');
+  String get noSendersSubtitle => tr(
+        'Aucun colis publié par d’autres membres pour le moment.',
+        'No parcels published by other members yet.',
+      );
+
+  // Actions génériques.
+  String get createParcel => tr('Créer un colis', 'Create a parcel');
+  String get createTrip => tr('Créer un trajet', 'Create a trip');
+  String get viewDetails => tr('Voir détails', 'View details');
+  String get bookingSoon => tr('Réservation bientôt', 'Booking soon');
+  String get availableWeight => tr('Poids disponible', 'Available weight');
+  String get pricePerKg => tr('Prix / kg', 'Price / kg');
+  String get departureDate => tr('Date de départ', 'Departure date');
+  String get arrivalDate => tr('Date d’arrivée', 'Arrival date');
+  String get notes => tr('Notes', 'Notes');
+  String get by => tr('Par', 'By');
+
+  // Création colis.
+  String get parcelTitle => tr('Titre du colis', 'Parcel title');
+  String get category => tr('Catégorie', 'Category');
+  String get description => tr('Description', 'Description');
+  String get weightKgLabel => tr('Poids (kg)', 'Weight (kg)');
+  String get declaredValue => tr('Valeur déclarée', 'Declared value');
+  String get recipientName => tr('Nom du destinataire', 'Recipient name');
+  String get recipientPhone => tr('Téléphone du destinataire', 'Recipient phone');
+  String get complianceConfirm => tr(
+        'Je confirme que le colis ne contient aucun objet interdit.',
+        'I confirm the parcel contains no prohibited items.',
+      );
+  String get complianceRequired => tr(
+        'Vous devez confirmer la conformité du colis.',
+        'You must confirm the parcel compliance.',
+      );
+  String get parcelCreated => tr('Colis créé.', 'Parcel created.');
+
+  // Création trajet.
+  String get availableWeightKgLabel =>
+      tr('Poids disponible (kg)', 'Available weight (kg)');
+  String get customPriceLabel =>
+      tr('Prix / kg personnalisé (USD, facultatif)',
+          'Custom price / kg (USD, optional)');
+  String get customPriceHint => tr(
+        'Laissez vide pour le tarif ColiGo par défaut.',
+        'Leave empty for the default ColiGo rate.',
+      );
+  String get tripCreated => tr('Trajet créé.', 'Trip created.');
+  String get dateOrderError => tr(
+        'La date d’arrivée doit suivre la date de départ.',
+        'Arrival date must be on or after departure date.',
+      );
+  String get positiveNumberError =>
+      tr('Entrez un nombre valide.', 'Enter a valid number.');
+
+  // Statuts (colis / trajets).
+  String statusLabel(String? status) {
+    switch (status) {
+      case 'draft':
+        return tr('Brouillon', 'Draft');
+      case 'published':
+        return tr('Publié', 'Published');
+      case 'matched':
+        return tr('Apparié', 'Matched');
+      case 'booked':
+        return tr('Réservé', 'Booked');
+      case 'picked_up':
+        return tr('Récupéré', 'Picked up');
+      case 'in_transit':
+      case 'in_progress':
+        return tr('En transit', 'In transit');
+      case 'delivered':
+      case 'completed':
+        return tr('Livré', 'Delivered');
+      case 'cancelled':
+        return tr('Annulé', 'Cancelled');
+      case 'disputed':
+        return tr('Litige', 'Disputed');
+      default:
+        return status == null || status.isEmpty ? '—' : status;
+    }
+  }
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
   String get comingSoon =>
