@@ -270,6 +270,152 @@ class AppStrings {
   String get send => tr('Envoyer', 'Send');
   String get conversation => tr('Conversation', 'Conversation');
 
+  // Portefeuille (lecture seule).
+  String get walletAvailable => tr('Disponible à recevoir', 'Available to receive');
+  String get walletPending => tr('Sous séquestre', 'In escrow');
+  String get walletProcessing => tr('Versement en traitement', 'Payout processing');
+  String get walletPaidOut => tr('Déjà versé', 'Already paid out');
+  String get walletGross => tr('Total encaissé', 'Total collected');
+  String get walletTransactions => tr('Transactions', 'Transactions');
+  String get walletNoTransactions => tr(
+        'Aucune transaction pour le moment. Votre solde s’affichera après vos livraisons.',
+        'No transactions yet. Your balance will appear after your deliveries.',
+      );
+  String get walletReadOnlyNote => tr(
+        'Affichage seul. Les versements sont traités par ColiGo ; aucun retrait depuis l’app.',
+        'Display only. Payouts are handled by ColiGo; no withdrawal from the app.',
+      );
+
+  // Notifications.
+  String get noNotificationsTitle =>
+      tr('Aucune notification', 'No notifications');
+  String get noNotificationsSubtitle => tr(
+        'Vous serez prévenu ici des mises à jour de vos réservations.',
+        'You will be notified here about your booking updates.',
+      );
+  String get markAllRead => tr('Tout marquer comme lu', 'Mark all as read');
+
+  // KYC.
+  String kycStatusLabel(String? status, {bool verifiedProfile = false}) {
+    if (verifiedProfile || status == 'approved') {
+      return tr('Identité vérifiée', 'Identity verified');
+    }
+    switch (status) {
+      case 'pending':
+        return tr('En attente de vérification', 'Pending verification');
+      case 'under_review':
+        return tr('En cours d’examen', 'Under review');
+      case 'rejected':
+        return tr('Vérification refusée', 'Verification rejected');
+      default:
+        return tr('Identité non vérifiée', 'Identity not verified');
+    }
+  }
+
+  String kycExplanation(String? status, {bool verifiedProfile = false}) {
+    if (verifiedProfile || status == 'approved') {
+      return tr(
+        'Votre identité est vérifiée. Vous pouvez publier des trajets et transporter des colis.',
+        'Your identity is verified. You can publish trips and carry parcels.',
+      );
+    }
+    switch (status) {
+      case 'pending':
+      case 'under_review':
+        return tr(
+          'Votre dossier est en cours de vérification. Vous serez notifié après examen.',
+          'Your submission is being reviewed. You will be notified once done.',
+        );
+      case 'rejected':
+        return tr(
+          'Votre vérification a été refusée. Vous pouvez soumettre à nouveau depuis le web.',
+          'Your verification was rejected. You can submit again from the web.',
+        );
+      default:
+        return tr(
+          'Vérifiez votre identité pour publier des trajets et transporter des colis.',
+          'Verify your identity to publish trips and carry parcels.',
+        );
+    }
+  }
+
+  String get kycRejectionReason => tr('Motif du refus', 'Rejection reason');
+  String get kycSubmitOnWeb => tr(
+        'La soumission de pièce d’identité se fait pour l’instant sur le site web ColiGo. Elle arrivera sur mobile prochainement.',
+        'Identity document submission is currently done on the ColiGo website. It will come to mobile soon.',
+      );
+  String get kycSubmittedOn => tr('Soumis le', 'Submitted on');
+  String get kycReviewedOn => tr('Examiné le', 'Reviewed on');
+
+  // Support.
+  String get newTicket => tr('Nouveau ticket', 'New ticket');
+  String get subject => tr('Sujet', 'Subject');
+  String get supportMessage => tr('Message', 'Message');
+  String get priority => tr('Priorité', 'Priority');
+  String get sendTicket => tr('Envoyer', 'Send');
+  String get ticketCreated =>
+      tr('Ticket envoyé. Nous revenons vers vous.', 'Ticket sent. We’ll get back to you.');
+  String get noTicketsTitle => tr('Aucun ticket', 'No tickets');
+  String get noTicketsSubtitle => tr(
+        'Besoin d’aide ? Créez un ticket de support.',
+        'Need help? Create a support ticket.',
+      );
+
+  String supportCategoryLabel(String key) {
+    switch (key) {
+      case 'booking':
+        return tr('Réservation', 'Booking');
+      case 'payment':
+        return tr('Paiement', 'Payment');
+      case 'dispute':
+        return tr('Litige', 'Dispute');
+      case 'parcel':
+        return tr('Colis', 'Parcel');
+      case 'trip':
+        return tr('Trajet', 'Trip');
+      case 'account':
+        return tr('Compte', 'Account');
+      case 'technical':
+        return tr('Technique', 'Technical');
+      default:
+        return tr('Autre', 'Other');
+    }
+  }
+
+  String supportPriorityLabel(String key) {
+    switch (key) {
+      case 'low':
+        return tr('Basse', 'Low');
+      case 'high':
+        return tr('Haute', 'High');
+      case 'urgent':
+        return tr('Urgente', 'Urgent');
+      default:
+        return tr('Normale', 'Normal');
+    }
+  }
+
+  String supportStatusLabel(String? status) {
+    switch (status) {
+      case 'open':
+        return tr('Ouvert', 'Open');
+      case 'in_progress':
+        return tr('En cours', 'In progress');
+      case 'resolved':
+        return tr('Résolu', 'Resolved');
+      case 'closed':
+        return tr('Fermé', 'Closed');
+      default:
+        return status == null || status.isEmpty ? '—' : status;
+    }
+  }
+
+  // Cadre légal.
+  String get legalMvpDisclaimer => tr(
+        'Contenu indicatif (MVP). À valider juridiquement avant le lancement officiel.',
+        'Indicative content (MVP). To be legally reviewed before official launch.',
+      );
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
   String get comingSoon =>

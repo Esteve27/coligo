@@ -135,9 +135,13 @@ avec gestion 403 KYC, marketplace voyageurs/expéditeurs `GET /trips`|`GET
 **PHASE 69 (réservations `GET /bookings` + détail/suivi `GET /bookings/:id` +
 création `POST /bookings` depuis la marketplace voyageurs **sans paiement** ;
 messagerie conversations + envoi `GET`/`POST /messaging/...` ; `analyze` 0
-erreur, `test` 24/24 vert ; build APK non retenté) ✅ validée** →
-**test visuel Android** (RAM) puis paiement mobile (Stripe + deep link) →
-déploiement staging + écrans mobiles.
+erreur, `test` 24/24 vert ; build APK non retenté) ✅ validée** → **PHASE 70
+(Portefeuille `GET /payments/me/wallet` lecture seule ; Notifications
+`GET /notifications/me` + marquage lu ; KYC statut `GET /kyc/me` ; Support liste
++ création `POST /support-tickets` ; Cadre légal statique MVP ; `analyze` 0
+erreur, `test` 31/31 vert ; build APK non retenté) ✅ validée** →
+**test visuel Android** (RAM) puis paiement mobile (Stripe + deep link) + upload
+KYC mobile → déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des

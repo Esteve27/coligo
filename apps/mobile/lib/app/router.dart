@@ -14,6 +14,7 @@ import '../features/marketplace/marketplace_screens.dart';
 import '../features/messages/conversation_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/parcels/create_parcel_screen.dart';
+import '../features/support/create_ticket_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/trips/create_trip_screen.dart';
 import '../features/wallet/wallet_screen.dart';
@@ -79,6 +80,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: '/kyc', builder: (_, __) => const KycScreen()),
       GoRoute(path: '/support', builder: (_, __) => const SupportScreen()),
+      GoRoute(
+          path: '/support/new',
+          builder: (_, __) => const CreateTicketScreen()),
       GoRoute(path: '/legal', builder: (_, __) => const LegalScreen()),
       GoRoute(path: '/travelers', builder: (_, __) => const TravelersScreen()),
       GoRoute(path: '/senders', builder: (_, __) => const SendersScreen()),
