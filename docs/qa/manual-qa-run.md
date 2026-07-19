@@ -2224,3 +2224,38 @@ deux — écart mineur documenté, suivi séparé.
 
 ✅ **PHASE 64-G validée.** Web figé comme référence, compte unique renforcé,
 builds ✅×3.
+
+---
+
+# 36. PHASE 64-G-FIX — Profil public : trajets ET colis
+
+**Date :** 2026-07-19 · **Détail :**
+[`phase-64g-fix-public-profile-activity.md`](./phase-64g-fix-public-profile-activity.md).
+Lève la dernière limite de 64-G. **Aucun backend, aucun nouvel endpoint.**
+
+## 36.1 Correction
+
+`/users/[id]/public` affichait l'activité selon `profile.role` (trajets **ou**
+colis). Désormais : **deux sous-blocs toujours affichés** — « Trajets publiés » +
+« Colis publiés » — pour tout membre, sans branche de rôle. Compteur résumé
+combiné (publications). Données déjà chargées (`/trips` + `/parcels`, filtrées par
+id) — **rien ajouté côté backend**.
+
+## 36.2 Vérifications
+
+| Point | Résultat |
+|---|---|
+| `profile.role` dans l'activité | **0** ✅ |
+| Deux sections (trajets + colis) toujours présentes | ✅ |
+| États vides (« Aucun trajet/colis public pour le moment. ») | ✅ |
+| Badge neutre « Membre ColiGo » conservé | ✅ |
+| Termes deux-comptes | **0** ✅ |
+| Builds web/backend/admin | ✅×3 |
+
+> Serveur `next dev` :3000 → 500 transitoires après un `pnpm build` concurrent
+> (écrase `.next`) ; touche aussi `/wallet` inchangée → artefact d'environnement,
+> pas un bug. Build prod = autoritatif (✅).
+
+## 36.3 Statut
+
+✅ **PHASE 64-G-FIX validée.**

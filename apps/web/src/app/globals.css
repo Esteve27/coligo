@@ -9627,3 +9627,11 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
   .payment-result-card { padding: 34px 24px 30px; }
   .payment-result-btn { width: 100%; }
 }
+
+/* PHASE 64-G-FIX — Profil public : deux blocs d'activité (trajets + colis) */
+.public-profile-activity-block { display: grid; gap: 14px; }
+.public-profile-activity-block + .public-profile-activity-block {
+  border-top: 1px solid rgba(8, 126, 232, 0.12);
+  margin-top: 4px;
+  padding-top: 18px;
+}

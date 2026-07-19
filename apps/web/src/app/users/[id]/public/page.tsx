@@ -392,10 +392,12 @@ export default function PublicUserProfilePage() {
 
             <article className="public-profile-summary-card">
               <span>{language === 'en' ? 'Public activity' : 'Activité publique'}</span>
+              {/* Compte unique (PHASE 64-G-FIX) : activité totale (trajets +
+                  colis), sans dépendre du rôle. */}
               <strong>
-                {profile.role === 'traveler'
-                  ? `${userTrips.length} ${language === 'en' ? 'trip(s)' : 'trajet(s)'}`
-                  : `${userParcels.length} ${language === 'en' ? 'parcel(s)' : 'colis'}`}
+                {`${userTrips.length + userParcels.length} ${
+                  language === 'en' ? 'listing(s)' : 'publication(s)'
+                }`}
               </strong>
               <p>
                 {language === 'en'
@@ -445,29 +447,25 @@ export default function PublicUserProfilePage() {
               )}
             </article>
 
+            {/* Compte unique (PHASE 64-G-FIX) : les DEUX activités publiques sont
+                affichées pour tout profil — trajets ET colis — sans dépendre de
+                profile.role. */}
             <article className="public-profile-panel">
-              <div className="public-profile-section-header">
-                <div>
-                  <span>
-                    {profile.role === 'traveler'
-                      ? (language === 'en' ? 'Published trips' : 'Trajets publiés')
-                      : (language === 'en' ? 'Published parcels' : 'Colis publiés')}
-                  </span>
-
-                  <h2>
-                    {profile.role === 'traveler'
-                      ? `${userTrips.length} ${language === 'en' ? 'trip(s)' : 'trajet(s)'}`
-                      : `${userParcels.length} ${language === 'en' ? 'parcel(s)' : 'colis'}`}
-                  </h2>
+              <div className="public-profile-activity-block">
+                <div className="public-profile-section-header">
+                  <div>
+                    <span>{language === 'en' ? 'Published trips' : 'Trajets publiés'}</span>
+                    <h2>
+                      {`${userTrips.length} ${language === 'en' ? 'trip(s)' : 'trajet(s)'}`}
+                    </h2>
+                  </div>
                 </div>
-              </div>
 
-              {profile.role === 'traveler' ? (
-                userTrips.length === 0 ? (
+                {userTrips.length === 0 ? (
                   <p className="marketplace-no-review">
                     {language === 'en'
-                      ? 'No public trip available.'
-                      : 'Aucun trajet public disponible.'}
+                      ? 'No public trips yet.'
+                      : 'Aucun trajet public pour le moment.'}
                   </p>
                 ) : (
                   <div className="public-activity-list">
@@ -485,33 +483,46 @@ export default function PublicUserProfilePage() {
                       </div>
                     ))}
                   </div>
-                )
-              ) : userParcels.length === 0 ? (
-                <p className="marketplace-no-review">
-                  {language === 'en'
-                    ? 'No public parcel available.'
-                    : 'Aucun colis public disponible.'}
-                </p>
-              ) : (
-                <div className="public-activity-list">
-                  {userParcels.slice(0, 5).map((parcel) => (
-                    <div className="public-activity-card" key={parcel.id}>
-                      <strong>
-                        {parcel.title ?? (language === 'en' ? 'Untitled parcel' : 'Colis sans titre')}
-                      </strong>
-                      <p>{formatParcelRoute(parcel, language)}</p>
-                      <span>
-                        {parcel.weightKg ?? '—'} kg ·{' '}
-                        {formatMoney(
-                          parcel.declaredValueLocal,
-                          parcel.declaredValueCurrency ?? 'USD',
-                          language,
-                        )}
-                      </span>
-                    </div>
-                  ))}
+                )}
+              </div>
+
+              <div className="public-profile-activity-block">
+                <div className="public-profile-section-header">
+                  <div>
+                    <span>{language === 'en' ? 'Published parcels' : 'Colis publiés'}</span>
+                    <h2>
+                      {`${userParcels.length} ${language === 'en' ? 'parcel(s)' : 'colis'}`}
+                    </h2>
+                  </div>
                 </div>
-              )}
+
+                {userParcels.length === 0 ? (
+                  <p className="marketplace-no-review">
+                    {language === 'en'
+                      ? 'No public parcels yet.'
+                      : 'Aucun colis public pour le moment.'}
+                  </p>
+                ) : (
+                  <div className="public-activity-list">
+                    {userParcels.slice(0, 5).map((parcel) => (
+                      <div className="public-activity-card" key={parcel.id}>
+                        <strong>
+                          {parcel.title ?? (language === 'en' ? 'Untitled parcel' : 'Colis sans titre')}
+                        </strong>
+                        <p>{formatParcelRoute(parcel, language)}</p>
+                        <span>
+                          {parcel.weightKg ?? '—'} kg ·{' '}
+                          {formatMoney(
+                            parcel.declaredValueLocal,
+                            parcel.declaredValueCurrency ?? 'USD',
+                            language,
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </article>
           </section>
 
