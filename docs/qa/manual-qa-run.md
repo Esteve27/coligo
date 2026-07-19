@@ -2066,3 +2066,39 @@ relationnel « Voyageur - Expéditeur » subsiste.
 
 ✅ **PHASE 64-C validée.** Accueil + Mon espace refondus, menu complet, builds
 web/backend/admin ✅.
+
+---
+
+# 32. PHASE 64-D — Page « Modifier mes informations » + séparation KYC
+
+**Date :** 2026-07-18 · **Détail :**
+[`phase-64d-account-edit-page.md`](./phase-64d-account-edit-page.md).
+Vraie page d'édition profil, séparée du KYC. **Aucun backend modifié.**
+
+## 32.1 Problème / décision
+
+Le bouton « Modifier » (carte Identité de `/account`) pointait vers
+`/kyc?mode=identity-edit` (incohérent, et param ignoré par le KYC). → Page dédiée
+**`/account/edit`** ; « Vérifier mon identité » reste vers `/kyc`.
+
+## 32.2 Page `/account/edit`
+
+Titre « Modifier mes informations ». Champs modifiables : **prénom, nom,
+téléphone, pays, ville**. **Email en lecture seule** (le backend le retire pour un
+non-admin). Endpoint réutilisé : **`PATCH /users/:id`** (aucun changement
+backend). Succès → profil rafraîchi + retour `/account` ; erreurs propres.
+
+## 32.3 Tests runtime (compte jetable, supprimé)
+
+| Test | Résultat |
+|---|---|
+| Route `/account/edit` générée | ✅ |
+| Bouton « Modifier » → `/account/edit` | ✅ |
+| `PATCH /users/:id` (firstName/lastName/phone/city/country) | ✅ mis à jour |
+| Tentative de changement d'email | ✅ **rejetée** (sanitize backend) |
+| « Vérifier mon identité » → `/kyc` | ✅ inchangé |
+
+## 32.4 Statut
+
+✅ **PHASE 64-D validée.** Édition profil et vérification KYC séparées, builds
+web/backend/admin ✅.

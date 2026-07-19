@@ -40,6 +40,7 @@ export type AuthUser = {
   lastName: string;
   email: string;
   role: UserRole | 'admin';
+  phone?: string | null;
   country?: string;
   city?: string;
   trustScore?: number;

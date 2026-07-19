@@ -973,7 +973,7 @@ export default function AccountPage() {
                 <span>{tr(language, 'Identité', 'Identity')}</span>
               </div>
 
-              <Link href="/kyc?mode=identity-edit" className="dashboard-edit-link">
+              <Link href="/account/edit" className="dashboard-edit-link">
                 <DashboardIcon name="edit" />
                 <span>{tr(language, 'Modifier', 'Edit')}</span>
               </Link>

@@ -9406,3 +9406,116 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 @media (max-width: 900px) {
   .account-dashboard-page .account-footer-cards { grid-template-columns: 1fr; }
 }
+
+/* =====================================================================
+   PHASE 64-D — Page « Modifier mes informations » (/account/edit)
+   Cohérente avec Mon espace : même shell/nav, carte premium centrée.
+   ===================================================================== */
+.account-edit-shell {
+  margin: 0 auto;
+  max-width: 720px;
+  padding: 28px 24px 56px;
+  width: 100%;
+}
+.account-edit-card {
+  background: #fff;
+  border: 1px solid rgba(210,228,250,.9);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(15,23,42,.07);
+  padding: 34px 34px 32px;
+}
+.account-edit-head { display: grid; gap: 8px; margin-bottom: 26px; }
+.account-edit-eyebrow {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.account-edit-head h1 {
+  color: #0a1f3f;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  margin: 0;
+}
+.account-edit-head p { color: #5b6b86; font-size: 14px; font-weight: 600; margin: 0; }
+
+.account-edit-form { display: grid; gap: 18px; }
+.account-edit-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.account-edit-field { display: grid; gap: 7px; }
+.account-edit-field > span { color: #26364f; font-size: 13px; font-weight: 800; }
+.account-edit-field input,
+.account-edit-field select {
+  background: #f8fbff;
+  border: 1px solid rgba(203,222,247,.95);
+  border-radius: 12px;
+  color: #0d2c55;
+  font-size: 14.5px;
+  font-weight: 600;
+  min-height: 46px;
+  padding: 0 14px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+  width: 100%;
+}
+.account-edit-field input:focus,
+.account-edit-field select:focus {
+  border-color: rgba(21,101,192,.5);
+  box-shadow: 0 0 0 3px rgba(21,101,192,.12);
+  outline: none;
+}
+.account-edit-field-readonly input {
+  background: #eef3f9;
+  color: #5b6b86;
+  cursor: not-allowed;
+}
+.account-edit-field-readonly small { color: #7c8aa3; font-size: 12px; font-weight: 600; }
+
+.account-edit-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.account-edit-btn {
+  align-items: center;
+  background: #f4f8ff;
+  border: 1px solid rgba(210,228,250,.95);
+  border-radius: 999px;
+  color: #274064;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 850;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.account-edit-btn.primary {
+  background: linear-gradient(135deg, #0b6ee8, #0a53c4);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 16px 34px rgba(11,110,232,.24);
+}
+.account-edit-btn:hover { transform: translateY(-1px); }
+.account-edit-btn:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+
+.account-edit-success {
+  align-items: center;
+  background: #eafbf0;
+  border: 1px solid rgba(22,163,74,.28);
+  border-radius: 16px;
+  color: #16803d;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 16px 18px;
+}
+.account-edit-success strong { font-size: 14px; }
+.account-edit-error { margin: 2px 0 0; }
+.account-edit-loading { color: #5b6b86; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .account-edit-grid { grid-template-columns: 1fr; }
+  .account-edit-card { padding: 26px 22px; }
+}
