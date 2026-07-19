@@ -28,6 +28,7 @@ class NotificationsScreen extends ConsumerWidget {
           ColigoGradientHeader(
             title: s.notifications,
             showBack: true,
+            compact: true,
             leadingIcon: LucideIcons.bell,
             actions: [
               if (hasUnread)

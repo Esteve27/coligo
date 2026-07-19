@@ -27,6 +27,7 @@ class BookingsScreen extends ConsumerWidget {
             subtitle: s.tr('Suivez l’avancement de vos échanges.',
                 'Track the progress of your exchanges.'),
             showBack: true,
+            compact: true,
             leadingIcon: LucideIcons.calendarCheck,
           ),
           Expanded(

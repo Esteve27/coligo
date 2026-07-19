@@ -21,11 +21,15 @@ class SupportScreen extends ConsumerWidget {
     final tickets = ref.watch(myTicketsProvider);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/support/new'),
-        icon: const Icon(LucideIcons.plus),
-        label: Text(s.newTicket),
-      ),
+      // Un seul appel à l'action : le FAB n'apparaît que si des tickets existent
+      // (l'état vide porte déjà son propre CTA).
+      floatingActionButton: (tickets.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/support/new'),
+              icon: const Icon(LucideIcons.plus),
+              label: Text(s.newTicket),
+            )
+          : null,
       body: Column(
         children: [
           ColigoGradientHeader(
@@ -33,6 +37,7 @@ class SupportScreen extends ConsumerWidget {
             subtitle: s.tr('Une question ? Nous sommes là pour vous aider.',
                 'A question? We’re here to help.'),
             showBack: true,
+            compact: true,
             leadingIcon: LucideIcons.lifeBuoy,
           ),
           Expanded(

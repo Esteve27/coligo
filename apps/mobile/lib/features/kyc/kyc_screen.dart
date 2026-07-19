@@ -23,18 +23,29 @@ class KycScreen extends ConsumerWidget {
     final kyc = ref.watch(kycStatusProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.verifyIdentity)),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(kycStatusProvider.future),
-        child: kyc.when(
-          loading: () => const LoadingView(),
-          error: (_, __) => ErrorStateView(
-            message: s.loadError,
-            onRetry: () => ref.invalidate(kycStatusProvider),
+      body: Column(
+        children: [
+          ColigoGradientHeader(
+            title: s.verifyIdentity,
+            showBack: true,
+            compact: true,
+            leadingIcon: LucideIcons.shieldCheck,
           ),
-          data: (model) =>
-              _KycBody(model: model, verifiedProfile: verifiedProfile),
-        ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(kycStatusProvider.future),
+              child: kyc.when(
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
+                  onRetry: () => ref.invalidate(kycStatusProvider),
+                ),
+                data: (model) =>
+                    _KycBody(model: model, verifiedProfile: verifiedProfile),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

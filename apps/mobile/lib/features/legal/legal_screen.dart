@@ -73,6 +73,7 @@ class LegalScreen extends StatelessWidget {
           ColigoGradientHeader(
             title: s.legal,
             showBack: true,
+            compact: true,
             leadingIcon: LucideIcons.scale,
           ),
           Expanded(

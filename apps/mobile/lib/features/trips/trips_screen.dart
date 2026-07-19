@@ -21,11 +21,15 @@ class TripsScreen extends ConsumerWidget {
     final trips = ref.watch(myTripsProvider);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/trips/new'),
-        icon: const Icon(LucideIcons.plus),
-        label: Text(s.createTrip),
-      ),
+      // Un seul appel à l'action : le FAB n'apparaît que si la liste est
+      // remplie (l'état vide porte déjà son propre CTA).
+      floatingActionButton: (trips.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/trips/new'),
+              icon: const Icon(LucideIcons.plus),
+              label: Text(s.createTrip),
+            )
+          : null,
       body: Column(
         children: [
           ColigoGradientHeader(

@@ -97,6 +97,10 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            ColigoSectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
@@ -136,6 +140,9 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               maxLength: 4000,
               decoration: InputDecoration(labelText: s.supportMessage),
               validator: (v) => (v ?? '').trim().isEmpty ? s.fieldRequired : null,
+            ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             ColigoPrimaryButton(

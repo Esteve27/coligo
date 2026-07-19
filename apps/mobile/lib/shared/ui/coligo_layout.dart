@@ -55,13 +55,14 @@ class ColigoGradientHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasNavRow = showBack || (actions != null && actions!.isNotEmpty);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
         20,
-        MediaQuery.of(context).padding.top + (compact ? 14 : 20),
+        MediaQuery.of(context).padding.top + (compact ? 12 : 18),
         20,
-        compact ? 18 : 24,
+        compact ? 16 : 22,
       ),
       decoration: const BoxDecoration(
         gradient: ColiGoTheme.headerGradient,
@@ -70,14 +71,26 @@ class ColigoGradientHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Barre de navigation : retour **toujours en haut à gauche**, actions
+          // à droite. Placement homogène sur tous les écrans.
+          if (hasNavRow) ...[
+            Row(
+              children: [
+                if (showBack)
+                  _RoundIconButton(
+                    icon: LucideIcons.arrowLeft,
+                    onTap: () => context.pop(),
+                  ),
+                const Spacer(),
+                if (actions != null)
+                  for (final a in actions!) ...[const SizedBox(width: 8), a],
+              ],
+            ),
+            SizedBox(height: compact ? 10 : 14),
+          ],
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (showBack)
-                _RoundIconButton(
-                  icon: LucideIcons.arrowLeft,
-                  onTap: () => context.pop(),
-                ),
-              if (showBack) const SizedBox(width: 12),
               if (leadingIcon != null) ...[
                 Container(
                   padding: const EdgeInsets.all(9),
@@ -90,34 +103,35 @@ class ColigoGradientHeader extends StatelessWidget {
                 const SizedBox(width: 12),
               ],
               Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.2,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 20 : 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        subtitle!,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontSize: 13.5,
+                          height: 1.35,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (actions != null) ...actions!,
             ],
           ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 6),
-            Padding(
-              padding: EdgeInsets.only(left: showBack ? 52 : 0),
-              child: Text(
-                subtitle!,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  fontSize: 13.5,
-                  height: 1.4,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
           if (trailing != null) ...[
             const SizedBox(height: 16),
             trailing!,

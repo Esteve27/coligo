@@ -152,6 +152,10 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            ColigoSectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             TextFormField(
               controller: _title,
               enabled: !_loading,
@@ -256,6 +260,9 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
               title: Text(
                 s.complianceConfirm,
                 style: const TextStyle(fontSize: 13, color: ColiGoTheme.textMuted),
+              ),
+            ),
+                ],
               ),
             ),
             const SizedBox(height: 20),

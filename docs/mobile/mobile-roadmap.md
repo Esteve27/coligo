@@ -1,6 +1,6 @@
 # ColiGo — Feuille de route mobile (Flutter)
 
-**Mis à jour :** 2026-07-19 (PHASE 72).
+**Mis à jour :** 2026-07-19 (PHASE 72-B).
 
 Réf. : [`phase-65-flutter-architecture.md`](./phase-65-flutter-architecture.md) ·
 [`mobile-api-contract.md`](./mobile-api-contract.md).
@@ -22,6 +22,7 @@ visuelle. Android **et** iOS dès la conception.
 | **70** | **Portefeuille** (`GET /payments/me/wallet`, lecture seule) · **Notifications** (`GET /notifications/me` + marquage lu) · **KYC** statut (`GET /kyc/me`, affichage) · **Support** (liste + création `POST /support-tickets`) · **Legal** (statique, disclaimer MVP) | ✅ **validée** — `analyze` 0 erreur, `test` 31/31 vert. Wallet lecture seule ; KYC statut seul (upload web) ; Support actif. Build APK **non retenté** (RAM). Voir [`phase-70`](./phase-70-wallet-notifications-kyc-support-legal.md) |
 | **71** | **QA mobile complète** (backend local) : revue code+contrat des 12 parcours, endpoints reconfirmés, routage/parsing validés | ✅ **validée** — 1 correctif mineur (libellés paiement `requires_action`/`cancelled`) ; `analyze` 0 erreur, `test` 35/35 vert. QA réseau runtime à rejouer sur émulateur (CORS bloque Flutter Web). Build APK **non retenté** (RAM). Voir [`phase-71`](./phase-71-mobile-qa.md) |
 | **72** | **Refonte UI/UX premium** alignée web : design system `lib/shared/ui/` (headers dégradé, cartes, boutons dégradé, badges, bandeaux, états vides, largeur responsive), thème global enrichi, **tous les écrans redesignés** ; aucune logique/route/endpoint touchés | ✅ **validée** — `analyze` 0 erreur, `test` 35/35 vert. Aucune dépendance ajoutée ; code mort supprimé. Rendu à valider visuellement. Build APK **non retenté** (RAM). Voir [`phase-72`](./phase-72-mobile-ui-ux-premium.md) |
+| **72-B** | **Polish visuel ciblé** : accueil enrichi + accès **Support** visible, FAB dédupliqué (empty state vs FAB), bouton **retour** harmonisé (toujours haut-gauche), variété des en-têtes (plein/compact/AppBar), formulaires en cartes | ✅ **validée** — `analyze` 0 erreur, `test` 35/35 vert. Aucune logique/route/endpoint touchés. Voir [`phase-72b`](./phase-72b-visual-polish.md) |
 | **Paiement** | Checkout mobile + retour **deep link** (`coligo://payment/...`) + webhook (source de vérité) | ⬜ |
 | **iOS** | Build + tests sur **macOS + Xcode** (impossible sur Windows) | ⬜ |
 | **Store** | Icônes/splash, permissions, signature, AAB (Play) / IPA (App Store) | ⬜ |

@@ -8,8 +8,8 @@ import '../../app/theme.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/ui/coligo_ui.dart';
 
-/// Accueil — **compte unique**. Deux faces d'un même échange, jamais deux
-/// comptes. Hero dégradé bleu → cyan aligné sur le web ColiGo.
+/// Accueil — **compte unique**. Vraie homepage marketplace : hero, actions de
+/// publication, marketplace, accès rapides, confiance/KYC. Style web ColiGo.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -17,15 +17,23 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
     final user = ref.watch(sessionProvider).user;
-    final firstName = (user?.firstName.isNotEmpty ?? false) ? user!.firstName : null;
+    final firstName =
+        (user?.firstName.isNotEmpty ?? false) ? user!.firstName : null;
 
     return Scaffold(
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
           _Hero(firstName: firstName),
+          Transform.translate(
+            offset: const Offset(0, -18),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: _PublishBar(),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -50,20 +58,50 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   onTap: () => context.push('/senders'),
                 ),
-                const SizedBox(height: 24),
-                ColigoSectionTitle(s.tr('Publier', 'Publish')),
-                ColigoPrimaryButton(
-                  label: s.sendParcel,
-                  icon: LucideIcons.packagePlus,
-                  onPressed: () => context.push('/parcels/new'),
+                const SizedBox(height: 26),
+                ColigoSectionTitle(s.tr('Accès rapides', 'Quick access')),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Shortcut(
+                        icon: LucideIcons.calendarCheck,
+                        label: s.bookings,
+                        onTap: () => context.push('/bookings'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _Shortcut(
+                        icon: LucideIcons.wallet,
+                        label: s.wallet,
+                        color: ColiGoTheme.secondary,
+                        onTap: () => context.push('/wallet'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-                ColigoSecondaryButton(
-                  label: s.publishTrip,
-                  icon: LucideIcons.plane,
-                  onPressed: () => context.push('/trips/new'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Shortcut(
+                        icon: LucideIcons.bell,
+                        label: s.notifications,
+                        onTap: () => context.push('/notifications'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _Shortcut(
+                        icon: LucideIcons.lifeBuoy,
+                        label: s.support,
+                        color: ColiGoTheme.accent,
+                        onTap: () => context.push('/support'),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 26),
                 _TrustCard(verified: user?.isKycVerified ?? false),
               ],
             ),
@@ -87,7 +125,7 @@ class _Hero extends StatelessWidget {
         22,
         MediaQuery.of(context).padding.top + 24,
         22,
-        28,
+        40,
       ),
       decoration: const BoxDecoration(
         gradient: ColiGoTheme.headerGradient,
@@ -96,19 +134,24 @@ class _Hero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _pill(s.tr('Voyageur · Expéditeur', 'Traveler · Sender')),
-          const SizedBox(height: 16),
-          Text(
-            firstName != null
-                ? s.tr('Bonjour $firstName 👋', 'Hi $firstName 👋')
-                : 'ColiGo',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              _pill(s.tr('Voyageur · Expéditeur', 'Traveler · Sender')),
+              const Spacer(),
+              const Icon(LucideIcons.package, color: Colors.white, size: 24),
+            ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 18),
+          if (firstName != null)
+            Text(
+              s.tr('Bonjour $firstName 👋', 'Hi $firstName 👋'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          const SizedBox(height: 4),
           Text(
             s.tr(
               'Envoyez des colis,\npubliez des trajets.',
@@ -165,6 +208,148 @@ class _Hero extends StatelessWidget {
       );
 }
 
+/// Barre de publication flottante (chevauche le hero) : deux actions clés.
+class _PublishBar extends StatelessWidget {
+  const _PublishBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusLg),
+        border: Border.all(color: ColiGoTheme.border),
+        boxShadow: ColiGoTheme.softShadow,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _PublishAction(
+              icon: LucideIcons.packagePlus,
+              label: s.sendParcel,
+              onTap: () => context.push('/parcels/new'),
+            ),
+          ),
+          Container(width: 1, height: 42, color: ColiGoTheme.border),
+          Expanded(
+            child: _PublishAction(
+              icon: LucideIcons.plane,
+              label: s.publishTrip,
+              color: ColiGoTheme.secondary,
+              onTap: () => context.push('/trips/new'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PublishAction extends StatelessWidget {
+  const _PublishAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color = ColiGoTheme.primary,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 21),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  color: ColiGoTheme.textStrong,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Petite tuile d'accès rapide (icône tintée + label).
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color = ColiGoTheme.primary,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColigoSectionCard(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+                color: ColiGoTheme.textStrong,
+                height: 1.15,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TrustCard extends StatelessWidget {
   const _TrustCard({required this.verified});
   final bool verified;
@@ -172,6 +357,7 @@ class _TrustCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    final color = verified ? ColiGoTheme.success : ColiGoTheme.primary;
     return ColigoSectionCard(
       onTap: () => context.push('/kyc'),
       child: Row(
@@ -180,13 +366,12 @@ class _TrustCard extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: (verified ? ColiGoTheme.success : ColiGoTheme.primary)
-                  .withValues(alpha: 0.12),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               verified ? LucideIcons.shieldCheck : LucideIcons.shieldAlert,
-              color: verified ? ColiGoTheme.success : ColiGoTheme.primary,
+              color: color,
             ),
           ),
           const SizedBox(width: 14),

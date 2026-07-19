@@ -99,8 +99,12 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           children: [
+            ColigoSectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             TextFormField(
               controller: _firstName,
               enabled: !_loading,
@@ -156,6 +160,9 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
               initialValue: user?.email ?? '',
               enabled: false,
               decoration: InputDecoration(labelText: s.emailReadOnly),
+            ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
             ColigoPrimaryButton(

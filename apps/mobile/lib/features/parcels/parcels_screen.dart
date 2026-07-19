@@ -20,11 +20,15 @@ class ParcelsScreen extends ConsumerWidget {
     final parcels = ref.watch(myParcelsProvider);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/parcels/new'),
-        icon: const Icon(LucideIcons.plus),
-        label: Text(s.createParcel),
-      ),
+      // Un seul appel à l'action : le FAB n'apparaît que si la liste est
+      // remplie (l'état vide porte déjà son propre CTA).
+      floatingActionButton: (parcels.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/parcels/new'),
+              icon: const Icon(LucideIcons.plus),
+              label: Text(s.createParcel),
+            )
+          : null,
       body: Column(
         children: [
           ColigoGradientHeader(

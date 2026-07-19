@@ -157,6 +157,10 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            ColigoSectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             CountryCityField(
               countryLabel: s.tr('Pays de départ', 'From country'),
               cityLabel: s.tr('Ville de départ', 'From city'),
@@ -228,6 +232,9 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               enabled: !_loading,
               maxLines: 2,
               decoration: InputDecoration(labelText: '${s.notes} (${s.optional})'),
+            ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             ColigoPrimaryButton(
