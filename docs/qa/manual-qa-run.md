@@ -2291,3 +2291,39 @@ stockage token **Keychain/Keystore**, garde d'auth.
 
 ✅ **PHASE 65 validée (architecture).** Compilation Flutter à finaliser (PHASE
 66). Builds web/backend/admin inchangés (✅).
+
+---
+
+# 38. PHASE 66 — Installation Flutter + analyze — ⛔ BLOQUÉE
+
+**Date :** 2026-07-19 · **Détail :**
+[`../mobile/phase-66-flutter-install-analyze.md`](../mobile/phase-66-flutter-install-analyze.md).
+
+**Flutter n'est pas installé** sur la machine (Windows) : `flutter`/`dart`
+introuvables, `FLUTTER_ROOT` vide, **Android SDK absent**. Conformément au « Cas
+B » : **aucun code du scaffold modifié, aucun résultat de compilation
+revendiqué.**
+
+## 38.1 Résultats
+
+| Étape | Résultat |
+|---|---|
+| Flutter installé | ❌ non |
+| Dart installé | ❌ non |
+| Android SDK | ❌ non |
+| `flutter create` (android/ios) | ⛔ non exécuté |
+| `pub get` / `analyze` / `test` / `build apk` | ⛔ non exécutés |
+| iOS | ⛔ macOS + Xcode requis |
+| Scaffold PHASE 65 | ✅ intact (32 `.dart`) |
+
+## 38.2 Livrable
+
+Documentation des **étapes d'installation Windows** (Flutter + Android Studio/SDK)
+et de la **procédure à relancer** après installation (`flutter create` → `pub get`
+→ `analyze` → `test` → `build apk` → `run`), avec les ajustements probables
+(CardTheme, icônes lucide).
+
+## 38.3 Statut
+
+⛔ **PHASE 66 BLOQUÉE** — à relancer après installation de Flutter. Aucun code
+modifié (docs uniquement).

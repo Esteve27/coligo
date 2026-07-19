@@ -15,7 +15,7 @@ visuelle. Android **et** iOS dès la conception.
 | Phase | Contenu | État |
 |---|---|---|
 | **65** | Architecture / scaffold Flutter (app, core, features, shared), navigation, thème, API client, auth/token storage, contrat web→mobile | ✅ (compilation à finaliser par le dev) |
-| **66** | Installer Flutter · `flutter create` (android/ios) · `pub get` · `analyze` · corriger ajustements de version · 1er run Android | ⬜ |
+| **66** | Installer Flutter · `flutter create` (android/ios) · `pub get` · `analyze` · corriger ajustements de version · 1er run Android | ⛔ **bloquée : Flutter non installé** (voir [`phase-66`](./phase-66-flutter-install-analyze.md)) — à relancer après installation |
 | **67** | Auth complet (register) + Compte + Modifier mes informations (`PATCH /users/:id`) | ⬜ |
 | **68** | Mes colis / Mes trajets (listes + création) + marketplace (travelers/senders) | ⬜ |
 | **69** | Mes réservations (workflow booking → suivi) + Messages | ⬜ |
