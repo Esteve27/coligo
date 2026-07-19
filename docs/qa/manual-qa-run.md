@@ -2259,3 +2259,35 @@ id) — **rien ajouté côté backend**.
 ## 36.3 Statut
 
 ✅ **PHASE 64-G-FIX validée.**
+
+---
+
+# 37. PHASE 65 — Architecture Flutter Android + iOS
+
+**Date :** 2026-07-19 · **Détail :**
+[`../mobile/phase-65-flutter-architecture.md`](../mobile/phase-65-flutter-architecture.md).
+Scaffold Flutter (Android **et** iOS). **Pas de développement complet, pas de
+paiement mobile, aucun backend touché.**
+
+## 37.1 Créé
+
+`apps/mobile` : **32 fichiers Dart** (app/core/features/shared) + `pubspec.yaml`
+(go_router, riverpod, dio, flutter_secure_storage, intl), `analysis_options.yaml`,
+`.gitignore`, README. Thème aligné web, navigation basse **compte unique** (5
+onglets identiques pour tous), API client (Dio + Bearer + erreurs propres),
+stockage token **Keychain/Keystore**, garde d'auth.
+
+## 37.2 Contraintes
+
+- **Flutter non installé** sur la machine (Windows) → `pub get`/`analyze`/`build`
+  **non exécutés** ici ; à lancer par le dev. Scaffold écrit à la main (APIs
+  standard), à valider par `flutter analyze`.
+- **Build iOS impossible sur Windows** (macOS + Xcode requis) ; l'architecture
+  reste 100 % compatible iOS.
+- `android/` et `ios/` à générer via `flutter create --platforms=android,ios .`
+  (App/Bundle ID `com.coligo.app`).
+
+## 37.3 Statut
+
+✅ **PHASE 65 validée (architecture).** Compilation Flutter à finaliser (PHASE
+66). Builds web/backend/admin inchangés (✅).

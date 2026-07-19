@@ -1,0 +1,34 @@
+# ColiGo — Feuille de route mobile (Flutter)
+
+**Mis à jour :** 2026-07-19 (PHASE 65).
+
+Réf. : [`phase-65-flutter-architecture.md`](./phase-65-flutter-architecture.md) ·
+[`mobile-api-contract.md`](./mobile-api-contract.md).
+
+## Principe
+
+Un seul compte ColiGo. Le web utilisateur est la **référence** fonctionnelle et
+visuelle. Android **et** iOS dès la conception.
+
+## Étapes
+
+| Phase | Contenu | État |
+|---|---|---|
+| **65** | Architecture / scaffold Flutter (app, core, features, shared), navigation, thème, API client, auth/token storage, contrat web→mobile | ✅ (compilation à finaliser par le dev) |
+| **66** | Installer Flutter · `flutter create` (android/ios) · `pub get` · `analyze` · corriger ajustements de version · 1er run Android | ⬜ |
+| **67** | Auth complet (register) + Compte + Modifier mes informations (`PATCH /users/:id`) | ⬜ |
+| **68** | Mes colis / Mes trajets (listes + création) + marketplace (travelers/senders) | ⬜ |
+| **69** | Mes réservations (workflow booking → suivi) + Messages | ⬜ |
+| **70** | Portefeuille · Notifications · KYC (upload) · Support · Legal | ⬜ |
+| **Paiement** | Checkout mobile + retour **deep link** (`coligo://payment/...`) + webhook (source de vérité) | ⬜ |
+| **iOS** | Build + tests sur **macOS + Xcode** (impossible sur Windows) | ⬜ |
+| **Store** | Icônes/splash, permissions, signature, AAB (Play) / IPA (App Store) | ⬜ |
+
+## Garde-fous produit (mobile)
+
+- Jamais « compte voyageur/expéditeur », « Je suis un… », choix de rôle à
+  l'inscription, blocage d'accès par rôle.
+- `sender`/`traveler` = rôles transactionnels uniquement.
+- KYC = garde-fou de sécurité (pas un type de compte).
+- Séparer édition profil (`/account/edit`) et vérification identité (`/kyc`).
+- Aucune erreur Stripe brute côté client.

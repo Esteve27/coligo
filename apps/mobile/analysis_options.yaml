@@ -1,0 +1,14 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Le scaffold contient des placeholders : on tolère quelques éléments non
+    # utilisés pendant la phase d'architecture. À resserrer au fil du dev.
+    unused_element: info
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    avoid_print: true
+    use_key_in_widget_constructors: true

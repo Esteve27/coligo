@@ -1,16 +1,39 @@
 name: coligo_mobile
-description: ColiGo mobile MVP
+description: ColiGo mobile app (Android + iOS) — single-account model.
 publish_to: 'none'
 version: 0.1.0+1
+
 environment:
   sdk: '>=3.4.0 <4.0.0'
+
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Navigation déclarative + deep links (retours de paiement Stripe plus tard).
+  go_router: ^14.2.0
+
+  # Gestion d'état testable et sans boilerplate.
+  flutter_riverpod: ^2.5.1
+
+  # Client HTTP (intercepteurs Authorization, timeouts, gestion d'erreurs).
+  dio: ^5.4.3+1
+
+  # Stockage sécurisé du token — Keychain (iOS) / Keystore (Android).
+  flutter_secure_storage: ^9.2.2
+
+  # Internationalisation FR/EN.
+  intl: ^0.19.0
+
+  # Icônes (déjà présentes dans le stub précédent).
   lucide_icons: ^0.257.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+
 flutter:
   uses-material-design: true

@@ -120,8 +120,9 @@ PHASE 60 (préparation staging) → PHASE 61 (validation DTO) → PHASE 62 (masq
 erreurs Stripe) → PHASE 63 (préparation déploiement staging) → PHASE 64-B
 (modèle compte unique) → PHASE 64-C (refonte UI Accueil + Mon espace) → PHASE
 64-D (édition profil + séparation KYC) → PHASE 64-E (harmonisation UI pages
-restantes) → PHASE 64-F (test complet parcours web) → **PHASE 64-G (nettoyage
-final web + référence Flutter) ✅** → déploiement staging (sur décision) → Flutter.
+restantes) → PHASE 64-F (test complet parcours web) → PHASE 64-G (nettoyage final
+web + référence Flutter) → **PHASE 65 (architecture Flutter Android + iOS) ✅** →
+déploiement staging (sur décision) + développement écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des

@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/account/edit_account_screen.dart';
+import '../features/auth/login_screen.dart';
+import '../features/auth/register_screen.dart';
+import '../features/auth/session_controller.dart';
+import '../features/bookings/bookings_screen.dart';
+import '../features/kyc/kyc_screen.dart';
+import '../features/legal/legal_screen.dart';
+import '../features/marketplace/marketplace_screens.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/parcels/create_parcel_screen.dart';
+import '../features/support/support_screen.dart';
+import '../features/trips/create_trip_screen.dart';
+import '../features/wallet/wallet_screen.dart';
+import 'main_shell.dart';
+import 'providers.dart';
+import 'theme.dart';
+
+/// Routeur applicatif. Garde d'auth : redirige vers `/login` si non connecté,
+/// vers `/` si connecté. Menu **compte unique** identique pour tous.
+final routerProvider = Provider<GoRouter>((ref) {
+  // Rafraîchit le routeur quand la session change (login/logout/restauration).
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(sessionProvider, (_, __) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final session = ref.read(sessionProvider);
+      final location = state.matchedLocation;
+      final atAuth = location == '/login' || location == '/register';
+
+      if (session.status == SessionStatus.unknown) {
+        return location == '/splash' ? null : '/splash';
+      }
+      if (!session.isAuthenticated) {
+        return atAuth ? null : '/login';
+      }
+      if (atAuth || location == '/splash') return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, __) => const _SplashScreen()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(path: '/', builder: (_, __) => const MainShell()),
+      GoRoute(
+          path: '/account/edit',
+          builder: (_, __) => const EditAccountScreen()),
+      GoRoute(path: '/wallet', builder: (_, __) => const WalletScreen()),
+      GoRoute(path: '/bookings', builder: (_, __) => const BookingsScreen()),
+      GoRoute(
+          path: '/notifications',
+          builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: '/kyc', builder: (_, __) => const KycScreen()),
+      GoRoute(path: '/support', builder: (_, __) => const SupportScreen()),
+      GoRoute(path: '/legal', builder: (_, __) => const LegalScreen()),
+      GoRoute(path: '/travelers', builder: (_, __) => const TravelersScreen()),
+      GoRoute(path: '/senders', builder: (_, __) => const SendersScreen()),
+      GoRoute(
+          path: '/parcels/new',
+          builder: (_, __) => const CreateParcelScreen()),
+      GoRoute(
+          path: '/trips/new', builder: (_, __) => const CreateTripScreen()),
+    ],
+  );
+});
+
+/// Écran de démarrage pendant la restauration de session.
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: ColiGoTheme.scaffoldBg,
+      body: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
