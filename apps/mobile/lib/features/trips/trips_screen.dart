@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/widgets/placeholder_screen.dart';
@@ -18,7 +18,7 @@ class TripsScreen extends StatelessWidget {
         'Vos trajets publiés apparaîtront ici. (Réf. web /trips)',
         'Your published trips will appear here. (Web ref /trips)',
       ),
-      icon: LucideIcons.route,
+      icon: LucideIcons.navigation,
     );
   }
 }

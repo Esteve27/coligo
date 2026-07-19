@@ -38,7 +38,7 @@ L'audit de lancement a été fait sur la machine de développement, pas supposé
 | PostgreSQL :5432 | **à l'écoute** (instance hors docker-compose) | `Test-NetConnection` |
 | API :4000 | **à l'écoute et fonctionnelle** | `GET /api/v1/health` → 200 |
 | Web :3000 | à l'écoute | `Test-NetConnection` |
-| Flutter | **non installé** (`flutter: command not found`) | `flutter --version` |
+| Flutter | **non installé** (`flutter: command not found`) — _installé depuis, PHASE 66 : Flutter 3.44.6 + Android toolchain OK, `analyze`/`test` verts ; voir [`../mobile/phase-66-flutter-install-analyze.md`](../mobile/phase-66-flutter-install-analyze.md)_ | `flutter --version` |
 
 **Conséquence importante :** le daemon Docker est arrêté, mais un PostgreSQL
 répond quand même sur 5432 et l'API y est connectée. La base utilisée n'est donc

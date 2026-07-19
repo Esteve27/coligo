@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../features/account/account_screen.dart';
 import '../features/home/home_screen.dart';
@@ -49,7 +49,7 @@ class _MainShellState extends State<MainShell> {
             label: s.navParcels,
           ),
           NavigationDestination(
-            icon: const Icon(LucideIcons.route),
+            icon: const Icon(LucideIcons.navigation),
             label: s.navTrips,
           ),
           NavigationDestination(

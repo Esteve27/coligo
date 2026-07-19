@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/widgets/placeholder_screen.dart';
@@ -18,7 +18,7 @@ class CreateTripScreen extends StatelessWidget {
         'Ajoutez votre trajet et l’espace disponible. (Réf. web /trips/new)',
         'Add your trip and available space. (Web ref /trips/new)',
       ),
-      icon: LucideIcons.route,
+      icon: LucideIcons.navigation,
     );
   }
 }

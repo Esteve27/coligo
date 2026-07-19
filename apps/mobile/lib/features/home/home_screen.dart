@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
 import '../../shared/i18n/app_strings.dart';
@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _PrimaryAction(
-            icon: LucideIcons.route,
+            icon: LucideIcons.navigation,
             title: s.findTravelers,
             subtitle: s.tr(
               'Consultez les trajets disponibles pour votre colis.',
@@ -83,7 +83,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => context.push('/trips/new'),
-                  icon: const Icon(LucideIcons.route, size: 18),
+                  icon: const Icon(LucideIcons.navigation, size: 18),
                   label: Text(s.publishTrip),
                 ),
               ),

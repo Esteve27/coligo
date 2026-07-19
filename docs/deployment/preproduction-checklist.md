@@ -122,8 +122,10 @@ erreurs Stripe) → PHASE 63 (préparation déploiement staging) → PHASE 64-B
 64-D (édition profil + séparation KYC) → PHASE 64-E (harmonisation UI pages
 restantes) → PHASE 64-F (test complet parcours web) → PHASE 64-G (nettoyage final
 web + référence Flutter) → PHASE 65 (architecture Flutter Android + iOS) → **PHASE
-66 (install Flutter + analyze) ⛔ bloquée : Flutter non installé** → (installer
-Flutter/Android SDK, relancer PHASE 66) → déploiement staging + écrans mobiles.
+66 (génération android/ios + `pub get` + `analyze` 0 erreur + `test` vert,
+identifiants `com.coligo.app`) ✅ validée** (build APK debug à finaliser sur une
+machine avec plus de RAM — OOM Gradle, non-code ; iOS via macOS/Xcode) →
+déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des

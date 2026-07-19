@@ -25,10 +25,14 @@ dependencies:
   flutter_secure_storage: ^9.2.2
 
   # Internationalisation FR/EN.
-  intl: ^0.19.0
+  # Épinglé sur 0.20.x car flutter_localizations impose intl 0.20.2.
+  intl: ^0.20.2
 
-  # Icônes (déjà présentes dans le stub précédent).
-  lucide_icons: ^0.257.0
+  # Icônes Lucide (parité visuelle avec le web).
+  # `lucide_icons` (0.257.0) n'est plus maintenu et étend `IconData`, devenu
+  # une classe `final` dans Flutter 3.44 -> incompatible. On utilise le package
+  # maintenu `lucide_icons_flutter`, API `LucideIcons.<nom>` équivalente.
+  lucide_icons_flutter: ^3.1.15
 
 dev_dependencies:
   flutter_test:

@@ -1,155 +1,176 @@
-# ColiGo — PHASE 66 : installation Flutter + génération Android/iOS + analyze
+# ColiGo — PHASE 66 : génération Android/iOS + pub get + analyze + test + build
 
 **Date :** 2026-07-19
-**Statut :** ⛔ **BLOQUÉE — Flutter n'est pas installé sur la machine.**
-**Aucun code du scaffold modifié** (conforme au « Cas B » : ne pas toucher au code
-tant que Flutter n'est pas disponible, ne pas inventer de résultat de compilation).
+**Statut :** ✅ **VALIDÉE (PHASE 66-RETRY)** — Flutter installé, plateformes
+générées, `pub get` OK, `analyze` **0 erreur**, `test` **vert**.
+**Build APK debug :** ⚠️ **non abouti — bloqué par la mémoire de la machine**
+(daemon Gradle en `OutOfMemoryError`), **pas par le code**. Détail en §7.
+
+> Historique : la première tentative de PHASE 66 était bloquée (Flutter non
+> installé). Ce document remplace ce rapport après relance avec l'environnement
+> Flutter/Android prêt.
 
 ---
 
 ## 1. Objectif
 
-Valider techniquement le scaffold Flutter de la PHASE 65 : générer `android/` et
-`ios/`, `flutter pub get`, `flutter analyze`, corriger les erreurs, préparer un
-premier run Android.
+Reprendre la PHASE 66 avec l'environnement prêt : générer `android/` et `ios/`,
+préserver le scaffold PHASE 65, `flutter pub get`, `flutter analyze` (0 erreur),
+`flutter test`, tenter `flutter build apk --debug`, documenter la limite iOS sur
+Windows. **Sans** développer les écrans MVP ni le paiement mobile réel.
 
 ## 2. Environnement constaté
 
 | Élément | État |
 |---|---|
-| OS | Windows 11 |
-| **Flutter** | ❌ **absent** (aucun `flutter` dans le PATH, aucun `flutter.bat` trouvé, `FLUTTER_ROOT` vide) |
-| **Dart** (standalone) | ❌ absent (fourni avec Flutter) |
-| **Android SDK** | ❌ absent (`ANDROID_HOME` / `ANDROID_SDK_ROOT` vides, pas de SDK par défaut) |
-| Scaffold PHASE 65 | ✅ intact (32 fichiers `.dart` : app/core/features/shared, `pubspec.yaml`, `main.dart`, README) |
-| `android/` et `ios/` | ❌ pas encore générés (nécessitent `flutter create`) |
+| OS | Windows 11 Pro (26200) |
+| **Flutter** | ✅ 3.44.6 (channel stable) |
+| **Dart** | ✅ 3.12.2 |
+| **Android toolchain** | ✅ Android SDK 36.0.0, licences acceptées |
+| Chrome / web | ✅ dispo |
+| **Visual Studio (desktop Windows)** | ⚠️ composants C++ manquants — **non bloquant pour le mobile** (ColiGo = Android/iOS) |
+| Appareils | ✅ 3 disponibles (dont web + Windows) |
+| Scaffold PHASE 65 | ✅ intact (32 fichiers `.dart`, `main.dart` préservé) |
 
 ## 3. Résultats des étapes (honnêtes)
 
 | Étape | Commande | Résultat |
 |---|---|---|
-| Flutter installé | `flutter --version` | ❌ non installé |
-| Dart installé | `dart --version` | ❌ non installé |
-| `android/` généré | `flutter create --platforms=android,ios …` | ⛔ non exécuté (Flutter absent) |
-| `ios/` généré | idem | ⛔ non exécuté |
-| `pub get` | `flutter pub get` | ⛔ non exécuté |
-| **`analyze`** | `flutter analyze` | ⛔ **non exécuté — aucun résultat de compilation revendiqué** |
-| `test` | `flutter test` | ⛔ non exécuté |
-| build APK debug | `flutter build apk --debug` | ⛔ non exécuté (Flutter + Android SDK absents) |
-| iOS | — | ⛔ impossible sur Windows (macOS + Xcode requis) |
+| Working tree initial | `git status` | ✅ clean |
+| Flutter | `flutter --version` | ✅ 3.44.6 |
+| Dart | `dart --version` | ✅ 3.12.2 |
+| `android/` généré | `flutter create --platforms=android,ios --org com.coligo --project-name coligo_mobile .` | ✅ créé |
+| `ios/` généré | idem | ✅ créé |
+| Scaffold préservé | `git status` (fichiers suivis) | ✅ aucun fichier PHASE 65 écrasé |
+| `pub get` | `flutter pub get` | ✅ OK (après correctifs, §4) |
+| **`analyze`** | `flutter analyze` | ✅ **No issues found (0 erreur, 0 warning)** |
+| `test` | `flutter test` | ✅ **All tests passed** (1 smoke test) |
+| build APK debug | `flutter build apk --debug` | ⚠️ **échec OOM du daemon Gradle** (mémoire hôte, pas le code) — §7 |
+| iOS | — | ⛔ **impossible sur Windows** (macOS + Xcode requis) — §8 |
 
-> ⚠️ **Rien n'a été compilé.** Le scaffold reste « écrit à la main » et devra être
-> validé par `flutter analyze` une fois Flutter installé (PHASE 66 à relancer).
+## 4. Corrections appliquées (dans le périmètre `apps/mobile/**`)
 
-## 4. Corrections appliquées
+1. **`intl` incompatible** — `pubspec.yaml` : `intl: ^0.19.0` → **`^0.20.2`**.
+   `flutter_localizations` (SDK) épingle `intl 0.20.2` ; l'ancienne contrainte
+   faisait échouer la résolution.
 
-**Aucune.** Le code du scaffold n'a **pas** été modifié (impossible de compiler
-pour valider une correction ; le « Cas B » interdit de toucher au code à l'aveugle).
+2. **Package d'icônes obsolète → incompatible** — `lucide_icons: ^0.257.0` →
+   **`lucide_icons_flutter: ^3.1.15`**. `lucide_icons` (non maintenu) étend
+   `IconData`, devenue **classe `final`** en Flutter 3.44 → **erreur de
+   compilation** (`flutter test`/`build`). Le package maintenu expose la **même
+   API** `LucideIcons.<nom>` : seul le **chemin d'import** a changé dans les
+   17 fichiers concernés. Les 15 icônes utilisées (bell, calendar, chevronRight,
+   edit, home, lifeBuoy, logOut, messageSquare, navigation, package, scale,
+   shieldCheck, user, userPlus, wallet) existent toutes dans la nouvelle version.
 
-## 5. Installation requise (Windows) — à faire par le fondateur
+3. **Icône `LucideIcons.route` inexistante** — remplacée par
+   **`LucideIcons.navigation`** (sémantique « trajets/itinéraire ») dans
+   `main_shell.dart`, `home_screen.dart`, `marketplace_screens.dart`,
+   `create_trip_screen.dart`, `trips_screen.dart`.
 
-### 5.1 Flutter SDK
-1. Télécharger le zip stable : https://docs.flutter.dev/get-started/install/windows
-2. Extraire dans un chemin **sans espace ni droits admin**, ex. `C:\src\flutter`
-   (éviter `C:\Program Files`).
-3. Ajouter `C:\src\flutter\bin` au **PATH** utilisateur.
-4. **Fermer puis rouvrir PowerShell** (indispensable pour recharger le PATH).
-5. Vérifier :
-   ```powershell
-   flutter --version
-   dart --version
-   flutter doctor
-   ```
+4. **`CardTheme` → `CardThemeData`** (`theme.dart`) — l'API `ThemeData.cardTheme`
+   attend désormais `CardThemeData` (Flutter ≥ 3.27).
 
-### 5.2 Android (pour builder/tester sur Android)
-1. Installer **Android Studio** (inclut le SDK + un émulateur).
-2. Ouvrir Android Studio → SDK Manager : installer un **Android SDK Platform**
-   récent + **Android SDK Command-line Tools**.
-3. Accepter les licences :
-   ```powershell
-   flutter doctor --android-licenses
-   ```
-4. Créer un **émulateur** (AVD) ou brancher un appareil (débogage USB activé).
+5. **`Color.withOpacity` déprécié** (`theme.dart`) — remplacé par
+   `.withValues(alpha: …)` (évite la perte de précision, plus de warning).
 
-### 5.3 iOS
-- **Impossible sur Windows.** Nécessite **macOS + Xcode** (CocoaPods, signature,
-  simulateur). L'architecture reste 100 % compatible iOS (aucun code Android-only).
+6. **Test par défaut cassé** — `test/widget_test.dart` généré par `flutter create`
+   référençait `MyApp` (compteur) inexistant. Réécrit en **smoke test** :
+   monte `ColiGoApp` dans un `ProviderScope`, **mocke le canal
+   `flutter_secure_storage`** (aucun token → session « non authentifiée »), et
+   vérifie qu'un `MaterialApp` se construit sans exception. `pumpAndSettle`
+   volontairement évité (le splash affiche un indicateur animé en continu).
 
-## 6. Procédure à exécuter APRÈS installation (relance de PHASE 66)
+7. **Heap Gradle** — `android/gradle.properties` : le template Flutter impose
+   `-Xmx8G`, qui **dépasse la RAM physique** de la machine (~8 Go) et fait
+   **planter le daemon Gradle** (OOM). Réduit à **`-Xmx1536m`** (largement
+   suffisant pour cette petite app). Voir §7.
 
-```powershell
-cd apps/mobile
+## 5. Configuration Android/iOS appliquée
 
-# 1) Générer android/ et ios/ SANS écraser lib/ ni pubspec :
-flutter create --platforms=android,ios --org com.coligo --project-name coligo_mobile .
-
-# 2) Récupérer les dépendances :
-flutter pub get
-
-# 3) Analyser (objectif : 0 erreur) :
-flutter analyze
-
-# 4) Tests (aucun test métier pour l'instant ; adapter/supprimer le widget test
-#    par défaut généré par flutter create s'il ne compile pas) :
-flutter test
-
-# 5) Build Android debug :
-flutter build apk --debug
-
-# 6) Premier run (émulateur Android → 10.0.2.2 pour joindre le backend local) :
-flutter run --dart-define=APP_ENV=local \
-  --dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1
-```
-
-> **Point de vigilance** `flutter create` : il peut vouloir (re)créer
-> `lib/main.dart`, `pubspec.yaml`, `analysis_options.yaml`, `.gitignore`,
-> `README.md`. **Vérifier le `git diff`** après la commande et **restaurer** les
-> versions PHASE 65 si écrasées :
-> ```powershell
-> git checkout -- apps/mobile/lib/main.dart apps/mobile/pubspec.yaml \
->   apps/mobile/analysis_options.yaml apps/mobile/README.md
-> ```
-> (Ne garder de `flutter create` que `android/` et `ios/`.)
-
-## 7. Ajustements probables au premier `analyze` (à surveiller)
-
-Le scaffold suit les APIs standard mais n'a pas pu être compilé ici. Points à
-vérifier selon la version exacte du SDK :
-- **`CardTheme`** (`theme.dart`) : déprécié au profit de `CardThemeData` en
-  Flutter ≥ 3.27 → remplacer si l'analyzer le signale en erreur.
-- **Noms d'icônes `lucide_icons`** : confirmer que chaque `LucideIcons.<nom>`
-  utilisé existe dans la version 0.257.0 (sinon remplacer par un équivalent).
-- **`WidgetStateProperty`** (`theme.dart`) : requiert Flutter ≥ 3.22 (garanti par
-  `sdk: '>=3.4.0'`).
-- Imports inutilisés éventuels (warnings, non bloquants).
-
-Ces ajustements sont **mineurs et attendus** pour un scaffold non compilé.
-
-## 8. Configuration Android/iOS (rappel PHASE 65)
-
-| Élément | Valeur cible |
+| Élément | Valeur |
 |---|---|
-| Android `applicationId` | `com.coligo.app` |
-| iOS `PRODUCT_BUNDLE_IDENTIFIER` | `com.coligo.app` |
-| Nom affiché | ColiGo |
-| Android `minSdk` | 21+ (défaut Flutter raisonnable) |
-| iOS deployment target | 12.0+ (défaut Flutter raisonnable) |
+| Android `applicationId` | **`com.coligo.app`** (`android/app/build.gradle.kts`) |
+| Android `namespace` | **`com.coligo.app`** + `MainActivity.kt` déplacée dans `com/coligo/app/` (cohérence avec `.MainActivity` du manifest) |
+| Android `android:label` | **ColiGo** |
+| iOS `PRODUCT_BUNDLE_IDENTIFIER` | **`com.coligo.app`** (+ `.RunnerTests`) |
+| iOS `CFBundleDisplayName` | **ColiGo** |
+| `minSdk` / target iOS | défauts Flutter (non modifiés) |
 
-## 9. Limites restantes
+## 6. Génération des plateformes — préservation du scaffold
 
-- Phase **bloquée** tant que Flutter n'est pas installé.
-- Build iOS impossible sur Windows (macOS + Xcode).
-- Android SDK aussi à installer pour builder/tester Android.
+`flutter create … .` a créé **uniquement** de nouveaux dossiers/fichiers
+(`android/`, `ios/`, `test/`, `.metadata`) et **n'a écrasé aucun fichier suivi**
+de la PHASE 65 (`git status` : aucun `lib/**` en « modifié » du fait de
+`flutter create` ; `main.dart`, `pubspec.yaml`, `analysis_options.yaml`,
+`README.md` intacts). Les modifications `lib/**` visibles ensuite proviennent
+**exclusivement** des correctifs §4 (imports d'icônes, thème).
 
-## 10. Prochaines étapes
+## 7. Build APK debug — blocage mémoire (pas un défaut de code)
 
-1. Installer Flutter (+ Android Studio/SDK) — §5.
-2. **Relancer PHASE 66** : `flutter create` → `pub get` → `analyze` (corriger les
-   ajustements §7) → `test` → `build apk --debug` → premier `run` Android.
-3. Puis PHASE 67+ : implémentation des écrans prioritaires sur le contrat API.
+Trois tentatives de `flutter build apk --debug`, chacune terminée par un crash
+JVM avec **`hs_err_pid*.log` : « There is insufficient memory for the Java
+Runtime Environment to continue » / `Out of Memory Error`**.
 
-## 11. Statut
+- Machine : **~8 Go de RAM totale**, **~0,4 à 1,5 Go libres** au moment des builds.
+- Tentative 1 (`-Xmx8G`, défaut template) : daemon Gradle crash immédiat (ne peut
+  pas réserver 8 Go).
+- Tentative 2 (`-Xmx2G`) : daemon démarre, puis crash de l'étape Dart
+  (`compileFlutterBuildDebug`, `0xC0000409`).
+- Tentative 3 (`-Xmx1G`, mémoire préalablement libérée) : progresse jusqu'à la
+  **compilation Java**, puis nouveau crash OOM du daemon.
 
-⛔ **PHASE 66 BLOQUÉE** — Flutter non installé. Scaffold PHASE 65 **intact**,
-aucun code modifié, aucun résultat de compilation revendiqué. À relancer après
-installation de Flutter + Android SDK.
+**Diagnostic :** la chaîne Gradle + AOT Dart + Kotlin/Java dépasse la mémoire
+libre de l'hôte. Le code Flutter est sain (`analyze` = 0 erreur, `test` = vert,
+les 3 tentatives échouent **de plus en plus tard** au fil de la libération de
+RAM). Ce n'est **pas** un problème de scaffold.
+
+**Résolution (à la charge de l'exploitant, hors code) :**
+- Fermer les autres applications avant le build (libérer la RAM), et/ou
+- augmenter la RAM / le fichier d'échange (swap) Windows, puis relancer :
+  ```powershell
+  cd apps/mobile
+  flutter build apk --debug
+  ```
+`gradle.properties` est déjà réglé à `-Xmx1536m` (au lieu de `-Xmx8G`) pour
+donner le maximum de chances sur une machine contrainte.
+
+## 8. iOS
+
+- **Non buildé** : impossible sur Windows (nécessite **macOS + Xcode** : CocoaPods,
+  signature, simulateur).
+- `ios/` **est bien généré** et versionné.
+- Le code Dart reste **100 % multiplateforme** (aucun code Android-only ; le
+  stockage sécurisé cible Keychain iOS / Keystore Android). **La compatibilité
+  iOS est préservée.**
+
+## 9. Tests
+
+- Aucun test métier créé (hors périmètre : ne pas développer l'app).
+- Le widget test par défaut a été **adapté** en un smoke test minimal et robuste
+  (§4.6) : `flutter test` → **All tests passed**.
+
+## 10. Limites restantes
+
+- **Build APK debug non abouti sur cette machine** (mémoire) — reproductible dès
+  que plus de RAM est disponible (§7).
+- **iOS** non buildable sur Windows (macOS + Xcode) — §8.
+- Warning `flutter doctor` sur Visual Studio desktop : **non bloquant** pour le
+  mobile.
+
+## 11. Prochaines étapes
+
+1. Rejouer `flutter build apk --debug` sur une machine/mémoire moins contrainte,
+   puis premier `flutter run` sur émulateur Android
+   (`--dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1`).
+2. iOS : `flutter build ios` / run sur **macOS + Xcode**.
+3. PHASE 67+ : implémentation des écrans prioritaires sur le contrat API
+   ([`mobile-api-contract.md`](./mobile-api-contract.md)).
+
+## 12. Statut
+
+✅ **PHASE 66-RETRY VALIDÉE** côté code : plateformes générées, scaffold
+préservé, `pub get` OK, **`analyze` 0 erreur**, **`test` vert**, identifiants
+`com.coligo.app` / affichage « ColiGo » en place, iOS généré et compatible.
+⚠️ Seul le **build APK debug** reste à finaliser sur une machine disposant de
+plus de mémoire (blocage environnement, non-code).
