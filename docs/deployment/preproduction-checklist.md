@@ -139,9 +139,13 @@ erreur, `test` 24/24 vert ; build APK non retenté) ✅ validée** → **PHASE 7
 (Portefeuille `GET /payments/me/wallet` lecture seule ; Notifications
 `GET /notifications/me` + marquage lu ; KYC statut `GET /kyc/me` ; Support liste
 + création `POST /support-tickets` ; Cadre légal statique MVP ; `analyze` 0
-erreur, `test` 31/31 vert ; build APK non retenté) ✅ validée** →
-**test visuel Android** (RAM) puis paiement mobile (Stripe + deep link) + upload
-KYC mobile → déploiement staging + écrans mobiles.
+erreur, `test` 31/31 vert ; build APK non retenté) ✅ validée** → **PHASE 71 (QA
+mobile complète backend local : 12 parcours revus code+contrat, endpoints
+reconfirmés, routage/parsing validés ; 1 correctif mineur libellés paiement ;
+`analyze` 0 erreur, `test` 35/35 vert ; QA réseau runtime à rejouer sur émulateur
+— CORS bloque Flutter Web ; build APK non retenté) ✅ validée** →
+**test visuel Android** (RAM) puis UI/UX premium + paiement mobile (Stripe + deep
+link) + upload KYC mobile → déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis
 > ET publie des trajets ; `sender`/`traveler` = rôles transactionnels, pas des

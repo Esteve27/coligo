@@ -2327,3 +2327,36 @@ et de la **procédure à relancer** après installation (`flutter create` → `p
 
 ⛔ **PHASE 66 BLOQUÉE** — à relancer après installation de Flutter. Aucun code
 modifié (docs uniquement).
+
+---
+
+# 39. QA MOBILE FLUTTER — PHASE 71 (2026-07-19)
+
+QA complète du MVP mobile (PHASES 67→70) au **niveau code + contrat**, backend lu
+en lecture seule. Détail : [`../mobile/phase-71-mobile-qa.md`](../mobile/phase-71-mobile-qa.md).
+
+## 39.1 Résultats
+
+| Élément | Résultat |
+|---|---|
+| Parcours revus (auth, compte, colis, trajets, marketplace, réservations, messages, wallet, notifications, KYC, support, legal) | ✅ 12/12 conformes |
+| Endpoints app ↔ backend | ✅ tous confirmés existants |
+| Routes de navigation | ✅ 17/17 valides, aucune boucle GoRouter |
+| Parsing JSON ↔ réponses réelles | ✅ conforme (tolérant aux champs absents) |
+| `flutter analyze` | ✅ 0 erreur |
+| `flutter test` | ✅ 35/35 vert |
+| `flutter build apk --debug` | ⏸️ non retenté (RAM) |
+
+## 39.2 Bugs
+
+- **BUG-71-01 (mineur, corrigé)** : libellés de paiement `requires_action` /
+  `cancelled` non traduits (snake_case brut dans le wallet) → labels FR/EN ajoutés
+  + test. Aucun bug **bloquant** trouvé.
+- Non bloquants documentés : badge KYC = instantané de session ; code mort
+  `placeholder_screen.dart` ; **CORS** bloque Flutter Web contre le backend local
+  (sans objet en natif).
+
+## 39.3 Statut
+
+✅ **PHASE 71 VALIDÉE** — QA code+contrat OK, 1 correctif mineur. QA réseau
+runtime à rejouer sur **émulateur Android** (test visuel dédié).

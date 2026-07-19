@@ -215,6 +215,10 @@ class AppStrings {
         return tr('Remboursé', 'Refunded');
       case 'failed':
         return tr('Échec du paiement', 'Payment failed');
+      case 'requires_action':
+        return tr('Action requise', 'Action required');
+      case 'cancelled':
+        return tr('Annulé', 'Cancelled');
       default:
         return status == null || status.isEmpty ? '—' : status;
     }
