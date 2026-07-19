@@ -8998,7 +8998,7 @@ body[data-coligo-language='en'] .role-quick-section-heading::after {
 .disputes-page .dispute-evidence-warning { color: #7c5310; font-size: .78rem; line-height: 1.5; margin: 0; }
 
 /* LOT 41-2 — wallet : versements réels, aucun virement automatique */
-.wallet-page .wallet-payouts-card { background: #fff; border: 1px solid rgba(2,132,199,.14); border-radius: 22px; display: grid; gap: 16px; margin-bottom: 22px; padding: 24px; }
+.wallet-page .wallet-payouts-card { background: #fff; border: 1px solid rgba(2,132,199,.14); border-radius: 22px; display: grid; gap: 16px; margin-top: 24px; margin-bottom: 22px; padding: 24px; }
 .wallet-page .wallet-payouts-head h2 { color: #061a3a; font-size: 1.1rem; margin: 0 0 6px; }
 .wallet-page .wallet-payouts-head p { color: #5d7090; font-size: .85rem; line-height: 1.55; margin: 0; }
 .wallet-page .wallet-payouts-summary { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0,1fr)); }
