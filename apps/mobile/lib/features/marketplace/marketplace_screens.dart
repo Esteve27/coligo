@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/network/api_exception.dart';
+import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/models/parcel.dart';
+import '../../shared/models/trip.dart';
 import '../../shared/widgets/state_views.dart';
 import '../parcels/widgets/parcel_card.dart';
 import '../trips/widgets/trip_card.dart';
 
 /// Trouver des voyageurs (trajets publiés par les autres membres).
-/// Réf. web `/travelers`. **Aucune réservation ici** (PHASE 69).
+/// Réf. web `/travelers`. Réservation possible : l'expéditeur choisit l'un de
+/// ses colis publiés pour ce trajet (`POST /bookings`). **Aucun paiement ici.**
 class TravelersScreen extends ConsumerStatefulWidget {
   const TravelersScreen({super.key});
 
@@ -67,7 +74,9 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
                           itemBuilder: (_, i) => TripCard(
                             trip: filtered[i],
                             showTraveler: true,
-                            trailing: const _BookingSoonButton(),
+                            trailing: _BookButton(
+                              onPressed: () => _bookTrip(filtered[i]),
+                            ),
                           ),
                         ),
                 ),
@@ -78,10 +87,122 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
       ),
     );
   }
+
+  /// Réserve un trajet : l'utilisateur (expéditeur) choisit l'un de ses colis
+  /// **publiés**, puis `POST /bookings { parcelId, tripId }`. Aucun paiement.
+  Future<void> _bookTrip(Trip trip) async {
+    final s = AppStrings.of(context);
+    final parcels = await ref.read(myPublishedParcelsProvider.future);
+    if (!mounted) return;
+
+    if (parcels.isEmpty) {
+      _snack(s.noPublishedParcels);
+      return;
+    }
+
+    final selected = await showModalBottomSheet<Parcel>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _ParcelPickerSheet(parcels: parcels),
+    );
+    if (selected == null || !mounted) return;
+
+    try {
+      await ref
+          .read(bookingServiceProvider)
+          .create(parcelId: selected.id, tripId: trip.id);
+      // Effets de bord backend : capacité du trajet ↓, colis → booked.
+      ref.invalidate(myBookingsProvider);
+      ref.invalidate(marketplaceTripsProvider);
+      ref.invalidate(myParcelsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(s.bookingCreated),
+          backgroundColor: ColiGoTheme.success,
+          action: SnackBarAction(
+            label: s.viewMyBookings,
+            textColor: Colors.white,
+            onPressed: () => context.push('/bookings'),
+          ),
+        ));
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack(s.tr('Une erreur est survenue.', 'Something went wrong.'));
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Feuille de sélection d'un colis publié pour réserver un trajet.
+class _ParcelPickerSheet extends StatelessWidget {
+  const _ParcelPickerSheet({required this.parcels});
+
+  final List<Parcel> parcels;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Text(
+              s.chooseParcel,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: ColiGoTheme.textStrong,
+              ),
+            ),
+          ),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: parcels.length,
+              separatorBuilder: (_, __) =>
+                  const Divider(height: 1, color: ColiGoTheme.border),
+              itemBuilder: (_, i) {
+                final p = parcels[i];
+                return ListTile(
+                  leading: const Icon(LucideIcons.package,
+                      color: ColiGoTheme.primary),
+                  title: Text(
+                    p.title?.isNotEmpty == true ? p.title! : s.navParcels,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${Fmt.weightKg(p.weightKg)} · '
+                    '${Fmt.route(p.departureCity, p.departureCountry, p.arrivalCity, p.arrivalCountry)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.of(context).pop(p),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
 }
 
 /// Trouver des expéditeurs (colis publiés par les autres membres).
-/// Réf. web `/senders`. **Aucune réservation ici** (PHASE 69).
+/// Réf. web `/senders`. **Pas de réservation ici** : côté backend, seule
+/// l'expéditeur du colis peut créer la réservation (voyageur → action neutre).
 class SendersScreen extends ConsumerStatefulWidget {
   const SendersScreen({super.key});
 
@@ -137,7 +258,7 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
                           itemCount: filtered.length,
                           itemBuilder: (_, i) => ParcelCard(
                             parcel: filtered[i],
-                            trailing: const _BookingSoonButton(),
+                            trailing: const _SenderInfoButton(),
                           ),
                         ),
                 ),
@@ -242,21 +363,44 @@ class _Dropdown extends StatelessWidget {
   }
 }
 
-/// Action marketplace neutre : la réservation arrive en PHASE 69.
-class _BookingSoonButton extends StatelessWidget {
-  const _BookingSoonButton();
+/// Bouton « Réserver » (marketplace voyageurs) — ouvre le choix d'un colis.
+class _BookButton extends StatelessWidget {
+  const _BookButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+      icon: const Icon(LucideIcons.calendarPlus, size: 16),
+      label: Text(s.book),
+    );
+  }
+}
+
+/// Action neutre sur la marketplace expéditeurs : la réservation est initiée par
+/// l'expéditeur du colis (règle backend), pas par le voyageur qui consulte.
+class _SenderInfoButton extends StatelessWidget {
+  const _SenderInfoButton();
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return OutlinedButton.icon(
-      onPressed: null, // réservation implémentée en PHASE 69
+      onPressed: () => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(s.bookingUnavailableForTraveler)),
+        ),
       style: OutlinedButton.styleFrom(
         foregroundColor: ColiGoTheme.textMuted,
         minimumSize: const Size(0, 40),
       ),
-      icon: const Icon(LucideIcons.clock, size: 16),
-      label: Text(s.bookingSoon),
+      icon: const Icon(LucideIcons.info, size: 16),
+      label: Text(s.viewDetails),
     );
   }
 }

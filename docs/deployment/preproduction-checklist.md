@@ -132,6 +132,11 @@ colis + Créer colis `POST /parcels`, Mes trajets + Créer trajet `POST /trips`
 avec gestion 403 KYC, marketplace voyageurs/expéditeurs `GET /trips`|`GET
 /parcels` + filtres pays ; filtrage « mien » côté client faute d'endpoint scopé ;
 `analyze` 0 erreur, `test` 18/18 vert ; build APK non retenté) ✅ validée** →
+**PHASE 69 (réservations `GET /bookings` + détail/suivi `GET /bookings/:id` +
+création `POST /bookings` depuis la marketplace voyageurs **sans paiement** ;
+messagerie conversations + envoi `GET`/`POST /messaging/...` ; `analyze` 0
+erreur, `test` 24/24 vert ; build APK non retenté) ✅ validée** →
+**test visuel Android** (RAM) puis paiement mobile (Stripe + deep link) →
 déploiement staging + écrans mobiles.
 
 > **Modèle compte unique (PHASE 64-B) :** un seul compte ColiGo envoie des colis

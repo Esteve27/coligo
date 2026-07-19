@@ -168,13 +168,17 @@ class AppStrings {
   String get positiveNumberError =>
       tr('Entrez un nombre valide.', 'Enter a valid number.');
 
-  // Statuts (colis / trajets).
+  // Statuts (colis / trajets / réservations).
   String statusLabel(String? status) {
     switch (status) {
       case 'draft':
         return tr('Brouillon', 'Draft');
       case 'published':
         return tr('Publié', 'Published');
+      case 'pending':
+        return tr('En attente', 'Pending');
+      case 'accepted':
+        return tr('Acceptée', 'Accepted');
       case 'matched':
         return tr('Apparié', 'Matched');
       case 'booked':
@@ -195,6 +199,76 @@ class AppStrings {
         return status == null || status.isEmpty ? '—' : status;
     }
   }
+
+  /// Statut de paiement d'une réservation (affichage seul, aucune action).
+  String paymentStatusLabel(String? status) {
+    switch (status) {
+      case 'unpaid':
+        return tr('Non payé', 'Unpaid');
+      case 'pending':
+        return tr('Paiement en cours', 'Payment pending');
+      case 'paid':
+        return tr('Payé', 'Paid');
+      case 'released':
+        return tr('Versé', 'Released');
+      case 'refunded':
+        return tr('Remboursé', 'Refunded');
+      case 'failed':
+        return tr('Échec du paiement', 'Payment failed');
+      default:
+        return status == null || status.isEmpty ? '—' : status;
+    }
+  }
+
+  // Réservations.
+  String get noBookingsTitle => tr('Aucune réservation', 'No bookings yet');
+  String get noBookingsSubtitle => tr(
+        'Vos réservations apparaîtront ici. Réservez un trajet depuis « Trouver des voyageurs ».',
+        'Your bookings will appear here. Book a trip from “Find travelers”.',
+      );
+  String get bookingRef => tr('Référence', 'Reference');
+  String get amount => tr('Montant', 'Amount');
+  String get travelerPayout => tr('Versement voyageur', 'Traveler payout');
+  String get paymentStatus => tr('Paiement', 'Payment');
+  String get bookingSummary => tr('Résumé', 'Summary');
+  String get parcelSection => tr('Colis', 'Parcel');
+  String get tripSection => tr('Trajet', 'Trip');
+  String get tracking => tr('Suivi', 'Tracking');
+  String get pickupCode => tr('Code de remise', 'Pickup code');
+  String get deliveryCode => tr('Code de livraison', 'Delivery code');
+  String get openConversation =>
+      tr('Ouvrir la conversation', 'Open conversation');
+
+  // Réservation depuis la marketplace.
+  String get book => tr('Réserver', 'Book');
+  String get chooseParcel =>
+      tr('Choisir un colis à envoyer', 'Choose a parcel to send');
+  String get noPublishedParcels => tr(
+        'Publiez d’abord un colis pour pouvoir réserver ce trajet.',
+        'Publish a parcel first to book this trip.',
+      );
+  String get bookingCreated => tr('Réservation créée.', 'Booking created.');
+  String get viewMyBookings =>
+      tr('Voir mes réservations', 'View my bookings');
+  String get bookingUnavailableForTraveler => tr(
+        'La réservation est initiée par l’expéditeur du colis.',
+        'Bookings are initiated by the parcel sender.',
+      );
+
+  // Messagerie.
+  String get noConversationsTitle =>
+      tr('Aucune conversation', 'No conversations');
+  String get noConversationsSubtitle => tr(
+        'Vos échanges liés aux réservations apparaîtront ici.',
+        'Your booking-related chats will appear here.',
+      );
+  String get noMessagesYet => tr(
+        'Aucun message. Écrivez le premier.',
+        'No messages yet. Send the first one.',
+      );
+  String get messageHint => tr('Votre message…', 'Your message…');
+  String get send => tr('Envoyer', 'Send');
+  String get conversation => tr('Conversation', 'Conversation');
 
   // Divers.
   String get retry => tr('Réessayer', 'Retry');

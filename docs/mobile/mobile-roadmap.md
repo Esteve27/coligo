@@ -1,6 +1,6 @@
 # ColiGo — Feuille de route mobile (Flutter)
 
-**Mis à jour :** 2026-07-19 (PHASE 68).
+**Mis à jour :** 2026-07-19 (PHASE 69).
 
 Réf. : [`phase-65-flutter-architecture.md`](./phase-65-flutter-architecture.md) ·
 [`mobile-api-contract.md`](./mobile-api-contract.md).
@@ -18,7 +18,7 @@ visuelle. Android **et** iOS dès la conception.
 | **66** | `flutter create` (android/ios) · `pub get` · **`analyze` 0 erreur** · `test` vert · correctifs de version (intl, icônes Lucide, CardThemeData) · identifiants `com.coligo.app` | ✅ **validée** — build APK debug ⚠️ bloqué par la **RAM de la machine** (OOM Gradle, non-code), à relancer avec plus de mémoire ; iOS non buildable sur Windows. Voir [`phase-66`](./phase-66-flutter-install-analyze.md) |
 | **67** | Auth mobile complet : **login** + **register** (auto-login) + **restauration de session** + **refresh 401** + **logout** ; **Compte** (infos + badge KYC) ; **Modifier mes informations** (`PATCH /users/:id`) ; navigation protégée | ✅ **validée** — `analyze` 0 erreur, `test` vert (9 tests). Build APK debug **non retenté** (RAM machine). Voir [`phase-67`](./phase-67-auth-account.md) |
 | **68** | **Mes colis** + **Créer un colis** (`POST /parcels`) · **Mes trajets** + **Créer un trajet** (`POST /trips`, gestion 403 KYC) · **Marketplace** voyageurs/expéditeurs (`GET /trips`, `GET /parcels`) avec filtres pays ; états loading/empty/error | ✅ **validée** — `analyze` 0 erreur, `test` 18/18 vert. Filtrage « mien » côté client (pas d'endpoint scopé). Build APK **non retenté** (RAM). Voir [`phase-68`](./phase-68-parcels-trips-marketplace.md) |
-| **69** | Mes réservations (workflow booking → suivi) + Messages | ⬜ |
+| **69** | **Mes réservations** (`GET /bookings`) + **détail/suivi** (`GET /bookings/:id`, timeline) · **création de réservation** depuis la marketplace voyageurs (`POST /bookings`, sans paiement) · **Messages** conversations + fil + **envoi** (`GET`/`POST /messaging/...`) | ✅ **validée** — `analyze` 0 erreur, `test` 24/24 vert. Lecture seule côté suivi/paiement ; réservation active hors checkout. Build APK **non retenté** (RAM). Voir [`phase-69`](./phase-69-bookings-tracking-messages.md) |
 | **70** | Portefeuille · Notifications · KYC (upload) · Support · Legal | ⬜ |
 | **Paiement** | Checkout mobile + retour **deep link** (`coligo://payment/...`) + webhook (source de vérité) | ⬜ |
 | **iOS** | Build + tests sur **macOS + Xcode** (impossible sur Windows) | ⬜ |

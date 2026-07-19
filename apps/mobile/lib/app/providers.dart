@@ -6,8 +6,13 @@ import '../core/network/api_client.dart';
 import '../core/storage/secure_storage.dart';
 import '../features/auth/auth_service.dart';
 import '../features/auth/session_controller.dart';
+import '../features/bookings/booking_service.dart';
+import '../features/messages/message_service.dart';
 import '../features/parcels/parcel_service.dart';
 import '../features/trips/trip_service.dart';
+import '../shared/models/booking.dart';
+import '../shared/models/conversation.dart';
+import '../shared/models/message.dart';
 import '../shared/models/parcel.dart';
 import '../shared/models/trip.dart';
 
@@ -81,4 +86,43 @@ final marketplaceParcelsProvider =
   final userId = ref.watch(sessionProvider).user?.id;
   final all = await ref.watch(parcelServiceProvider).list();
   return all.where((p) => p.senderId != userId).toList();
+});
+
+/// Services réservations / messagerie (appels API réels).
+final bookingServiceProvider =
+    Provider<BookingService>((ref) => BookingService(ref.watch(apiClientProvider)));
+
+final messageServiceProvider =
+    Provider<MessageService>((ref) => MessageService(ref.watch(apiClientProvider)));
+
+/// Mes réservations (`GET /bookings`, déjà scopé au compte côté backend).
+final myBookingsProvider =
+    FutureProvider.autoDispose<List<Booking>>((ref) async {
+  return ref.watch(bookingServiceProvider).list();
+});
+
+/// Détail d'une réservation (`GET /bookings/:id`).
+final bookingDetailProvider =
+    FutureProvider.autoDispose.family<Booking, String>((ref, id) async {
+  return ref.watch(bookingServiceProvider).getOne(id);
+});
+
+/// Mes conversations (`GET /messaging/conversations`).
+final conversationsProvider =
+    FutureProvider.autoDispose<List<Conversation>>((ref) async {
+  return ref.watch(messageServiceProvider).conversations();
+});
+
+/// Messages d'une réservation (`GET /messaging/bookings/:id/messages`).
+final conversationMessagesProvider =
+    FutureProvider.autoDispose.family<List<Message>, String>((ref, bookingId) async {
+  return ref.watch(messageServiceProvider).messages(bookingId);
+});
+
+/// Colis **publiés** m'appartenant (candidats à une réservation depuis la
+/// marketplace voyageurs). Dérivé de [myParcelsProvider].
+final myPublishedParcelsProvider =
+    FutureProvider.autoDispose<List<Parcel>>((ref) async {
+  final mine = await ref.watch(myParcelsProvider.future);
+  return mine.where((p) => p.status == 'published').toList();
 });

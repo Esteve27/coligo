@@ -6,15 +6,18 @@ import '../features/account/edit_account_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/session_controller.dart';
+import '../features/bookings/booking_detail_screen.dart';
 import '../features/bookings/bookings_screen.dart';
 import '../features/kyc/kyc_screen.dart';
 import '../features/legal/legal_screen.dart';
 import '../features/marketplace/marketplace_screens.dart';
+import '../features/messages/conversation_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/parcels/create_parcel_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/trips/create_trip_screen.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../shared/models/conversation.dart';
 import 'main_shell.dart';
 import 'providers.dart';
 import 'theme.dart';
@@ -54,6 +57,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           builder: (_, __) => const EditAccountScreen()),
       GoRoute(path: '/wallet', builder: (_, __) => const WalletScreen()),
       GoRoute(path: '/bookings', builder: (_, __) => const BookingsScreen()),
+      GoRoute(
+        path: '/bookings/:id',
+        builder: (_, state) =>
+            BookingDetailScreen(bookingId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/messages/:bookingId',
+        builder: (_, state) {
+          final conv = state.extra is Conversation
+              ? state.extra as Conversation
+              : null;
+          return ConversationScreen(
+            bookingId: state.pathParameters['bookingId']!,
+            title: conv?.otherUserName,
+          );
+        },
+      ),
       GoRoute(
           path: '/notifications',
           builder: (_, __) => const NotificationsScreen()),

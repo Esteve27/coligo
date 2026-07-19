@@ -1,23 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/widgets/placeholder_screen.dart';
+import '../../shared/widgets/state_views.dart';
+import 'widgets/booking_card.dart';
 
-/// Mes réservations (workflow booking → paiement → suivi). Réf. web : `/bookings`.
-class BookingsScreen extends StatelessWidget {
+/// Mes réservations — `GET /bookings` (déjà scopé au compte). Lecture seule :
+/// aucune action de paiement dans cette phase. Réf. web `/bookings`.
+class BookingsScreen extends ConsumerWidget {
   const BookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
-    return PlaceholderScreen(
-      title: s.bookings,
-      subtitle: s.tr(
-        'Suivi de vos réservations et paiements. (Réf. web /bookings)',
-        'Track your bookings and payments. (Web ref /bookings)',
+    final bookings = ref.watch(myBookingsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(s.bookings)),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(myBookingsProvider.future),
+        child: bookings.when(
+          loading: () => const LoadingView(),
+          error: (_, __) => ErrorStateView(
+            message: s.loadError,
+            onRetry: () => ref.invalidate(myBookingsProvider),
+          ),
+          data: (items) {
+            if (items.isEmpty) {
+              return RefreshableCenter(
+                child: EmptyStateView(
+                  icon: LucideIcons.calendar,
+                  title: s.noBookingsTitle,
+                  subtitle: s.noBookingsSubtitle,
+                  actionLabel: s.findTravelers,
+                  onAction: () => context.push('/travelers'),
+                ),
+              );
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              itemCount: items.length,
+              itemBuilder: (_, i) => BookingCard(
+                booking: items[i],
+                onTap: () => context.push('/bookings/${items[i].id}'),
+              ),
+            );
+          },
+        ),
       ),
-      icon: LucideIcons.calendar,
     );
   }
 }
