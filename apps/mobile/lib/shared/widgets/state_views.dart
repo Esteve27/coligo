@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
 import '../i18n/app_strings.dart';
+import '../ui/coligo_empty.dart';
 
 /// Enveloppe un contenu centré tout en restant « pull-to-refresh »-able même
 /// quand il ne remplit pas l'écran (états vide / erreur dans un RefreshIndicator).
@@ -29,14 +30,19 @@ class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: Padding(
-        padding: EdgeInsets.all(48),
-        child: CircularProgressIndicator(),
-      ));
+  Widget build(BuildContext context) => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(48),
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
+        ),
+      );
 }
 
-/// État vide professionnel : icône, titre, sous-titre, action optionnelle.
+/// État vide premium (délègue au design system).
 class EmptyStateView extends StatelessWidget {
   const EmptyStateView({
     super.key,
@@ -54,50 +60,16 @@ class EmptyStateView extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: const Color(0xFFEAF4FF),
-              child: Icon(icon, color: ColiGoTheme.primary, size: 30),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: ColiGoTheme.textStrong,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: ColiGoTheme.textMuted,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ColigoEmptyState(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
 }
 
-/// État d'erreur avec bouton « Réessayer ».
+/// État d'erreur premium avec bouton « Réessayer ».
 class ErrorStateView extends StatelessWidget {
   const ErrorStateView({super.key, required this.message, required this.onRetry});
 
@@ -109,15 +81,19 @@ class ErrorStateView extends StatelessWidget {
     final s = AppStrings.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircleAvatar(
-              radius: 30,
-              backgroundColor: Color(0xFFFDECEC),
-              child: Icon(LucideIcons.triangleAlert,
-                  color: ColiGoTheme.danger, size: 28),
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: ColiGoTheme.danger.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(LucideIcons.triangleAlert,
+                  color: ColiGoTheme.danger, size: 34),
             ),
             const SizedBox(height: 18),
             Text(
@@ -132,6 +108,10 @@ class ErrorStateView extends StatelessWidget {
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: onRetry,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+              ),
               icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text(s.retry),
             ),

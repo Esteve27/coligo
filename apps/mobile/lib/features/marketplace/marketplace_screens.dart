@@ -11,6 +11,7 @@ import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/parcel.dart';
 import '../../shared/models/trip.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
 import '../parcels/widgets/parcel_card.dart';
 import '../trips/widgets/trip_card.dart';
@@ -35,10 +36,18 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
     final trips = ref.watch(marketplaceTripsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.findTravelers)),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(marketplaceTripsProvider.future),
-        child: trips.when(
+      body: Column(children: [
+        ColigoGradientHeader(
+          title: s.findTravelers,
+          subtitle: s.tr('Trajets disponibles pour transporter votre colis.',
+              'Available trips to carry your parcel.'),
+          showBack: true,
+          leadingIcon: LucideIcons.navigation,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(marketplaceTripsProvider.future),
+            child: trips.when(
           loading: () => const LoadingView(),
           error: (_, __) => ErrorStateView(
             message: s.loadError,
@@ -83,8 +92,10 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
               ],
             );
           },
+            ),
+          ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -220,10 +231,18 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
     final parcels = ref.watch(marketplaceParcelsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.findSenders)),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(marketplaceParcelsProvider.future),
-        child: parcels.when(
+      body: Column(children: [
+        ColigoGradientHeader(
+          title: s.findSenders,
+          subtitle: s.tr('Colis compatibles avec vos trajets.',
+              'Parcels matching your trips.'),
+          showBack: true,
+          leadingIcon: LucideIcons.package,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(marketplaceParcelsProvider.future),
+            child: parcels.when(
           loading: () => const LoadingView(),
           error: (_, __) => ErrorStateView(
             message: s.loadError,
@@ -265,8 +284,10 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
               ],
             );
           },
+            ),
+          ),
         ),
-      ),
+      ]),
     );
   }
 }
@@ -303,9 +324,12 @@ class _CountryFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
       child: Row(
         children: [
+          const Icon(LucideIcons.slidersHorizontal,
+              size: 17, color: ColiGoTheme.primary),
+          const SizedBox(width: 10),
           Expanded(
             child: _Dropdown(
               label: s.tr('Départ', 'From'),
@@ -315,7 +339,7 @@ class _CountryFilterBar extends StatelessWidget {
               onChanged: onDeparture,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: _Dropdown(
               label: s.tr('Arrivée', 'To'),

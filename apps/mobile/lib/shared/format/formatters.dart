@@ -28,6 +28,12 @@ class Fmt {
     return currency == null || currency.isEmpty ? s : '$s $currency';
   }
 
+  /// Lieu « Ville, Pays » à partir de fragments optionnels (« ? » si vide).
+  static String place(String? city, String? country) {
+    final v = [city, country].where(_ok).join(', ');
+    return v.isEmpty ? '?' : v;
+  }
+
   /// Route « Ville, Pays → Ville, Pays » à partir de fragments optionnels.
   static String route(String? fromCity, String? fromCountry, String? toCity,
       String? toCountry) {

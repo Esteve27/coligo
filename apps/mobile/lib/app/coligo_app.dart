@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../shared/ui/coligo_ui.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -27,6 +28,12 @@ class ColiGoApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      // Largeur de contenu bornée + centrée (desktop Chrome / grandes tablettes),
+      // plein écran sur mobile. Gouttières remplies par le fond ColiGo.
+      builder: (context, child) => ColoredBox(
+        color: ColiGoTheme.scaffoldBg,
+        child: ResponsiveCenter(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

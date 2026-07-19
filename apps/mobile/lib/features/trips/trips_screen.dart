@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
 import 'widgets/trip_card.dart';
 
@@ -20,48 +21,50 @@ class TripsScreen extends ConsumerWidget {
     final trips = ref.watch(myTripsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.navTrips),
-        actions: [
-          IconButton(
-            tooltip: s.createTrip,
-            icon: const Icon(LucideIcons.plus),
-            onPressed: () => context.push('/trips/new'),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/trips/new'),
         icon: const Icon(LucideIcons.plus),
         label: Text(s.createTrip),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myTripsProvider.future),
-        child: trips.when(
-          loading: () => const LoadingView(),
-          error: (_, __) => ErrorStateView(
-            message: s.loadError,
-            onRetry: () => ref.invalidate(myTripsProvider),
+      body: Column(
+        children: [
+          ColigoGradientHeader(
+            title: s.navTrips,
+            subtitle: s.tr('Vos trajets publiés et l’espace disponible.',
+                'Your published trips and available space.'),
+            leadingIcon: LucideIcons.navigation,
           ),
-          data: (items) {
-            if (items.isEmpty) {
-              return RefreshableCenter(
-                child: EmptyStateView(
-                  icon: LucideIcons.navigation,
-                  title: s.noTripsTitle,
-                  subtitle: s.noTripsSubtitle,
-                  actionLabel: s.createTrip,
-                  onAction: () => context.push('/trips/new'),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(myTripsProvider.future),
+              child: trips.when(
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
+                  onRetry: () => ref.invalidate(myTripsProvider),
                 ),
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: items.length,
-              itemBuilder: (_, i) => TripCard(trip: items[i]),
-            );
-          },
-        ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return RefreshableCenter(
+                      child: EmptyStateView(
+                        icon: LucideIcons.navigation,
+                        title: s.noTripsTitle,
+                        subtitle: s.noTripsSubtitle,
+                        actionLabel: s.createTrip,
+                        onAction: () => context.push('/trips/new'),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) => TripCard(trip: items[i]),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

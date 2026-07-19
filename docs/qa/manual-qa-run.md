@@ -2360,3 +2360,23 @@ en lecture seule. Détail : [`../mobile/phase-71-mobile-qa.md`](../mobile/phase-
 
 ✅ **PHASE 71 VALIDÉE** — QA code+contrat OK, 1 correctif mineur. QA réseau
 runtime à rejouer sur **émulateur Android** (test visuel dédié).
+
+---
+
+# 40. REFONTE UI/UX MOBILE — PHASE 72 (2026-07-19)
+
+Refonte visuelle premium (UI/UX uniquement) alignée sur le web ColiGo. Détail :
+[`../mobile/phase-72-mobile-ui-ux-premium.md`](../mobile/phase-72-mobile-ui-ux-premium.md).
+
+| Élément | Résultat |
+|---|---|
+| Design system `lib/shared/ui/` créé | ✅ 13 composants + barrel |
+| Thème global enrichi + largeur responsive | ✅ |
+| Écrans redesignés | ✅ tous (accueil, compte, colis/trajets, marketplace, réservations, messages, wallet, notifications, KYC, support, legal, auth) |
+| Logique / routes / endpoints | ✅ **inchangés** |
+| Dépendances ajoutées | ✅ **aucune** |
+| Code mort supprimé | ✅ `button_spinner`, `placeholder_screen`, `comingSoon` |
+| `flutter analyze` / `flutter test` | ✅ 0 erreur / 35/35 vert |
+| `flutter build apk --debug` | ⏸️ non retenté (RAM) |
+
+**À faire :** test visuel (Chrome / émulateur Android) pour valider le rendu.

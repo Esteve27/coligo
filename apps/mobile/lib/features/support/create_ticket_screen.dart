@@ -7,7 +7,7 @@ import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/support_ticket.dart';
-import '../../shared/widgets/button_spinner.dart';
+import '../../shared/ui/coligo_ui.dart';
 
 /// Création d'un ticket de support — `POST /support-tickets`.
 class CreateTicketScreen extends ConsumerStatefulWidget {
@@ -137,12 +137,12 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               decoration: InputDecoration(labelText: s.supportMessage),
               validator: (v) => (v ?? '').trim().isEmpty ? s.fieldRequired : null,
             ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? ButtonSpinner(label: s.tr('Envoi...', 'Sending...'))
-                  : Text(s.sendTicket),
+            const SizedBox(height: 16),
+            ColigoPrimaryButton(
+              label: s.sendTicket,
+              loading: _loading,
+              loadingLabel: s.tr('Envoi...', 'Sending...'),
+              onPressed: _submit,
             ),
           ],
         ),

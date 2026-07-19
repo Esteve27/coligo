@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
@@ -8,7 +9,7 @@ import '../../core/network/api_exception.dart';
 import '../../shared/data/coligo_countries.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/create_parcel_request.dart';
-import '../../shared/widgets/button_spinner.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/country_city_field.dart';
 
 /// Envoyer un colis — appel API réel `POST /parcels`. Formulaire simple (pas de
@@ -257,12 +258,13 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
                 style: const TextStyle(fontSize: 13, color: ColiGoTheme.textMuted),
               ),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? ButtonSpinner(label: s.tr('Création...', 'Creating...'))
-                  : Text(s.createParcel),
+            const SizedBox(height: 20),
+            ColigoPrimaryButton(
+              label: s.createParcel,
+              icon: LucideIcons.packagePlus,
+              loading: _loading,
+              loadingLabel: s.tr('Création...', 'Creating...'),
+              onPressed: _submit,
             ),
           ],
         ),

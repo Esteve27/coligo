@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 
 /// Cadre légal & confidentialité — **contenu statique indicatif (MVP)**, aligné
 /// sur l'esprit du web. Non contractuel : à valider juridiquement avant
@@ -67,38 +68,30 @@ class LegalScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.legal)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF6E5),
-              borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
-              border: Border.all(color: const Color(0xFFF3D28A)),
-            ),
-            child: Row(
+          ColigoGradientHeader(
+            title: s.legal,
+            showBack: true,
+            leadingIcon: LucideIcons.scale,
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
               children: [
-                const Icon(LucideIcons.triangleAlert,
-                    size: 18, color: Color(0xFFB4791A)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    s.legalMvpDisclaimer,
-                    style: const TextStyle(
-                        color: Color(0xFF7A5410), fontSize: 12.5, height: 1.4),
-                  ),
+                ColigoInfoBanner(
+                  text: s.legalMvpDisclaimer,
+                  tone: ColigoBannerTone.warning,
                 ),
+                const SizedBox(height: 16),
+                ...sections.map((sec) => _LegalSection(
+                      icon: sec.$1,
+                      title: sec.$2,
+                      body: sec.$3,
+                    )),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          ...sections.map((sec) => _LegalSection(
-                icon: sec.$1,
-                title: sec.$2,
-                body: sec.$3,
-              )),
         ],
       ),
     );

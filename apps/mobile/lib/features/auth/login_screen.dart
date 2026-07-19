@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/widgets/button_spinner.dart';
+import '../../shared/ui/coligo_ui.dart';
 
 /// Connexion mobile — appel API réel vers `POST /auth/login`.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -63,59 +64,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.login)),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.zero,
           children: [
-            Text(
-              s.loginTitle,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: ColiGoTheme.textStrong,
+            ColigoAuthHeader(
+              title: s.loginTitle,
+              subtitle: s.tr('Connectez-vous pour continuer.',
+                  'Log in to continue.'),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              child: Column(
+                children: [
+                  ColigoSectionCard(
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          enabled: !_loading,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: s.email,
+                            prefixIcon: const Icon(LucideIcons.mail, size: 19),
+                          ),
+                          validator: (v) {
+                            final value = (v ?? '').trim();
+                            if (value.isEmpty) return s.fieldRequired;
+                            if (!value.contains('@') || !value.contains('.')) {
+                              return s.invalidEmail;
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _password,
+                          obscureText: true,
+                          enabled: !_loading,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _loading ? null : _submit(),
+                          decoration: InputDecoration(
+                            labelText: s.password,
+                            prefixIcon: const Icon(LucideIcons.lock, size: 19),
+                          ),
+                          validator: (v) =>
+                              (v ?? '').isEmpty ? s.fieldRequired : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  ColigoPrimaryButton(
+                    label: s.login,
+                    loading: _loading,
+                    loadingLabel: s.loggingIn,
+                    onPressed: _submit,
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed:
+                        _loading ? null : () => context.push('/register'),
+                    child: Text(s.noAccountYet),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              enabled: !_loading,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: s.email),
-              validator: (v) {
-                final value = (v ?? '').trim();
-                if (value.isEmpty) return s.fieldRequired;
-                if (!value.contains('@') || !value.contains('.')) {
-                  return s.invalidEmail;
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _password,
-              obscureText: true,
-              enabled: !_loading,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _loading ? null : _submit(),
-              decoration: InputDecoration(labelText: s.password),
-              validator: (v) =>
-                  (v ?? '').isEmpty ? s.fieldRequired : null,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? ButtonSpinner(label: s.loggingIn)
-                  : Text(s.login),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: _loading ? null : () => context.push('/register'),
-              child: Text(s.noAccountYet),
             ),
           ],
         ),

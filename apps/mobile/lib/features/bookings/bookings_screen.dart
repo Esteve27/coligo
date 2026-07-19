@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
 import 'widgets/booking_card.dart';
 
@@ -19,37 +20,49 @@ class BookingsScreen extends ConsumerWidget {
     final bookings = ref.watch(myBookingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.bookings)),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myBookingsProvider.future),
-        child: bookings.when(
-          loading: () => const LoadingView(),
-          error: (_, __) => ErrorStateView(
-            message: s.loadError,
-            onRetry: () => ref.invalidate(myBookingsProvider),
+      body: Column(
+        children: [
+          ColigoGradientHeader(
+            title: s.bookings,
+            subtitle: s.tr('Suivez l’avancement de vos échanges.',
+                'Track the progress of your exchanges.'),
+            showBack: true,
+            leadingIcon: LucideIcons.calendarCheck,
           ),
-          data: (items) {
-            if (items.isEmpty) {
-              return RefreshableCenter(
-                child: EmptyStateView(
-                  icon: LucideIcons.calendar,
-                  title: s.noBookingsTitle,
-                  subtitle: s.noBookingsSubtitle,
-                  actionLabel: s.findTravelers,
-                  onAction: () => context.push('/travelers'),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(myBookingsProvider.future),
+              child: bookings.when(
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
+                  onRetry: () => ref.invalidate(myBookingsProvider),
                 ),
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              itemCount: items.length,
-              itemBuilder: (_, i) => BookingCard(
-                booking: items[i],
-                onTap: () => context.push('/bookings/${items[i].id}'),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return RefreshableCenter(
+                      child: EmptyStateView(
+                        icon: LucideIcons.calendarCheck,
+                        title: s.noBookingsTitle,
+                        subtitle: s.noBookingsSubtitle,
+                        actionLabel: s.findTravelers,
+                        onAction: () => context.push('/travelers'),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) => BookingCard(
+                      booking: items[i],
+                      onTap: () => context.push('/bookings/${items[i].id}'),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
@@ -9,7 +10,7 @@ import '../../core/network/api_exception.dart';
 import '../../shared/data/coligo_countries.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/create_trip_request.dart';
-import '../../shared/widgets/button_spinner.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/country_city_field.dart';
 
 /// Publier un trajet — appel API réel `POST /trips`. Tout compte peut publier ;
@@ -229,11 +230,12 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               decoration: InputDecoration(labelText: '${s.notes} (${s.optional})'),
             ),
             const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? ButtonSpinner(label: s.tr('Publication...', 'Publishing...'))
-                  : Text(s.createTrip),
+            ColigoPrimaryButton(
+              label: s.createTrip,
+              icon: LucideIcons.plane,
+              loading: _loading,
+              loadingLabel: s.tr('Publication...', 'Publishing...'),
+              onPressed: _submit,
             ),
           ],
         ),

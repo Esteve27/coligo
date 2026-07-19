@@ -422,6 +422,4 @@ class AppStrings {
 
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
-  String get comingSoon =>
-      tr('Écran en préparation.', 'Screen under construction.');
 }

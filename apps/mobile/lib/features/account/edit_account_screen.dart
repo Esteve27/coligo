@@ -6,7 +6,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/widgets/button_spinner.dart';
+import '../../shared/ui/coligo_ui.dart';
 
 /// Modifier mes informations — **séparé du KYC** (le KYC a son propre écran).
 /// Champs éditables : prénom, nom, téléphone, pays, ville. Email en lecture
@@ -158,10 +158,11 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
               decoration: InputDecoration(labelText: s.emailReadOnly),
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child:
-                  _loading ? ButtonSpinner(label: s.saving) : Text(s.save),
+            ColigoPrimaryButton(
+              label: s.save,
+              loading: _loading,
+              loadingLabel: s.saving,
+              onPressed: _submit,
             ),
           ],
         ),

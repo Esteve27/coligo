@@ -7,8 +7,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
-import '../../shared/widgets/status_chip.dart';
 
 /// Support — liste de mes tickets (`GET /support-tickets/me`) + création.
 /// Réf. web `/support`.
@@ -21,92 +21,104 @@ class SupportScreen extends ConsumerWidget {
     final tickets = ref.watch(myTicketsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.support)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/support/new'),
         icon: const Icon(LucideIcons.plus),
         label: Text(s.newTicket),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myTicketsProvider.future),
-        child: tickets.when(
-          loading: () => const LoadingView(),
-          error: (_, __) => ErrorStateView(
-            message: s.loadError,
-            onRetry: () => ref.invalidate(myTicketsProvider),
+      body: Column(
+        children: [
+          ColigoGradientHeader(
+            title: s.support,
+            subtitle: s.tr('Une question ? Nous sommes là pour vous aider.',
+                'A question? We’re here to help.'),
+            showBack: true,
+            leadingIcon: LucideIcons.lifeBuoy,
           ),
-          data: (items) {
-            if (items.isEmpty) {
-              return RefreshableCenter(
-                child: EmptyStateView(
-                  icon: LucideIcons.lifeBuoy,
-                  title: s.noTicketsTitle,
-                  subtitle: s.noTicketsSubtitle,
-                  actionLabel: s.newTicket,
-                  onAction: () => context.push('/support/new'),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(myTicketsProvider.future),
+              child: tickets.when(
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
+                  onRetry: () => ref.invalidate(myTicketsProvider),
                 ),
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: items.length,
-              itemBuilder: (_, i) {
-                final t = items[i];
-                final locale = Localizations.localeOf(context).languageCode;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                t.subject ?? '—',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  color: ColiGoTheme.textStrong,
-                                ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return RefreshableCenter(
+                      child: EmptyStateView(
+                        icon: LucideIcons.lifeBuoy,
+                        title: s.noTicketsTitle,
+                        subtitle: s.noTicketsSubtitle,
+                        actionLabel: s.newTicket,
+                        onAction: () => context.push('/support/new'),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) {
+                      final t = items[i];
+                      final locale =
+                          Localizations.localeOf(context).languageCode;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: ColigoSectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      t.subject ?? '—',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 15,
+                                        color: ColiGoTheme.textStrong,
+                                      ),
+                                    ),
+                                  ),
+                                  ColigoStatusBadge.fromStatus(
+                                      t.status, s.supportStatusLabel(t.status)),
+                                ],
                               ),
-                            ),
-                            StatusChip(
-                              status: t.status == 'resolved' ||
-                                      t.status == 'closed'
-                                  ? 'delivered'
-                                  : 'published',
-                              label: s.supportStatusLabel(t.status),
-                            ),
-                          ],
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  const Icon(LucideIcons.tag,
+                                      size: 13, color: ColiGoTheme.textMuted),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    t.category != null
+                                        ? s.supportCategoryLabel(t.category!)
+                                        : '—',
+                                    style: const TextStyle(
+                                        color: ColiGoTheme.textMuted,
+                                        fontSize: 12.5),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    Fmt.date(t.createdAt, locale),
+                                    style: const TextStyle(
+                                        color: ColiGoTheme.textMuted,
+                                        fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Text(
-                              t.category != null
-                                  ? s.supportCategoryLabel(t.category!)
-                                  : '—',
-                              style: const TextStyle(
-                                  color: ColiGoTheme.textMuted, fontSize: 13),
-                            ),
-                            const Spacer(),
-                            Text(
-                              Fmt.date(t.createdAt, locale),
-                              style: const TextStyle(
-                                  color: ColiGoTheme.textMuted, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

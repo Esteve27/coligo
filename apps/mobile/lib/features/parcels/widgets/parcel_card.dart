@@ -5,15 +5,13 @@ import '../../../app/theme.dart';
 import '../../../shared/format/formatters.dart';
 import '../../../shared/i18n/app_strings.dart';
 import '../../../shared/models/parcel.dart';
-import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/ui/coligo_ui.dart';
 
 /// Carte colis réutilisée par « Mes colis » et la marketplace expéditeurs.
 class ParcelCard extends StatelessWidget {
   const ParcelCard({super.key, required this.parcel, this.trailing});
 
   final Parcel parcel;
-
-  /// Widget d'action optionnel (ex. bouton « Voir détails »).
   final Widget? trailing;
 
   @override
@@ -22,71 +20,67 @@ class ParcelCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final value = Fmt.money(parcel.declaredValueLocal, parcel.declaredValueCurrency);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ColigoSectionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: ColiGoTheme.tintBlue,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(LucideIcons.package,
+                      color: ColiGoTheme.primary, size: 20),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     (parcel.title?.isNotEmpty == true)
                         ? parcel.title!
                         : s.navParcels,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 16,
+                      fontSize: 15.5,
                       color: ColiGoTheme.textStrong,
                     ),
                   ),
                 ),
-                StatusChip(
-                  status: parcel.status,
-                  label: s.statusLabel(parcel.status),
-                ),
+                const SizedBox(width: 8),
+                ColigoStatusBadge.fromStatus(
+                    parcel.status, s.statusLabel(parcel.status)),
               ],
             ),
-            if (parcel.description?.isNotEmpty == true) ...[
-              const SizedBox(height: 6),
-              Text(
-                parcel.description!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: ColiGoTheme.textMuted,
-                  fontSize: 13,
-                ),
-              ),
-            ],
             const SizedBox(height: 12),
-            _Line(
-              icon: LucideIcons.mapPin,
-              text: Fmt.route(parcel.departureCity, parcel.departureCountry,
-                  parcel.arrivalCity, parcel.arrivalCountry),
+            ColigoRouteLine(
+              from: Fmt.place(parcel.departureCity, parcel.departureCountry),
+              to: Fmt.place(parcel.arrivalCity, parcel.arrivalCountry),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
             Row(
               children: [
-                _Meta(icon: LucideIcons.weight, text: Fmt.weightKg(parcel.weightKg)),
+                _meta(LucideIcons.weight, Fmt.weightKg(parcel.weightKg)),
                 if (value != null) ...[
-                  const SizedBox(width: 16),
-                  _Meta(icon: LucideIcons.banknote, text: value),
+                  const SizedBox(width: 14),
+                  _meta(LucideIcons.banknote, value),
                 ],
                 const Spacer(),
                 Text(
                   Fmt.date(parcel.createdAt, locale),
                   style: const TextStyle(
-                    color: ColiGoTheme.textMuted,
-                    fontSize: 12,
-                  ),
+                      color: ColiGoTheme.textMuted, fontSize: 12),
                 ),
               ],
             ),
             if (trailing != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Align(alignment: Alignment.centerRight, child: trailing!),
             ],
           ],
@@ -94,56 +88,17 @@ class ParcelCard extends StatelessWidget {
       ),
     );
   }
-}
 
-class _Line extends StatelessWidget {
-  const _Line({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: ColiGoTheme.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              color: ColiGoTheme.textStrong,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: ColiGoTheme.textMuted),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(
-            color: ColiGoTheme.textMuted,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _meta(IconData icon, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: ColiGoTheme.textMuted),
+          const SizedBox(width: 5),
+          Text(text,
+              style: const TextStyle(
+                  color: ColiGoTheme.textMuted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600)),
+        ],
+      );
 }

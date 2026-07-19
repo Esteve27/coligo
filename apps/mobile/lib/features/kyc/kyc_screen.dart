@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/kyc_status.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
 
 /// Vérification d'identité (KYC) — **statut en lecture** dans cette phase
@@ -124,26 +125,7 @@ class _KycBody extends StatelessWidget {
         ],
         if (showSubmitHint) ...[
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEAF4FF),
-              borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
-            ),
-            child: Row(
-              children: [
-                const Icon(LucideIcons.info, size: 18, color: ColiGoTheme.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    s.kycSubmitOnWeb,
-                    style: const TextStyle(
-                        color: ColiGoTheme.textStrong, fontSize: 13, height: 1.4),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ColigoInfoBanner(text: s.kycSubmitOnWeb),
         ],
       ],
     );

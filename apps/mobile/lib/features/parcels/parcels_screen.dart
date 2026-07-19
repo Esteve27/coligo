@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
 import 'widgets/parcel_card.dart';
 
@@ -19,48 +20,50 @@ class ParcelsScreen extends ConsumerWidget {
     final parcels = ref.watch(myParcelsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.navParcels),
-        actions: [
-          IconButton(
-            tooltip: s.createParcel,
-            icon: const Icon(LucideIcons.plus),
-            onPressed: () => context.push('/parcels/new'),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/parcels/new'),
         icon: const Icon(LucideIcons.plus),
         label: Text(s.createParcel),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myParcelsProvider.future),
-        child: parcels.when(
-          loading: () => const LoadingView(),
-          error: (_, __) => ErrorStateView(
-            message: s.loadError,
-            onRetry: () => ref.invalidate(myParcelsProvider),
+      body: Column(
+        children: [
+          ColigoGradientHeader(
+            title: s.navParcels,
+            subtitle: s.tr('Vos colis publiés et leur statut.',
+                'Your published parcels and their status.'),
+            leadingIcon: LucideIcons.package,
           ),
-          data: (items) {
-            if (items.isEmpty) {
-              return RefreshableCenter(
-                child: EmptyStateView(
-                  icon: LucideIcons.package,
-                  title: s.noParcelsTitle,
-                  subtitle: s.noParcelsSubtitle,
-                  actionLabel: s.createParcel,
-                  onAction: () => context.push('/parcels/new'),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(myParcelsProvider.future),
+              child: parcels.when(
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
+                  onRetry: () => ref.invalidate(myParcelsProvider),
                 ),
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: items.length,
-              itemBuilder: (_, i) => ParcelCard(parcel: items[i]),
-            );
-          },
-        ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return RefreshableCenter(
+                      child: EmptyStateView(
+                        icon: LucideIcons.package,
+                        title: s.noParcelsTitle,
+                        subtitle: s.noParcelsSubtitle,
+                        actionLabel: s.createParcel,
+                        onAction: () => context.push('/parcels/new'),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) => ParcelCard(parcel: items[i]),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
