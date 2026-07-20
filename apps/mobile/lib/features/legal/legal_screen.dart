@@ -70,11 +70,9 @@ class LegalScreen extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
             title: s.legal,
-            showBack: true,
-            compact: true,
-            leadingIcon: LucideIcons.scale,
+            subtitle: s.tr('Contenu indicatif ColiGo.', 'ColiGo indicative content.'),
           ),
           Expanded(
             child: ListView(

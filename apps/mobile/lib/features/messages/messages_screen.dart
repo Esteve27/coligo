@@ -24,11 +24,11 @@ class MessagesScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
+            kind: ColigoHeaderKind.list,
             title: s.navMessages,
             subtitle: s.tr('Vos échanges liés aux réservations.',
                 'Your booking-related conversations.'),
-            leadingIcon: LucideIcons.messageSquare,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -46,6 +46,9 @@ class MessagesScreen extends ConsumerWidget {
                         icon: LucideIcons.messagesSquare,
                         title: s.noConversationsTitle,
                         subtitle: s.noConversationsSubtitle,
+                        hint: s.tr(
+                            'Une conversation s’ouvre automatiquement dès qu’une réservation lie un expéditeur et un voyageur.',
+                            'A conversation opens automatically once a booking links a sender and a traveler.'),
                       ),
                     );
                   }

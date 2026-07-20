@@ -91,12 +91,18 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.newTicket)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            title: s.newTicket,
+            subtitle: s.tr('Décrivez votre demande.', 'Describe your request.'),
+          ),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
             ColigoSectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,8 +157,11 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               loadingLabel: s.tr('Envoi...', 'Sending...'),
               onPressed: _submit,
             ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

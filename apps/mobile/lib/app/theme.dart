@@ -43,8 +43,9 @@ class ColiGoTheme {
   static const double radiusPill = 999;
   static const double gap = 16;
 
-  /// Largeur maximale de contenu (lisibilité desktop Chrome / grandes tablettes).
-  static const double maxContentWidth = 600;
+  /// Largeur maximale de contenu — **rendu téléphone premium** : sur desktop
+  /// Chrome l'écran est centré comme une vraie app mobile (≈ 448 px).
+  static const double maxContentWidth = 448;
 
   // --- Ombres ---
   static List<BoxShadow> get softShadow => [

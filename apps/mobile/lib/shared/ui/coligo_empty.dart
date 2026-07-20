@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
 import 'coligo_buttons.dart';
 
-/// État vide premium : halo dégradé + icône, titre, sous-titre, CTA optionnel.
+/// État vide premium : halo dégradé + icône, titre, sous-titre, CTA optionnel,
+/// et **carte explicative** optionnelle ([hint]) pour éviter une grande zone
+/// vide. Aligné haut (proche du header) plutôt que centré.
 class ColigoEmptyState extends StatelessWidget {
   const ColigoEmptyState({
     super.key,
@@ -12,6 +15,7 @@ class ColigoEmptyState extends StatelessWidget {
     required this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.hint,
   });
 
   final IconData icon;
@@ -20,11 +24,16 @@ class ColigoEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Courte note pédagogique affichée dans une carte légère sous le CTA.
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
-    return Center(
+    // Aligné haut (proche du header) → moins « perdu » dans le vide.
+    return Align(
+      alignment: const Alignment(0, -0.55),
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -68,8 +77,58 @@ class ColigoEmptyState extends StatelessWidget {
               const SizedBox(height: 22),
               ColigoPrimaryButton(label: actionLabel!, onPressed: onAction),
             ],
+            if (hint != null) ...[
+              const SizedBox(height: 20),
+              _HintCard(text: hint!),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Petite carte explicative sous un état vide (icône ampoule + texte doux).
+class _HintCard extends StatelessWidget {
+  const _HintCard({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+        border: Border.all(color: ColiGoTheme.border),
+        boxShadow: ColiGoTheme.cardShadow,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: ColiGoTheme.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(LucideIcons.lightbulb,
+                size: 17, color: ColiGoTheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: ColiGoTheme.textMuted,
+                fontSize: 12.5,
+                height: 1.45,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

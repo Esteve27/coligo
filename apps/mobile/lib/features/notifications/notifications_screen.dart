@@ -25,14 +25,11 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
             title: s.notifications,
-            showBack: true,
-            compact: true,
-            leadingIcon: LucideIcons.bell,
             actions: [
               if (hasUnread)
-                ColigoHeaderAction(
+                ColigoHeaderIconButton(
                   icon: LucideIcons.checkCheck,
                   tooltip: s.markAllRead,
                   onTap: () async {
@@ -60,6 +57,9 @@ class NotificationsScreen extends ConsumerWidget {
                         icon: LucideIcons.bellOff,
                         title: s.noNotificationsTitle,
                         subtitle: s.noNotificationsSubtitle,
+                        hint: s.tr(
+                            'Réservations, paiements et messages déclenchent des notifications ici.',
+                            'Bookings, payments and messages trigger notifications here.'),
                       ),
                     );
                   }

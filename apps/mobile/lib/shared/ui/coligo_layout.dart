@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme.dart';
@@ -26,156 +25,6 @@ class ResponsiveCenter extends StatelessWidget {
         child: child,
       ),
     );
-  }
-}
-
-/// En-tête premium à dégradé bleu → cyan (identité ColiGo). Coins bas arrondis,
-/// titre fort blanc, sous-titre doux, bouton retour et actions optionnels.
-class ColigoGradientHeader extends StatelessWidget {
-  const ColigoGradientHeader({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.showBack = false,
-    this.actions,
-    this.leadingIcon,
-    this.trailing,
-    this.compact = false,
-  });
-
-  final String title;
-  final String? subtitle;
-  final bool showBack;
-  final List<Widget>? actions;
-  final IconData? leadingIcon;
-
-  /// Widget riche affiché sous le titre (badges, métriques…).
-  final Widget? trailing;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasNavRow = showBack || (actions != null && actions!.isNotEmpty);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.of(context).padding.top + (compact ? 12 : 18),
-        20,
-        compact ? 16 : 22,
-      ),
-      decoration: const BoxDecoration(
-        gradient: ColiGoTheme.headerGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Barre de navigation : retour **toujours en haut à gauche**, actions
-          // à droite. Placement homogène sur tous les écrans.
-          if (hasNavRow) ...[
-            Row(
-              children: [
-                if (showBack)
-                  _RoundIconButton(
-                    icon: LucideIcons.arrowLeft,
-                    onTap: () => context.pop(),
-                  ),
-                const Spacer(),
-                if (actions != null)
-                  for (final a in actions!) ...[const SizedBox(width: 8), a],
-              ],
-            ),
-            SizedBox(height: compact ? 10 : 14),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (leadingIcon != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(leadingIcon, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: compact ? 20 : 23,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: 13.5,
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (trailing != null) ...[
-            const SizedBox(height: 16),
-            trailing!,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Bouton icône rond translucide (sur en-tête dégradé).
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({required this.icon, required this.onTap});
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.18),
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
-      ),
-    );
-  }
-}
-
-/// Action ronde translucide réutilisable dans les `actions` d'un header.
-class ColigoHeaderAction extends StatelessWidget {
-  const ColigoHeaderAction({super.key, required this.icon, required this.onTap, this.tooltip});
-  final IconData icon;
-  final VoidCallback onTap;
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final button = _RoundIconButton(icon: icon, onTap: onTap);
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -235,6 +84,39 @@ class ColigoAuthHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Libellé de section de **formulaire** : barre d'accent dégradé + texte fort.
+/// Rend les groupes de champs plus lisibles (moins « formulaire brut »).
+class ColigoFieldSectionLabel extends StatelessWidget {
+  const ColigoFieldSectionLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 3.5,
+          height: 16,
+          decoration: BoxDecoration(
+            gradient: ColiGoTheme.headerGradient,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            color: ColiGoTheme.textStrong,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -32,11 +32,11 @@ class TripsScreen extends ConsumerWidget {
           : null,
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
+            kind: ColigoHeaderKind.list,
             title: s.navTrips,
             subtitle: s.tr('Vos trajets publiés et l’espace disponible.',
                 'Your published trips and available space.'),
-            leadingIcon: LucideIcons.navigation,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -56,6 +56,9 @@ class TripsScreen extends ConsumerWidget {
                         subtitle: s.noTripsSubtitle,
                         actionLabel: s.createTrip,
                         onAction: () => context.push('/trips/new'),
+                        hint: s.tr(
+                            'Publier un trajet requiert une identité vérifiée. Rentabilisez l’espace disponible de vos voyages.',
+                            'Publishing a trip requires a verified identity. Monetize your trips’ spare space.'),
                       ),
                     );
                   }

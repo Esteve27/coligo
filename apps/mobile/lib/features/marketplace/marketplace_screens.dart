@@ -37,12 +37,11 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
 
     return Scaffold(
       body: Column(children: [
-        ColigoGradientHeader(
+        ColigoPremiumHeader(
+          kind: ColigoHeaderKind.marketplace,
           title: s.findTravelers,
           subtitle: s.tr('Trajets disponibles pour transporter votre colis.',
               'Available trips to carry your parcel.'),
-          showBack: true,
-          leadingIcon: LucideIcons.navigation,
         ),
         Expanded(
           child: RefreshIndicator(
@@ -232,12 +231,11 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
 
     return Scaffold(
       body: Column(children: [
-        ColigoGradientHeader(
+        ColigoPremiumHeader(
+          kind: ColigoHeaderKind.marketplace,
           title: s.findSenders,
           subtitle: s.tr('Colis compatibles avec vos trajets.',
               'Parcels matching your trips.'),
-          showBack: true,
-          leadingIcon: LucideIcons.package,
         ),
         Expanded(
           child: RefreshIndicator(
@@ -324,32 +322,59 @@ class _CountryFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-      child: Row(
-        children: [
-          const Icon(LucideIcons.slidersHorizontal,
-              size: 17, color: ColiGoTheme.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _Dropdown(
-              label: s.tr('Départ', 'From'),
-              value: departure,
-              options: departures,
-              allLabel: s.tr('Tous', 'All'),
-              onChanged: onDeparture,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          color: ColiGoTheme.surface,
+          borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+          border: Border.all(color: ColiGoTheme.border),
+          boxShadow: ColiGoTheme.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(LucideIcons.slidersHorizontal,
+                    size: 15, color: ColiGoTheme.primary),
+                const SizedBox(width: 7),
+                Text(
+                  s.tr('Filtrer par pays', 'Filter by country'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: ColiGoTheme.textStrong,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _Dropdown(
-              label: s.tr('Arrivée', 'To'),
-              value: arrival,
-              options: arrivals,
-              allLabel: s.tr('Tous', 'All'),
-              onChanged: onArrival,
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _Dropdown(
+                    label: s.tr('Départ', 'From'),
+                    value: departure,
+                    options: departures,
+                    allLabel: s.tr('Tous', 'All'),
+                    onChanged: onDeparture,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Dropdown(
+                    label: s.tr('Arrivée', 'To'),
+                    value: arrival,
+                    options: arrivals,
+                    allLabel: s.tr('Tous', 'All'),
+                    onChanged: onArrival,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

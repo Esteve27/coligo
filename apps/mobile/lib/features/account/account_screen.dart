@@ -91,17 +91,24 @@ class _ProfileHeader extends StatelessWidget {
     final s = AppStrings.of(context);
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        22,
-        MediaQuery.of(context).padding.top + 26,
-        22,
-        26,
-      ),
       decoration: const BoxDecoration(
         gradient: ColiGoTheme.headerGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
-      child: Column(
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+        child: Stack(
+          children: [
+            Positioned(right: -36, top: -30, child: _bubble(136)),
+            Positioned(left: -30, bottom: -44, child: _bubble(110)),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                22,
+                MediaQuery.of(context).padding.top + 26,
+                22,
+                26,
+              ),
+              child: Column(
         children: [
           Row(
             children: [
@@ -180,10 +187,23 @@ class _ProfileHeader extends StatelessWidget {
               ],
             ),
           ),
-        ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _bubble(double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      );
 }
 
 /// Carte-groupe : plusieurs tuiles séparées par des filets.

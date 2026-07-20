@@ -22,13 +22,10 @@ class BookingsScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
             title: s.bookings,
             subtitle: s.tr('Suivez l’avancement de vos échanges.',
                 'Track the progress of your exchanges.'),
-            showBack: true,
-            compact: true,
-            leadingIcon: LucideIcons.calendarCheck,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -48,6 +45,9 @@ class BookingsScreen extends ConsumerWidget {
                         subtitle: s.noBookingsSubtitle,
                         actionLabel: s.findTravelers,
                         onAction: () => context.push('/travelers'),
+                        hint: s.tr(
+                            'Choisissez un trajet, sélectionnez l’un de vos colis publiés, et suivez la livraison ici.',
+                            'Pick a trip, select one of your published parcels, and track delivery here.'),
                       ),
                     );
                   }

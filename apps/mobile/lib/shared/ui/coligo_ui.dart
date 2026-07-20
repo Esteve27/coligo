@@ -11,4 +11,5 @@ export 'coligo_buttons.dart';
 export 'coligo_cards.dart';
 export 'coligo_empty.dart';
 export 'coligo_layout.dart';
+export 'coligo_premium_header.dart';
 export 'coligo_route_line.dart';

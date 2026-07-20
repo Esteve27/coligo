@@ -51,6 +51,7 @@ class EmptyStateView extends StatelessWidget {
     required this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.hint,
   });
 
   final IconData icon;
@@ -58,6 +59,7 @@ class EmptyStateView extends StatelessWidget {
   final String subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) => ColigoEmptyState(
@@ -66,6 +68,7 @@ class EmptyStateView extends StatelessWidget {
         subtitle: subtitle,
         actionLabel: actionLabel,
         onAction: onAction,
+        hint: hint,
       );
 }
 

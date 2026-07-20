@@ -25,11 +25,10 @@ class KycScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
             title: s.verifyIdentity,
-            showBack: true,
-            compact: true,
-            leadingIcon: LucideIcons.shieldCheck,
+            subtitle: s.tr('Vérification requise pour publier des trajets.',
+                'Verification required to publish trips.'),
           ),
           Expanded(
             child: RefreshIndicator(

@@ -146,16 +146,24 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.createParcel)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            title: s.createParcel,
+            subtitle: s.tr('Décrivez votre envoi.', 'Describe your shipment.'),
+          ),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
             ColigoSectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+            ColigoFieldSectionLabel(s.tr('Détails du colis', 'Parcel details')),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _title,
               enabled: !_loading,
@@ -194,8 +202,8 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
               },
             ),
             const SizedBox(height: 20),
-            _SectionLabel(s.tr('Itinéraire', 'Route')),
-            const SizedBox(height: 10),
+            ColigoFieldSectionLabel(s.tr('Itinéraire', 'Route')),
+            const SizedBox(height: 12),
             CountryCityField(
               countryLabel: s.tr('Pays de départ', 'From country'),
               cityLabel: s.tr('Ville de départ', 'From city'),
@@ -220,8 +228,9 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
               onCity: (v) => setState(() => _arrivalCity = v),
             ),
             const SizedBox(height: 20),
-            _SectionLabel(s.tr('Destinataire & valeur', 'Recipient & value')),
-            const SizedBox(height: 10),
+            ColigoFieldSectionLabel(
+                s.tr('Destinataire & valeur', 'Recipient & value')),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _declaredValue,
               enabled: !_loading,
@@ -265,7 +274,7 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             ColigoPrimaryButton(
               label: s.createParcel,
               icon: LucideIcons.packagePlus,
@@ -273,26 +282,11 @@ class _CreateParcelScreenState extends ConsumerState<CreateParcelScreen> {
               loadingLabel: s.tr('Création...', 'Creating...'),
               onPressed: _submit,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: ColiGoTheme.textStrong,
-        letterSpacing: 0.2,
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

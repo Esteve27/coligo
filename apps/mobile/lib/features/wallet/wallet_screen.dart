@@ -34,10 +34,9 @@ class WalletScreen extends ConsumerWidget {
           data: (w) => ListView(
             padding: EdgeInsets.zero,
             children: [
-              ColigoGradientHeader(
+              ColigoPremiumHeader(
                 title: s.wallet,
-                showBack: true,
-                leadingIcon: LucideIcons.wallet,
+                subtitle: s.tr('Vos gains et versements.', 'Your earnings and payouts.'),
                 trailing: _Balance(summary: w.summary),
               ),
               Padding(
@@ -90,9 +89,11 @@ class WalletScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
+                    const _HowEarningsWork(),
+                    const SizedBox(height: 14),
                     ColigoInfoBanner(text: s.walletReadOnlyNote),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 24),
                     ColigoSectionTitle(s.walletTransactions),
                     if (w.transactions.isEmpty)
                       Text(
@@ -110,6 +111,104 @@ class WalletScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Explication courte du cycle des gains (séquestre → livraison → versement).
+/// UI informative seule — aucune action de retrait/paiement.
+class _HowEarningsWork extends StatelessWidget {
+  const _HowEarningsWork();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final steps = <(IconData, String, String)>[
+      (
+        LucideIcons.lock,
+        s.tr('Sous séquestre', 'In escrow'),
+        s.tr('Le paiement de l’expéditeur est sécurisé au moment de la réservation.',
+            'The sender’s payment is secured at booking time.'),
+      ),
+      (
+        LucideIcons.packageCheck,
+        s.tr('À la livraison', 'On delivery'),
+        s.tr('Les fonds sont débloqués une fois la livraison confirmée par les codes.',
+            'Funds are released once delivery is confirmed via the codes.'),
+      ),
+      (
+        LucideIcons.banknote,
+        s.tr('Versement', 'Payout'),
+        s.tr('ColiGo vous verse votre part. Aucun retrait manuel depuis l’app.',
+            'ColiGo pays out your share. No manual withdrawal from the app.'),
+      ),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+        border: Border.all(color: ColiGoTheme.border),
+        boxShadow: ColiGoTheme.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.tr('Comment fonctionnent vos gains', 'How your earnings work'),
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14.5,
+              color: ColiGoTheme.textStrong,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: ColiGoTheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(steps[i].$1,
+                      size: 17, color: ColiGoTheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        steps[i].$2,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: ColiGoTheme.textStrong,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        steps[i].$3,
+                        style: const TextStyle(
+                            color: ColiGoTheme.textMuted,
+                            fontSize: 12.5,
+                            height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

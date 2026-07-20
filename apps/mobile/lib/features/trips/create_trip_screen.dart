@@ -151,16 +151,24 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final dateFmt = DateFormat.yMMMd(locale);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.createTrip)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            title: s.createTrip,
+            subtitle: s.tr('Renseignez votre trajet.', 'Enter your trip details.'),
+          ),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
             ColigoSectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+            ColigoFieldSectionLabel(s.tr('Itinéraire', 'Route')),
+            const SizedBox(height: 12),
             CountryCityField(
               countryLabel: s.tr('Pays de départ', 'From country'),
               cityLabel: s.tr('Ville de départ', 'From city'),
@@ -185,6 +193,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               onCity: (v) => setState(() => _arrivalCity = v),
             ),
             const SizedBox(height: 14),
+            ColigoFieldSectionLabel(s.tr('Dates & capacité', 'Dates & capacity')),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -236,7 +246,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             ColigoPrimaryButton(
               label: s.createTrip,
               icon: LucideIcons.plane,
@@ -244,8 +254,11 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               loadingLabel: s.tr('Publication...', 'Publishing...'),
               onPressed: _submit,
             ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

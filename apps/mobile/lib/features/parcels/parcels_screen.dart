@@ -31,11 +31,11 @@ class ParcelsScreen extends ConsumerWidget {
           : null,
       body: Column(
         children: [
-          ColigoGradientHeader(
+          ColigoPremiumHeader(
+            kind: ColigoHeaderKind.list,
             title: s.navParcels,
             subtitle: s.tr('Vos colis publiés et leur statut.',
                 'Your published parcels and their status.'),
-            leadingIcon: LucideIcons.package,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -55,6 +55,9 @@ class ParcelsScreen extends ConsumerWidget {
                         subtitle: s.noParcelsSubtitle,
                         actionLabel: s.createParcel,
                         onAction: () => context.push('/parcels/new'),
+                        hint: s.tr(
+                            'Un colis publié devient visible par les voyageurs sur des trajets compatibles.',
+                            'A published parcel becomes visible to travelers on matching trips.'),
                       ),
                     );
                   }

@@ -95,12 +95,18 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
     final user = ref.watch(sessionProvider).user;
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.editInfo)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            title: s.editInfo,
+            subtitle: s.tr('Mettez à jour votre profil.', 'Update your profile.'),
+          ),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
             ColigoSectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,15 +170,18 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             ColigoPrimaryButton(
               label: s.save,
               loading: _loading,
               loadingLabel: s.saving,
               onPressed: _submit,
             ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

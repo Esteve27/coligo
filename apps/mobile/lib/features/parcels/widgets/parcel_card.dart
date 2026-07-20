@@ -29,14 +29,21 @@ class ParcelCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: ColiGoTheme.tintBlue,
-                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      colors: [
+                        ColiGoTheme.primary.withValues(alpha: 0.14),
+                        ColiGoTheme.secondary.withValues(alpha: 0.14),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(LucideIcons.package,
-                      color: ColiGoTheme.primary, size: 20),
+                      color: ColiGoTheme.primary, size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -81,7 +88,9 @@ class ParcelCard extends StatelessWidget {
             ),
             if (trailing != null) ...[
               const SizedBox(height: 14),
-              Align(alignment: Alignment.centerRight, child: trailing!),
+              const Divider(height: 1, color: ColiGoTheme.border),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: trailing!),
             ],
           ],
         ),
