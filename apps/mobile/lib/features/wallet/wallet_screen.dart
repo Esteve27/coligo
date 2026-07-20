@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
@@ -105,6 +106,13 @@ class WalletScreen extends ConsumerWidget {
                       )
                     else
                       ...w.transactions.map((t) => _TxnTile(txn: t)),
+                    const SizedBox(height: 22),
+                    ColigoSecondaryButton(
+                      label: s.tr('Une question sur un versement ?',
+                          'A question about a payout?'),
+                      icon: LucideIcons.lifeBuoy,
+                      onPressed: () => context.push('/support'),
+                    ),
                   ],
                 ),
               ),

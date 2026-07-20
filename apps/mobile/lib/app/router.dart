@@ -14,11 +14,15 @@ import '../features/marketplace/marketplace_screens.dart';
 import '../features/messages/conversation_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/parcels/create_parcel_screen.dart';
+import '../features/parcels/parcel_detail_screen.dart';
 import '../features/support/create_ticket_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/trips/create_trip_screen.dart';
+import '../features/trips/trip_detail_screen.dart';
 import '../features/wallet/wallet_screen.dart';
 import '../shared/models/conversation.dart';
+import '../shared/models/parcel.dart';
+import '../shared/models/trip.dart';
 import 'main_shell.dart';
 import 'providers.dart';
 import 'theme.dart';
@@ -90,7 +94,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/parcels/new',
           builder: (_, __) => const CreateParcelScreen()),
       GoRoute(
+        path: '/parcels/:id',
+        builder: (_, state) => ParcelDetailScreen(
+          parcelId: state.pathParameters['id']!,
+          parcel: state.extra is Parcel ? state.extra as Parcel : null,
+        ),
+      ),
+      GoRoute(
           path: '/trips/new', builder: (_, __) => const CreateTripScreen()),
+      GoRoute(
+        path: '/trips/:id',
+        builder: (_, state) => TripDetailScreen(
+          tripId: state.pathParameters['id']!,
+          trip: state.extra is Trip ? state.extra as Trip : null,
+        ),
+      ),
     ],
   );
 });

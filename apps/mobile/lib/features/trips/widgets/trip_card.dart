@@ -10,11 +10,16 @@ import '../../../shared/ui/coligo_ui.dart';
 /// Carte trajet réutilisée par « Mes trajets » et la marketplace voyageurs.
 class TripCard extends StatelessWidget {
   const TripCard(
-      {super.key, required this.trip, this.showTraveler = false, this.trailing});
+      {super.key,
+      required this.trip,
+      this.showTraveler = false,
+      this.trailing,
+      this.onTap});
 
   final Trip trip;
   final bool showTraveler;
   final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +30,7 @@ class TripCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ColigoSectionCard(
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

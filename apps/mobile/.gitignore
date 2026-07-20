@@ -6,7 +6,9 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-pubspec.lock
+# NB: `pubspec.lock` est **suivi** — c'est une application (pas un package) :
+# on verrouille les versions de dépendances (dont url_launcher) pour des builds
+# reproductibles.
 
 # IDE
 .idea/

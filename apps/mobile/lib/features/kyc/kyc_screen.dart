@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
@@ -39,8 +41,11 @@ class KycScreen extends ConsumerWidget {
                   message: s.loadError,
                   onRetry: () => ref.invalidate(kycStatusProvider),
                 ),
-                data: (model) =>
-                    _KycBody(model: model, verifiedProfile: verifiedProfile),
+                data: (model) => _KycBody(
+                  model: model,
+                  verifiedProfile: verifiedProfile,
+                  kycUri: ref.watch(appConfigProvider).kycUri,
+                ),
               ),
             ),
           ),
@@ -51,10 +56,17 @@ class KycScreen extends ConsumerWidget {
 }
 
 class _KycBody extends StatelessWidget {
-  const _KycBody({required this.model, required this.verifiedProfile});
+  const _KycBody({
+    required this.model,
+    required this.verifiedProfile,
+    required this.kycUri,
+  });
 
   final KycStatusModel model;
   final bool verifiedProfile;
+
+  /// URL de la page de vérification web ColiGo (upload de document web-only).
+  final Uri kycUri;
 
   ({Color color, IconData icon}) _visual() {
     if (verifiedProfile || model.status == 'approved') {
@@ -76,7 +88,10 @@ class _KycBody extends StatelessWidget {
     final s = AppStrings.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final v = _visual();
-    final showSubmitHint = !(verifiedProfile || model.status == 'approved');
+    final verified = verifiedProfile || model.status == 'approved';
+    final pendingReview =
+        model.status == 'pending' || model.status == 'under_review';
+    final showSubmitHint = !verified;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -133,11 +148,86 @@ class _KycBody extends StatelessWidget {
             ],
           ),
         ],
+        if (!verified) ...[
+          const SizedBox(height: 16),
+          const _StepsCard(),
+        ],
         if (showSubmitHint) ...[
           const SizedBox(height: 12),
           ColigoInfoBanner(text: s.kycSubmitOnWeb),
         ],
+        const SizedBox(height: 20),
+        if (!verified && !pendingReview) ...[
+          ColigoPrimaryButton(
+            label: s.tr('Vérifier mon compte', 'Verify my account'),
+            icon: LucideIcons.shieldCheck,
+            onPressed: () => _verifyOnWeb(context),
+          ),
+          const SizedBox(height: 12),
+        ],
+        ColigoSecondaryButton(
+          label: s.tr('Contacter l’assistance', 'Contact support'),
+          icon: LucideIcons.lifeBuoy,
+          onPressed: () => context.push('/support'),
+        ),
       ],
+    );
+  }
+
+  /// Tente d'ouvrir la page de vérification web ColiGo dans le navigateur.
+  /// L'upload de document reste **web-only** : on ne simule aucune soumission
+  /// mobile et on ne stocke aucun document. Si l'ouverture échoue, on affiche
+  /// un dialogue clair renvoyant vers le site web.
+  Future<void> _verifyOnWeb(BuildContext context) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(kycUri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      _showVerifyInfo(context);
+    }
+  }
+
+  /// Dialogue de repli : explique que la vérification se fait sur le web ColiGo
+  /// et affiche l'URL attendue (copiable) si l'ouverture automatique a échoué.
+  void _showVerifyInfo(BuildContext context) {
+    final s = AppStrings.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.tr('Vérification sur le web', 'Verification on the web')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.kycSubmitOnWeb),
+            const SizedBox(height: 14),
+            Text(
+              s.tr('Ouvrez cette adresse dans votre navigateur :',
+                  'Open this address in your browser:'),
+              style: const TextStyle(
+                  fontSize: 12.5, color: ColiGoTheme.textMuted),
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              kycUri.toString(),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: ColiGoTheme.primary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.tr('Compris', 'Got it')),
+          ),
+        ],
+      ),
     );
   }
 
@@ -162,6 +252,110 @@ class _KycBody extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Explication des étapes de vérification (UI informative).
+class _StepsCard extends StatelessWidget {
+  const _StepsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final steps = <(IconData, String, String)>[
+      (
+        LucideIcons.idCard,
+        s.tr('Préparez une pièce d’identité', 'Prepare an ID document'),
+        s.tr('Carte d’identité, passeport ou permis en cours de validité.',
+            'A valid ID card, passport or driver’s license.'),
+      ),
+      (
+        LucideIcons.upload,
+        s.tr('Soumettez sur le web ColiGo', 'Submit on the ColiGo web'),
+        s.tr('L’envoi des documents se fait pour l’instant depuis le site web.',
+            'Document upload is currently done from the website.'),
+      ),
+      (
+        LucideIcons.shieldCheck,
+        s.tr('Vérification et validation', 'Review and approval'),
+        s.tr('Votre statut se met à jour ici après examen de votre dossier.',
+            'Your status updates here once your submission is reviewed.'),
+      ),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+        border: Border.all(color: ColiGoTheme.border),
+        boxShadow: ColiGoTheme.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.tr('Comment vérifier votre identité', 'How to verify your identity'),
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14.5,
+              color: ColiGoTheme.textStrong,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ColiGoTheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(
+                      color: ColiGoTheme.primary,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        steps[i].$2,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: ColiGoTheme.textStrong,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        steps[i].$3,
+                        style: const TextStyle(
+                            color: ColiGoTheme.textMuted,
+                            fontSize: 12.5,
+                            height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _InfoCard extends StatelessWidget {

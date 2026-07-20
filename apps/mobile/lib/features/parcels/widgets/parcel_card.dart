@@ -9,10 +9,12 @@ import '../../../shared/ui/coligo_ui.dart';
 
 /// Carte colis réutilisée par « Mes colis » et la marketplace expéditeurs.
 class ParcelCard extends StatelessWidget {
-  const ParcelCard({super.key, required this.parcel, this.trailing});
+  const ParcelCard(
+      {super.key, required this.parcel, this.trailing, this.onTap});
 
   final Parcel parcel;
   final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +25,7 @@ class ParcelCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ColigoSectionCard(
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

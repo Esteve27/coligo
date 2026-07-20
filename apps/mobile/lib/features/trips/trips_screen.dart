@@ -65,7 +65,13 @@ class TripsScreen extends ConsumerWidget {
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     itemCount: items.length,
-                    itemBuilder: (_, i) => TripCard(trip: items[i]),
+                    itemBuilder: (_, i) => TripCard(
+                      trip: items[i],
+                      onTap: () => context.push(
+                        '/trips/${items[i].id}',
+                        extra: items[i],
+                      ),
+                    ),
                   );
                 },
               ),

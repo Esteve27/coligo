@@ -64,7 +64,13 @@ class ParcelsScreen extends ConsumerWidget {
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     itemCount: items.length,
-                    itemBuilder: (_, i) => ParcelCard(parcel: items[i]),
+                    itemBuilder: (_, i) => ParcelCard(
+                      parcel: items[i],
+                      onTap: () => context.push(
+                        '/parcels/${items[i].id}',
+                        extra: items[i],
+                      ),
+                    ),
                   );
                 },
               ),
