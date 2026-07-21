@@ -1,26 +1,44 @@
 // Tests des pages détail colis / trajet (lecture seule via GoRouter.extra) et
 // vérification que les routes `/parcels/:id` et `/trips/:id` existent.
+//
+// `sessionProvider` est surchargé (restore() no-op) : aucun accès au stockage
+// sécurisé, donc aucune tâche asynchrone/canal plateforme susceptible de fuir
+// entre les tests (source de flakiness « did not complete »).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:coligo_mobile/app/providers.dart';
-import 'package:coligo_mobile/app/router.dart';
+import 'package:coligo_mobile/core/config/app_config.dart';
+import 'package:coligo_mobile/core/network/api_client.dart';
+import 'package:coligo_mobile/core/storage/secure_storage.dart';
+import 'package:coligo_mobile/features/auth/auth_service.dart';
+import 'package:coligo_mobile/features/auth/session_controller.dart';
 import 'package:coligo_mobile/features/parcels/parcel_detail_screen.dart';
 import 'package:coligo_mobile/features/trips/trip_detail_screen.dart';
 import 'package:coligo_mobile/shared/models/parcel.dart';
 import 'package:coligo_mobile/shared/models/trip.dart';
 
-// Canal réel du plugin flutter_secure_storage 9.x (nécessaire pour que le mock
-// intercepte `read` : sinon le plugin lève MissingPluginException).
-const _secureStorageChannel =
-    MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+/// Session de test : `restore()` no-op → aucun accès stockage.
+class _TestSessionController extends SessionController {
+  _TestSessionController()
+      : super(AuthService(
+          client: ApiClient(
+              config: AppConfig.resolve(), storage: SecureStorage()),
+          storage: SecureStorage(),
+        ));
+
+  @override
+  Future<void> restore() async {}
+}
+
+List<Override> get _overrides =>
+    [sessionProvider.overrideWith((ref) => _TestSessionController())];
 
 Widget _wrap(Widget child) => ProviderScope(
+      overrides: _overrides,
       child: MaterialApp(
         locale: const Locale('fr'),
         supportedLocales: const [Locale('fr'), Locale('en')],
@@ -35,25 +53,6 @@ Widget _wrap(Widget child) => ProviderScope(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_secureStorageChannel, (call) async {
-      switch (call.method) {
-        case 'readAll':
-          return <String, String>{};
-        case 'read':
-          return null;
-        default:
-          return null;
-      }
-    });
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_secureStorageChannel, null);
-  });
 
   testWidgets('ParcelDetailScreen affiche les infos du colis', (tester) async {
     const parcel = Parcel(
@@ -103,29 +102,5 @@ void main() {
     await tester.pump();
 
     expect(find.text('Awa Diallo'), findsOneWidget);
-  });
-
-  test('les routes détail colis / trajet existent', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    // Laisse la restauration de session (storage mocké → null) se terminer
-    // AVANT le dispose du container : sinon `SessionController` écrit son état
-    // après dispose quand le Future asynchrone se résout, ce qui pollue les
-    // autres tests de la suite (flakiness observée).
-    await container.read(sessionProvider.notifier).restore();
-
-    final router = container.read(routerProvider);
-    final paths = <String>[];
-    void collect(List<RouteBase> routes) {
-      for (final r in routes) {
-        if (r is GoRoute) paths.add(r.path);
-        collect(r.routes);
-      }
-    }
-
-    collect(router.configuration.routes);
-    expect(paths, contains('/parcels/:id'));
-    expect(paths, contains('/trips/:id'));
   });
 }

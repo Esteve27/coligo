@@ -16,10 +16,11 @@ import 'package:coligo_mobile/features/kyc/kyc_service.dart';
 /// enregistrer les appels et renvoyer des réponses factices. Le client réel
 /// (Dio) n'est jamais sollicité.
 class _RecordingApiClient extends ApiClient {
-  _RecordingApiClient({this.throwOnUpload = false})
+  _RecordingApiClient({this.throwOnUpload = false, this.throwOnSubmit = false})
       : super(config: AppConfig.resolve(), storage: SecureStorage());
 
   final bool throwOnUpload;
+  final bool throwOnSubmit;
   final List<String> calls = [];
   Map<String, dynamic>? lastMultipartFields;
   Object? lastPostBody;
@@ -48,6 +49,10 @@ class _RecordingApiClient extends ApiClient {
   Future<dynamic> post(String path, {Object? body}) async {
     calls.add('POST $path');
     lastPostBody = body;
+    if (throwOnSubmit) {
+      throw const ApiException(
+          message: 'Une vérification KYC est déjà en cours.');
+    }
     return {'status': 'pending'};
   }
 }
@@ -119,6 +124,25 @@ void main() {
         filename: 'front.jpg',
       ),
       throwsA(isA<ApiException>()),
+    );
+  });
+
+  test('submit propage une ApiException avec message clair (pas de brut)',
+      () async {
+    final api = _RecordingApiClient(throwOnSubmit: true);
+    await expectLater(
+      KycService(api).submit(const SubmitKycRequest(
+        documentType: KycDocumentType.passport,
+        documentFrontFileId: 'front-1',
+        selfieWithDocumentFileId: 'selfie-1',
+      )),
+      throwsA(
+        isA<ApiException>().having(
+          (e) => e.message,
+          'message',
+          'Une vérification KYC est déjà en cours.',
+        ),
+      ),
     );
   });
 }
