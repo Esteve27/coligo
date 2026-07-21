@@ -18,8 +18,17 @@ build/
 # Android (généré par `flutter create`)
 android/.gradle/
 android/local.properties
-android/key.properties
 **/android/**/GeneratedPluginRegistrant.java
+
+# Signature Android — NE JAMAIS committer (secrets). La keystore et les mots de
+# passe restent LOCAUX (hors repo / fichier local ignoré). Voir
+# docs/mobile/phase-78-android-signing-preparation.md.
+key.properties
+**/key.properties
+*.jks
+*.keystore
+upload-keystore.jks
+release-key.jks
 
 # iOS (généré par `flutter create`)
 ios/Pods/
