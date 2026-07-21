@@ -15,6 +15,7 @@ import '../features/messages/conversation_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/parcels/create_parcel_screen.dart';
 import '../features/parcels/parcel_detail_screen.dart';
+import '../features/payments/payment_deep_link_listener.dart';
 import '../features/support/create_ticket_screen.dart';
 import '../features/support/support_screen.dart';
 import '../features/trips/create_trip_screen.dart';
@@ -56,7 +57,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, __) => const _SplashScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/', builder: (_, __) => const MainShell()),
+      // La coquille principale est enveloppée par l'écouteur de deep links de
+      // paiement : les retours `coligo://payment/...` de Stripe Checkout sont
+      // captés globalement, quel que soit l'écran affiché par-dessus.
+      GoRoute(
+        path: '/',
+        builder: (_, __) =>
+            const PaymentDeepLinkListener(child: MainShell()),
+      ),
       GoRoute(
           path: '/account/edit',
           builder: (_, __) => const EditAccountScreen()),

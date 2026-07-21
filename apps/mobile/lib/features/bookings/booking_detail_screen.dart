@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../core/network/api_exception.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/booking.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../shared/widgets/status_chip.dart';
+import '../payments/payment_service.dart';
 
 /// Détail d'une réservation + suivi. **Lecture seule** : aucune action de
 /// paiement, aucun changement de statut (réservé aux phases ultérieures).
@@ -61,6 +64,7 @@ class BookingDetailScreen extends ConsumerWidget {
               _card(child: _codes(context, s, b)),
             ],
             const SizedBox(height: 20),
+            _PayNowButton(booking: b),
             FilledButton.icon(
               onPressed: () => context.push('/messages/${b.id}'),
               icon: const Icon(LucideIcons.messageSquare, size: 18),
@@ -249,6 +253,117 @@ class BookingDetailScreen extends ConsumerWidget {
           ],
         ),
       );
+}
+
+/// Bouton « Payer maintenant » — visible **uniquement** pour l'expéditeur d'une
+/// réservation **acceptée et non encore payée**. Ouvre Stripe Checkout hébergé
+/// (URL renvoyée par le backend) via le navigateur ; aucune donnée de carte
+/// n'est saisie dans l'app. Le retour est traité par le deep link
+/// `coligo://payment/success` (voir PaymentDeepLinkListener).
+class _PayNowButton extends ConsumerStatefulWidget {
+  const _PayNowButton({required this.booking});
+
+  final Booking booking;
+
+  @override
+  ConsumerState<_PayNowButton> createState() => _PayNowButtonState();
+}
+
+class _PayNowButtonState extends ConsumerState<_PayNowButton> {
+  bool _loading = false;
+
+  bool _isPayable(String? paymentStatus) =>
+      paymentStatus == null ||
+      paymentStatus == 'unpaid' ||
+      paymentStatus == 'pending';
+
+  Future<void> _pay() async {
+    if (_loading) return; // anti double-tap
+    final s = AppStrings.of(context);
+    setState(() => _loading = true);
+    try {
+      final session = await ref
+          .read(paymentServiceProvider)
+          .createCheckoutSession(widget.booking.id);
+      if (!mounted) return;
+
+      if (session.paid) {
+        ref.invalidate(bookingDetailProvider(widget.booking.id));
+        ref.invalidate(myBookingsProvider);
+        _snack(
+          s.tr('Cette réservation est déjà payée.',
+              'This booking is already paid.'),
+          success: true,
+        );
+        return;
+      }
+
+      final url = session.url;
+      if (url == null || url.isEmpty) {
+        _snack(s.tr('Impossible d’ouvrir le paiement pour le moment.',
+            'Could not open payment right now.'));
+        return;
+      }
+
+      final opened =
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        _snack(s.tr('Impossible d’ouvrir le paiement pour le moment.',
+            'Could not open payment right now.'));
+      }
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack(s.tr('Une erreur est survenue.', 'Something went wrong.'));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _snack(String message, {bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: success ? ColiGoTheme.success : null,
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final b = widget.booking;
+    final myId = ref.watch(sessionProvider).user?.id;
+    final isSender = myId != null && b.senderId == myId;
+    final payable = b.status == 'accepted' && _isPayable(b.paymentStatus);
+
+    // Jamais pour le voyageur, ni pour une réservation non acceptée ou payée.
+    if (!isSender || !payable) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: FilledButton.icon(
+        onPressed: _loading ? null : _pay,
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+        icon: _loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Icon(LucideIcons.creditCard, size: 18),
+        label: Text(
+          _loading
+              ? s.tr('Ouverture du paiement…', 'Opening payment…')
+              : s.tr('Payer maintenant', 'Pay now'),
+        ),
+      ),
+    );
+  }
 }
 
 /// Ligne de timeline : pastille + trait vertical, colorée si l'étape est atteinte.

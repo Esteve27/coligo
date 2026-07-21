@@ -43,6 +43,10 @@ dependencies:
   # non ajouté (PDF non requis pour cette phase).
   image_picker: ^1.1.2
 
+  # Réception des deep links `coligo://payment/success` au retour de Stripe
+  # Checkout hébergé. Package standard/léger, maintenu ; aucun SDK Stripe mobile.
+  app_links: ^6.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
