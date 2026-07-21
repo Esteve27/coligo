@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:coligo_mobile/app/providers.dart';
 import 'package:coligo_mobile/core/config/app_config.dart';
 import 'package:coligo_mobile/core/network/api_client.dart';
+import 'package:coligo_mobile/core/network/api_exception.dart';
 import 'package:coligo_mobile/core/storage/secure_storage.dart';
 import 'package:coligo_mobile/features/auth/auth_service.dart';
 import 'package:coligo_mobile/features/auth/session_controller.dart';
@@ -38,19 +39,32 @@ class _SessionWithUser extends SessionController {
   }
 }
 
-/// Faux service paiement : compte les appels à createCheckoutSession ; renvoie
-/// `paid=true` (chemin « déjà payé » → pas d'ouverture d'URL réelle en test).
+/// Comportement simulé du service paiement pour les tests du bouton.
+/// Aucun cas n'ouvre d'URL réelle (`paid` / `urlNull` / `error`) → pas de
+/// `url_launcher` en test.
+enum _Behavior { paid, urlNull, error }
+
+/// Faux service paiement : compte les appels à createCheckoutSession et simule
+/// le résultat selon [behavior].
 class _FakePaymentService extends PaymentService {
-  _FakePaymentService()
+  _FakePaymentService({this.behavior = _Behavior.paid})
       : super(ApiClient(config: AppConfig.resolve(), storage: SecureStorage()));
 
+  final _Behavior behavior;
   int createCalls = 0;
 
   @override
   Future<CheckoutSession> createCheckoutSession(String bookingId) async {
     createCalls++;
-    await Future<void>.delayed(const Duration(milliseconds: 40));
-    return const CheckoutSession(paid: true);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    switch (behavior) {
+      case _Behavior.paid:
+        return const CheckoutSession(paid: true);
+      case _Behavior.urlNull:
+        return const CheckoutSession(paid: false); // url == null
+      case _Behavior.error:
+        throw const ApiException(message: 'Paiement indisponible.');
+    }
   }
 }
 
@@ -110,6 +124,26 @@ void main() {
     expect(find.text('Payer maintenant'), findsOneWidget);
   });
 
+  testWidgets('Bouton visible : accepted + pending', (tester) async {
+    tall(tester);
+    await tester.pumpWidget(_wrap(overridesFor(
+      _booking(senderId: 'me', status: 'accepted', paymentStatus: 'pending'),
+      currentUserId: 'me',
+    )));
+    await settle(tester);
+    expect(find.text('Payer maintenant'), findsOneWidget);
+  });
+
+  testWidgets('Bouton visible : accepted + paymentStatus null', (tester) async {
+    tall(tester);
+    await tester.pumpWidget(_wrap(overridesFor(
+      _booking(senderId: 'me', status: 'accepted'),
+      currentUserId: 'me',
+    )));
+    await settle(tester);
+    expect(find.text('Payer maintenant'), findsOneWidget);
+  });
+
   testWidgets('Bouton absent si booking non accepté (pending)', (tester) async {
     tall(tester);
     await tester.pumpWidget(_wrap(overridesFor(
@@ -161,5 +195,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 80));
 
     expect(fake.createCalls, 1);
+  });
+
+  testWidgets('Erreur backend au paiement : message clair (pas de crash)',
+      (tester) async {
+    tall(tester);
+    await tester.pumpWidget(_wrap([
+      ...overridesFor(
+        _booking(senderId: 'me', status: 'accepted', paymentStatus: 'unpaid'),
+        currentUserId: 'me',
+      ),
+      paymentServiceProvider
+          .overrideWithValue(_FakePaymentService(behavior: _Behavior.error)),
+    ]));
+    await settle(tester);
+
+    await tester.tap(find.text('Payer maintenant'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(find.text('Paiement indisponible.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('URL Checkout manquante : message clair', (tester) async {
+    tall(tester);
+    await tester.pumpWidget(_wrap([
+      ...overridesFor(
+        _booking(senderId: 'me', status: 'accepted', paymentStatus: 'unpaid'),
+        currentUserId: 'me',
+      ),
+      paymentServiceProvider
+          .overrideWithValue(_FakePaymentService(behavior: _Behavior.urlNull)),
+    ]));
+    await settle(tester);
+
+    await tester.tap(find.text('Payer maintenant'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(find.textContaining('Impossible d’ouvrir le paiement'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

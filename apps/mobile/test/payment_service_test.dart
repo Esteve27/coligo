@@ -5,14 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:coligo_mobile/core/config/app_config.dart';
 import 'package:coligo_mobile/core/network/api_client.dart';
+import 'package:coligo_mobile/core/network/api_exception.dart';
 import 'package:coligo_mobile/core/storage/secure_storage.dart';
 import 'package:coligo_mobile/features/payments/payment_service.dart';
 
 class _RecordingApiClient extends ApiClient {
-  _RecordingApiClient(this._response)
+  _RecordingApiClient(this._response, {this.throwError = false})
       : super(config: AppConfig.resolve(), storage: SecureStorage());
 
   final Map<String, dynamic> _response;
+  final bool throwError;
   final List<String> calls = [];
   Object? lastBody;
 
@@ -20,6 +22,9 @@ class _RecordingApiClient extends ApiClient {
   Future<dynamic> post(String path, {Object? body}) async {
     calls.add('POST $path');
     lastBody = body;
+    if (throwError) {
+      throw const ApiException(message: 'Paiement indisponible pour le moment.');
+    }
     return _response;
   }
 }
@@ -55,6 +60,14 @@ void main() {
       expect(res.url, isNull);
       expect(res.paid, isFalse);
     });
+
+    test('erreur backend : ApiException propagée (message clair)', () {
+      final api = _RecordingApiClient(const {}, throwError: true);
+      expect(
+        () => PaymentService(api).createCheckoutSession('booking-1'),
+        throwsA(isA<ApiException>()),
+      );
+    });
   });
 
   group('PaymentService.confirmCheckoutSession', () {
@@ -71,6 +84,14 @@ void main() {
       expect(body['sessionId'], 'cs_test_1');
       expect(res.paid, isTrue);
       expect(res.bookingId, 'booking-1');
+    });
+
+    test('erreur backend : ApiException propagée', () {
+      final api = _RecordingApiClient(const {}, throwError: true);
+      expect(
+        () => PaymentService(api).confirmCheckoutSession('cs_test_1'),
+        throwsA(isA<ApiException>()),
+      );
     });
   });
 
