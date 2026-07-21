@@ -45,24 +45,28 @@ class AppConfig {
       _ => AppEnv.local,
     };
 
+    // En LOCAL, l'hôte dépend de la plateforme : Flutter Web/Chrome joint la
+    // machine hôte via `localhost`, tandis que l'émulateur Android doit passer
+    // par `10.0.2.2` (le `localhost` du téléphone ≠ la machine hôte). On ne
+    // hardcode donc JAMAIS `10.0.2.2` côté Web — API **et** Web utilisent le
+    // même hôte local résolu par plateforme.
+    const localHost = kIsWeb ? 'localhost' : '10.0.2.2';
+
+    // ⚠️ Staging/production utilisent des placeholders `coligo.example` NON
+    // résolvables : ce ne sont PAS les URLs finales. Le domaine officiel CIBLE
+    // est `coligo.app` / `api.coligo.app` (non encore acheté/configuré) — il
+    // DOIT être injecté au build via `--dart-define=API_BASE_URL=...` et
+    // `--dart-define=WEB_BASE_URL=...`. Voir
+    // docs/mobile/phase-80-production-domains.md.
     final defaultBaseUrl = switch (env) {
       AppEnv.production => 'https://api.coligo.example/api/v1',
       AppEnv.staging => 'https://api-staging.coligo.example/api/v1',
-      AppEnv.local => 'http://10.0.2.2:4000/api/v1',
+      AppEnv.local => 'http://$localHost:4000/api/v1',
     };
-
-    // URL du site web ColiGo (redirection KYC). En local, la valeur dépend de la
-    // plateforme : Flutter Web/Chrome joint la machine hôte via `localhost`,
-    // tandis que l'émulateur Android doit passer par `10.0.2.2`. On ne hardcode
-    // donc JAMAIS `10.0.2.2` pour le Web.
-    // TODO(coligo): remplacer par les domaines web officiels ColiGo une fois
-    // connus (staging/production alignés sur `*.coligo.example` par défaut).
-    const localWebUrl =
-        kIsWeb ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
     final defaultWebUrl = switch (env) {
       AppEnv.production => 'https://coligo.example',
       AppEnv.staging => 'https://staging.coligo.example',
-      AppEnv.local => localWebUrl,
+      AppEnv.local => 'http://$localHost:3000',
     };
 
     final baseUrl = _defineBaseUrl.isNotEmpty ? _defineBaseUrl : defaultBaseUrl;
