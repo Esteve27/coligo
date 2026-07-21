@@ -74,6 +74,9 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
                             icon: LucideIcons.navigation,
                             title: s.noTravelersTitle,
                             subtitle: s.noTravelersSubtitle,
+                            hint: s.tr(
+                                'Ajustez les filtres pays, ou publiez un colis pour qu’un voyageur vous trouve.',
+                                'Adjust the country filters, or publish a parcel so a traveler can find you.'),
                           ),
                         )
                       : ListView.builder(
@@ -82,6 +85,10 @@ class _TravelersScreenState extends ConsumerState<TravelersScreen> {
                           itemBuilder: (_, i) => TripCard(
                             trip: filtered[i],
                             showTraveler: true,
+                            onTap: () => context.push(
+                              '/trips/${filtered[i].id}',
+                              extra: filtered[i],
+                            ),
                             trailing: _BookButton(
                               onPressed: () => _bookTrip(filtered[i]),
                             ),
@@ -268,15 +275,28 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
                             icon: LucideIcons.package,
                             title: s.noSendersTitle,
                             subtitle: s.noSendersSubtitle,
+                            hint: s.tr(
+                                'Ajustez les filtres pays, ou publiez un trajet pour recevoir des demandes.',
+                                'Adjust the country filters, or publish a trip to receive requests.'),
                           ),
                         )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                          itemCount: filtered.length,
-                          itemBuilder: (_, i) => ParcelCard(
-                            parcel: filtered[i],
-                            trailing: const _SenderInfoButton(),
-                          ),
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: ColigoInfoBanner(
+                                text: s.bookingUnavailableForTraveler,
+                              ),
+                            ),
+                            ...filtered.map((p) => ParcelCard(
+                                  parcel: p,
+                                  onTap: () => context.push(
+                                    '/parcels/${p.id}',
+                                    extra: p,
+                                  ),
+                                )),
+                          ],
                         ),
                 ),
               ],
@@ -426,30 +446,6 @@ class _BookButton extends StatelessWidget {
       style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
       icon: const Icon(LucideIcons.calendarPlus, size: 16),
       label: Text(s.book),
-    );
-  }
-}
-
-/// Action neutre sur la marketplace expéditeurs : la réservation est initiée par
-/// l'expéditeur du colis (règle backend), pas par le voyageur qui consulte.
-class _SenderInfoButton extends StatelessWidget {
-  const _SenderInfoButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    return OutlinedButton.icon(
-      onPressed: () => ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(s.bookingUnavailableForTraveler)),
-        ),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: ColiGoTheme.textMuted,
-        minimumSize: const Size(0, 40),
-      ),
-      icon: const Icon(LucideIcons.info, size: 16),
-      label: Text(s.viewDetails),
     );
   }
 }
