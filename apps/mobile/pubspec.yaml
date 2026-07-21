@@ -34,9 +34,14 @@ dependencies:
   # maintenu `lucide_icons_flutter`, API `LucideIcons.<nom>` équivalente.
   lucide_icons_flutter: ^3.1.15
 
-  # Ouverture d'URL externes (vérification KYC sur le web ColiGo).
-  # Aucun upload de document côté mobile : on redirige simplement vers le web.
+  # Ouverture d'URL externes (fallback web de la vérification KYC ColiGo).
   url_launcher: ^6.3.0
+
+  # Sélection d'images (caméra / galerie) pour l'upload KYC natif. Choix minimal :
+  # `image_picker` suffit (recto/verso + selfie en photo). Le multipart est géré
+  # par `dio` déjà présent → aucune dépendance HTTP supplémentaire. `file_picker`
+  # non ajouté (PDF non requis pour cette phase).
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:

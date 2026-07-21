@@ -59,6 +59,22 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body}) =>
       _request(() => _dio.post(path, data: body));
 
+  /// POST **multipart** : un fichier binaire (`file`) + champs texte optionnels.
+  /// Utilisé par l'upload KYC (`POST /kyc/uploads`). Les octets ne sont ni
+  /// journalisés ni conservés ; seul le serveur stocke le fichier.
+  Future<dynamic> postMultipart(
+    String path, {
+    required List<int> fileBytes,
+    required String filename,
+    Map<String, dynamic> fields = const {},
+  }) {
+    final form = FormData.fromMap({
+      ...fields,
+      'file': MultipartFile.fromBytes(fileBytes, filename: filename),
+    });
+    return _request(() => _dio.post(path, data: form));
+  }
+
   Future<dynamic> patch(String path, {Object? body}) =>
       _request(() => _dio.patch(path, data: body));
 

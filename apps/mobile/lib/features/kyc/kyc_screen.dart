@@ -11,10 +11,12 @@ import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/kyc_status.dart';
 import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
+import 'kyc_submit_screen.dart';
 
-/// Vérification d'identité (KYC) — **statut en lecture** dans cette phase
-/// (`GET /kyc/me`). La soumission de pièce reste sur le web (upload multipart
-/// hors périmètre mobile ici). Séparé de l'édition de profil. Réf. web `/kyc`.
+/// Vérification d'identité (KYC). Lit le statut (`GET /kyc/me`) et permet la
+/// **soumission native** (upload multipart `/kyc/uploads` + `/kyc/submit`) via
+/// [KycSubmitScreen]. Le web reste disponible en repli. Séparé de l'édition de
+/// profil. Réf. web `/kyc`.
 class KycScreen extends ConsumerWidget {
   const KycScreen({super.key});
 
@@ -154,16 +156,29 @@ class _KycBody extends StatelessWidget {
         ],
         if (showSubmitHint) ...[
           const SizedBox(height: 12),
-          ColigoInfoBanner(text: s.kycSubmitOnWeb),
+          ColigoInfoBanner(
+            text: s.tr(
+              'Ajoutez vos documents depuis l’app : ils seront examinés par l’équipe ColiGo avant validation.',
+              'Add your documents in the app: they will be reviewed by the ColiGo team before approval.',
+            ),
+          ),
         ],
         const SizedBox(height: 20),
         if (!verified && !pendingReview) ...[
           ColigoPrimaryButton(
-            label: s.tr('Vérifier mon compte', 'Verify my account'),
+            label: s.tr('Commencer la vérification', 'Start verification'),
             icon: LucideIcons.shieldCheck,
-            onPressed: () => _verifyOnWeb(context),
+            onPressed: () => _startNativeVerification(context),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => _verifyOnWeb(context),
+              child: Text(s.tr(
+                  'Ou effectuer la vérification sur le web', 'Or verify on the web')),
+            ),
+          ),
+          const SizedBox(height: 4),
         ],
         ColigoSecondaryButton(
           label: s.tr('Contacter l’assistance', 'Contact support'),
@@ -174,10 +189,16 @@ class _KycBody extends StatelessWidget {
     );
   }
 
-  /// Tente d'ouvrir la page de vérification web ColiGo dans le navigateur.
-  /// L'upload de document reste **web-only** : on ne simule aucune soumission
-  /// mobile et on ne stocke aucun document. Si l'ouverture échoue, on affiche
-  /// un dialogue clair renvoyant vers le site web.
+  /// Ouvre l'écran de **soumission KYC native** (upload multipart + submit).
+  void _startNativeVerification(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const KycSubmitScreen()),
+    );
+  }
+
+  /// Repli : ouvre la page de vérification web ColiGo dans le navigateur.
+  /// On ne simule aucune validation et on ne stocke aucun document. Si
+  /// l'ouverture échoue, un dialogue clair renvoie vers le site web.
   Future<void> _verifyOnWeb(BuildContext context) async {
     var opened = false;
     try {
@@ -270,9 +291,9 @@ class _StepsCard extends StatelessWidget {
       ),
       (
         LucideIcons.upload,
-        s.tr('Soumettez sur le web ColiGo', 'Submit on the ColiGo web'),
-        s.tr('L’envoi des documents se fait pour l’instant depuis le site web.',
-            'Document upload is currently done from the website.'),
+        s.tr('Ajoutez vos documents', 'Add your documents'),
+        s.tr('Recto (et verso si besoin) + une photo de vous avec la pièce.',
+            'Front (and back if needed) + a photo of you holding the ID.'),
       ),
       (
         LucideIcons.shieldCheck,

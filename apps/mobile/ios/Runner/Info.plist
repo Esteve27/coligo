@@ -4,6 +4,10 @@
 	<dict>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
+		<key>NSCameraUsageDescription</key>
+		<string>ColiGo utilise l’appareil photo pour prendre vos documents d’identité et votre photo de vérification (KYC).</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>ColiGo accède à vos photos pour importer vos documents d’identité et votre photo de vérification (KYC).</string>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
