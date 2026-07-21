@@ -1,4 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Accès réseau requis en toutes variantes (l'API ColiGo est distante et
+         url_launcher ouvre des URL web). Les manifests debug/profile déclarent
+         déjà INTERNET pour l'outillage Flutter, mais ils ne sont PAS fusionnés
+         dans un build release : sans cette ligne, l'APK/AAB release n'aurait
+         aucun accès réseau. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="ColiGo"
         android:name="${applicationName}"

@@ -8,14 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:coligo_mobile/app/providers.dart';
 import 'package:coligo_mobile/app/router.dart';
 import 'package:coligo_mobile/features/parcels/parcel_detail_screen.dart';
 import 'package:coligo_mobile/features/trips/trip_detail_screen.dart';
 import 'package:coligo_mobile/shared/models/parcel.dart';
 import 'package:coligo_mobile/shared/models/trip.dart';
 
+// Canal réel du plugin flutter_secure_storage 9.x (nécessaire pour que le mock
+// intercepte `read` : sinon le plugin lève MissingPluginException).
 const _secureStorageChannel =
-    MethodChannel('plugins.it_nore/flutter_secure_storage');
+    MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
 
 Widget _wrap(Widget child) => ProviderScope(
       child: MaterialApp(
@@ -102,9 +105,15 @@ void main() {
     expect(find.text('Awa Diallo'), findsOneWidget);
   });
 
-  test('les routes détail colis / trajet existent', () {
+  test('les routes détail colis / trajet existent', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
+
+    // Laisse la restauration de session (storage mocké → null) se terminer
+    // AVANT le dispose du container : sinon `SessionController` écrit son état
+    // après dispose quand le Future asynchrone se résout, ce qui pollue les
+    // autres tests de la suite (flakiness observée).
+    await container.read(sessionProvider.notifier).restore();
 
     final router = container.read(routerProvider);
     final paths = <String>[];
