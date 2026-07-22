@@ -243,6 +243,63 @@ class AppStrings {
   String get openConversation =>
       tr('Ouvrir la conversation', 'Open conversation');
 
+  // Actions de suivi / livraison (voyageur = confirme avec le code OTP).
+  String get confirmPickupCta =>
+      tr('Confirmer la prise en charge', 'Confirm pickup');
+  String get confirmDeliveryCta =>
+      tr('Confirmer la livraison', 'Confirm delivery');
+  String get markInTransitCta => tr('Déclarer en transit', 'Mark in transit');
+  String get markInTransitConfirm => tr(
+        'Confirmez-vous que le colis est en route vers sa destination ?',
+        'Do you confirm the parcel is on its way to its destination?',
+      );
+  String get inTransitConfirmed =>
+      tr('Colis marqué en transit.', 'Parcel marked in transit.');
+  String get enterPickupCode => tr(
+        'Saisissez le code de remise communiqué par l’expéditeur.',
+        'Enter the pickup code provided by the sender.',
+      );
+  String get enterDeliveryCode => tr(
+        'Saisissez le code de livraison communiqué par l’expéditeur.',
+        'Enter the delivery code provided by the sender.',
+      );
+  String get otpCodeLabel => tr('Code à 6 chiffres', '6-digit code');
+  String get otpInvalidFormat => tr(
+        'Le code doit contenir 6 chiffres.',
+        'The code must be 6 digits.',
+      );
+  String get confirm => tr('Confirmer', 'Confirm');
+  String get pickupConfirmed =>
+      tr('Prise en charge confirmée.', 'Pickup confirmed.');
+  String get deliveryConfirmed =>
+      tr('Livraison confirmée.', 'Delivery confirmed.');
+  String get senderCodesTitle =>
+      tr('Vos codes de suivi', 'Your tracking codes');
+  String get senderCodesHint => tr(
+        'Communiquez chaque code au voyageur uniquement au bon moment : '
+            'le code de remise à la prise en charge, le code de livraison à la remise.',
+        'Share each code with the traveler only at the right moment: '
+            'the pickup code at handover, the delivery code on final drop-off.',
+      );
+  String get cancelBookingCta => tr('Annuler la réservation', 'Cancel booking');
+  String get cancelWithRefundCta =>
+      tr('Annuler et se faire rembourser', 'Cancel and get refunded');
+  String get cancelBookingConfirm => tr(
+        'Voulez-vous vraiment annuler cette réservation ? Cette action est définitive.',
+        'Do you really want to cancel this booking? This action is final.',
+      );
+  String get cancelWithRefundConfirm => tr(
+        'Annuler cette réservation payée et demander le remboursement ?',
+        'Cancel this paid booking and request a refund?',
+      );
+  String get bookingCancelled =>
+      tr('Réservation annulée.', 'Booking cancelled.');
+  String get refundRequested =>
+      tr('Annulation et remboursement enregistrés.', 'Cancellation and refund recorded.');
+  String get back => tr('Retour', 'Back');
+  String get actionFailed =>
+      tr('L’action a échoué. Réessayez.', 'The action failed. Try again.');
+
   // Réservation depuis la marketplace.
   String get book => tr('Réserver', 'Book');
   String get chooseParcel =>

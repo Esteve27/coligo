@@ -13,6 +13,7 @@ import '../../shared/models/booking.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../shared/widgets/status_chip.dart';
 import '../payments/payment_service.dart';
+import 'widgets/tracking_actions.dart';
 
 /// Détail d'une réservation + suivi. **Lecture seule** : aucune action de
 /// paiement, aucun changement de statut (réservé aux phases ultérieures).
@@ -34,6 +35,7 @@ class BookingDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
     final async = ref.watch(bookingDetailProvider(bookingId));
+    final myId = ref.watch(sessionProvider).user?.id;
 
     return Scaffold(
       appBar: AppBar(title: Text('${s.bookings} · ${_shortRef(bookingId)}')),
@@ -59,12 +61,18 @@ class BookingDetailScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               _card(child: _trip(context, s, b)),
             ],
-            if ((b.pickupCode ?? b.deliveryCode) != null) ...[
+            // Codes de suivi : visibles **uniquement pour l'expéditeur**, qui les
+            // communique au voyageur au bon moment. Le voyageur les saisit (il ne
+            // les voit pas sur son écran).
+            if (myId != null &&
+                b.senderId == myId &&
+                (b.pickupCode ?? b.deliveryCode) != null) ...[
               const SizedBox(height: 12),
               _card(child: _codes(context, s, b)),
             ],
             const SizedBox(height: 20),
             _PayNowButton(booking: b),
+            TrackingActions(booking: b),
             FilledButton.icon(
               onPressed: () => context.push('/messages/${b.id}'),
               icon: const Icon(LucideIcons.messageSquare, size: 18),
@@ -201,7 +209,12 @@ class BookingDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(s.tr('Codes', 'Codes')),
+        _sectionTitle(s.senderCodesTitle),
+        const SizedBox(height: 6),
+        Text(
+          s.senderCodesHint,
+          style: const TextStyle(color: ColiGoTheme.textMuted, fontSize: 12.5),
+        ),
         const SizedBox(height: 10),
         if (b.pickupCode != null) _row(s.pickupCode, b.pickupCode!),
         if (b.deliveryCode != null) _row(s.deliveryCode, b.deliveryCode!),
