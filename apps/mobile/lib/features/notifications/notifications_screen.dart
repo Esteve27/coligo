@@ -36,11 +36,20 @@ class NotificationsScreen extends ConsumerWidget {
                   icon: LucideIcons.checkCheck,
                   tooltip: s.markAllRead,
                   onTap: () async {
-                    await ref
-                        .read(notificationServiceProvider)
-                        .markAllAsRead();
-                    ref.invalidate(notificationsProvider);
-                    ref.invalidate(notificationsUnreadCountProvider);
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await ref
+                          .read(notificationServiceProvider)
+                          .markAllAsRead();
+                      ref.invalidate(notificationsProvider);
+                      ref.invalidate(notificationsUnreadCountProvider);
+                    } catch (_) {
+                      // Échec réseau : message clair, aucun crash, aucune donnée sensible.
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                            SnackBar(content: Text(s.markAllReadError)));
+                    }
                   },
                 ),
             ],
@@ -101,11 +110,20 @@ class _NotificationCard extends ConsumerWidget {
         padding: const EdgeInsets.all(14),
         onTap: () async {
           final route = notificationRoute(item);
-          // Marquer lu (une seule fois) avant de naviguer, si non lu.
+          final messenger = ScaffoldMessenger.of(context);
+          final s = AppStrings.of(context);
+          // Marquer lu (une seule fois) si non lu. Échec réseau **non bloquant** :
+          // on affiche un message et on ouvre quand même la cible.
           if (!item.isRead) {
-            await ref.read(notificationServiceProvider).markAsRead(item.id);
-            ref.invalidate(notificationsProvider);
-            ref.invalidate(notificationsUnreadCountProvider);
+            try {
+              await ref.read(notificationServiceProvider).markAsRead(item.id);
+              ref.invalidate(notificationsProvider);
+              ref.invalidate(notificationsUnreadCountProvider);
+            } catch (_) {
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(s.markReadError)));
+            }
           }
           // Navigation sûre : uniquement vers une route existante.
           if (route != null && context.mounted) {

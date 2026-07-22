@@ -11,16 +11,24 @@ import 'package:coligo_mobile/features/notifications/notification_service.dart';
 import 'package:coligo_mobile/shared/models/notification_item.dart';
 
 class _FakeApiClient extends ApiClient {
-  _FakeApiClient(this._response)
+  _FakeApiClient(this._response, {this.patchThrows = false})
       : super(config: AppConfig.resolve(), storage: SecureStorage());
 
   final Object? _response;
+  final bool patchThrows;
   final List<String> calls = [];
 
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     calls.add('GET $path');
     return _response;
+  }
+
+  @override
+  Future<dynamic> patch(String path, {Object? body}) async {
+    calls.add('PATCH $path');
+    if (patchThrows) throw Exception('network down');
+    return null;
   }
 }
 
@@ -41,6 +49,61 @@ void main() {
       expect(
           await NotificationService(_FakeApiClient(const [])).getUnreadCount(),
           0);
+    });
+
+    test('map sans clé unread → 0 ; unread String → parsé', () async {
+      expect(
+          await NotificationService(_FakeApiClient({'foo': 1})).getUnreadCount(),
+          0);
+      expect(
+          await NotificationService(_FakeApiClient({'unread': '12'}))
+              .getUnreadCount(),
+          12);
+      expect(
+          await NotificationService(_FakeApiClient({'unread': 'x'}))
+              .getUnreadCount(),
+          0);
+    });
+  });
+
+  group('NotificationService mark read (endpoints + propagation erreur)', () {
+    test('markAsRead → PATCH /notifications/:id/read', () async {
+      final api = _FakeApiClient(null);
+      await NotificationService(api).markAsRead('n9');
+      expect(api.calls, contains('PATCH /notifications/n9/read'));
+    });
+
+    test('markAllAsRead → PATCH /notifications/me/read-all', () async {
+      final api = _FakeApiClient(null);
+      await NotificationService(api).markAllAsRead();
+      expect(api.calls, contains('PATCH /notifications/me/read-all'));
+    });
+
+    test('erreur réseau propagée (gérée proprement par l’UI)', () async {
+      final api = _FakeApiClient(null, patchThrows: true);
+      final service = NotificationService(api);
+      expect(() => service.markAsRead('n1'), throwsA(isA<Exception>()));
+      expect(() => service.markAllAsRead(), throwsA(isA<Exception>()));
+    });
+  });
+
+  group('NotificationService.list (parsing tolérant)', () {
+    test('corps non-liste → liste vide (aucun crash)', () async {
+      expect(await NotificationService(_FakeApiClient(null)).list(), isEmpty);
+      expect(
+          await NotificationService(_FakeApiClient({'x': 1})).list(), isEmpty);
+    });
+
+    test('éléments non-Map ignorés, Map parsés', () async {
+      final api = _FakeApiClient([
+        'garbage',
+        42,
+        {'id': 'a', 'status': 'unread', 'type': 'system'},
+      ]);
+      final items = await NotificationService(api).list();
+      expect(items.length, 1);
+      expect(items.first.id, 'a');
+      expect(items.first.isRead, isFalse);
     });
   });
 
@@ -65,6 +128,33 @@ void main() {
       expect(n.ref('bookingId'), 'b-123');
       expect(n.ref('empty'), isNull);
       expect(n.ref('absent'), isNull);
+    });
+
+    test('data avec types inattendus → ref() convertit sans crash', () {
+      final n = NotificationItem.fromJson({
+        'id': 'x',
+        'type': 'booking',
+        'data': {
+          'bookingId': 123, // numérique
+          'nested': {'k': 'v'}, // map imbriquée
+          'flag': true,
+          'nothing': null,
+        },
+      });
+      expect(n.ref('bookingId'), '123');
+      expect(n.ref('flag'), 'true');
+      expect(n.ref('nothing'), isNull);
+      // Route dérivée d'un bookingId numérique reste valide.
+      expect(notificationRoute(n), '/bookings/123');
+    });
+
+    test('champs manquants (id/title/type/status/date) → aucun crash', () {
+      final n = NotificationItem.fromJson(const {});
+      expect(n.title, isNull);
+      expect(n.type, isNull);
+      expect(n.isRead, isFalse);
+      expect(n.createdAt, isNull);
+      expect(notificationRoute(n), isNull);
     });
   });
 

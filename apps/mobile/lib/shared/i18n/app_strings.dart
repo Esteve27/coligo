@@ -298,6 +298,14 @@ class AppStrings {
         'You will be notified here about your booking updates.',
       );
   String get markAllRead => tr('Tout marquer comme lu', 'Mark all as read');
+  String get markReadError => tr(
+        'Impossible de marquer comme lu. Réessayez.',
+        'Could not mark as read. Try again.',
+      );
+  String get markAllReadError => tr(
+        'Impossible de tout marquer comme lu. Réessayez.',
+        'Could not mark all as read. Try again.',
+      );
 
   // KYC.
   String kycStatusLabel(String? status, {bool verifiedProfile = false}) {
