@@ -63,6 +63,7 @@ class SupportScreen extends ConsumerWidget {
                         ...items.map((t) => Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: ColigoSectionCard(
+                                onTap: () => context.push('/support/${t.id}'),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [

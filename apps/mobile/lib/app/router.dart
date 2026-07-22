@@ -18,6 +18,7 @@ import '../features/parcels/parcel_detail_screen.dart';
 import '../features/payments/payment_deep_link_listener.dart';
 import '../features/support/create_ticket_screen.dart';
 import '../features/support/support_screen.dart';
+import '../features/support/ticket_detail_screen.dart';
 import '../features/trips/create_trip_screen.dart';
 import '../features/trips/trip_detail_screen.dart';
 import '../features/wallet/wallet_screen.dart';
@@ -95,6 +96,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/support/new',
           builder: (_, __) => const CreateTicketScreen()),
+      GoRoute(
+        path: '/support/:id',
+        builder: (_, state) =>
+            TicketDetailScreen(ticketId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/legal', builder: (_, __) => const LegalScreen()),
       GoRoute(path: '/travelers', builder: (_, __) => const TravelersScreen()),
       GoRoute(path: '/senders', builder: (_, __) => const SendersScreen()),

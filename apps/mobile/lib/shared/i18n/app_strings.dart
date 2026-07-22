@@ -430,6 +430,28 @@ class AppStrings {
         'Need help? Create a support ticket.',
       );
 
+  // Détail ticket + fil de discussion.
+  String get ticketDetail => tr('Détail du ticket', 'Ticket detail');
+  String get supportAgentLabel => tr('Support ColiGo', 'ColiGo Support');
+  String get youLabel => tr('Vous', 'You');
+  String get yourReply => tr('Votre réponse', 'Your reply');
+  String get replyHint =>
+      tr('Écrivez votre réponse…', 'Write your reply…');
+  String get sendReply => tr('Envoyer', 'Send');
+  String get replySent => tr('Réponse envoyée.', 'Reply sent.');
+  String get replyEmpty =>
+      tr('Écrivez un message avant d’envoyer.', 'Write a message before sending.');
+  String get ticketClosedNotice => tr(
+        'Ce ticket est fermé. Créez un nouveau ticket si le problème continue.',
+        'This ticket is closed. Create a new ticket if the problem continues.',
+      );
+  String get ticketLoadError =>
+      tr('Impossible de charger le ticket.', 'Could not load the ticket.');
+  String get replyError => tr(
+        'Impossible d’envoyer la réponse. Réessayez.',
+        'Could not send the reply. Try again.',
+      );
+
   String supportCategoryLabel(String key) {
     switch (key) {
       case 'booking':
