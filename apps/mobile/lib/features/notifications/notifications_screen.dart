@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
@@ -9,6 +10,8 @@ import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/notification_item.dart';
 import '../../shared/ui/coligo_ui.dart';
 import '../../shared/widgets/state_views.dart';
+import 'notification_navigation.dart';
+import 'notification_providers.dart';
 
 /// Notifications — `GET /notifications/me`. Marquage lu réel
 /// (`PATCH /notifications/:id/read` et `.../me/read-all`). Réf. web `/notifications`.
@@ -37,13 +40,17 @@ class NotificationsScreen extends ConsumerWidget {
                         .read(notificationServiceProvider)
                         .markAllAsRead();
                     ref.invalidate(notificationsProvider);
+                    ref.invalidate(notificationsUnreadCountProvider);
                   },
                 ),
             ],
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => ref.refresh(notificationsProvider.future),
+              onRefresh: () {
+                ref.invalidate(notificationsUnreadCountProvider);
+                return ref.refresh(notificationsProvider.future);
+              },
               child: notifications.when(
                 loading: () => const LoadingView(),
                 error: (_, __) => ErrorStateView(
@@ -92,14 +99,19 @@ class _NotificationCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: ColigoSectionCard(
         padding: const EdgeInsets.all(14),
-        onTap: unread
-            ? () async {
-                await ref
-                    .read(notificationServiceProvider)
-                    .markAsRead(item.id);
-                ref.invalidate(notificationsProvider);
-              }
-            : null,
+        onTap: () async {
+          final route = notificationRoute(item);
+          // Marquer lu (une seule fois) avant de naviguer, si non lu.
+          if (!item.isRead) {
+            await ref.read(notificationServiceProvider).markAsRead(item.id);
+            ref.invalidate(notificationsProvider);
+            ref.invalidate(notificationsUnreadCountProvider);
+          }
+          // Navigation sûre : uniquement vers une route existante.
+          if (route != null && context.mounted) {
+            context.push(route);
+          }
+        },
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -8,6 +8,7 @@ import '../../app/shell_controller.dart';
 import '../../app/theme.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/ui/coligo_ui.dart';
+import '../notifications/notification_providers.dart';
 
 /// Accueil — **reproduction fidèle de la maquette de référence** :
 /// top bar (logo + notifications + avatar), hero clair (salutation, titre,
@@ -200,13 +201,15 @@ class _TopBar extends ConsumerWidget {
   }
 }
 
-/// Cloche de notifications avec pastille bleue (badge non lu).
-class _BellButton extends StatelessWidget {
+/// Cloche de notifications avec **badge du compteur non lus** réel
+/// (`GET /notifications/me/unread-count`). Masqué si 0, « 99+ » au-delà de 99.
+class _BellButton extends ConsumerWidget {
   const _BellButton({required this.onTap});
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(notificationsUnreadCountProvider).valueOrNull ?? 0;
     return Material(
       color: ColiGoTheme.surface,
       shape: const CircleBorder(side: BorderSide(color: ColiGoTheme.border)),
@@ -223,22 +226,46 @@ class _BellButton extends StatelessWidget {
               children: [
                 const Icon(LucideIcons.bell,
                     color: ColiGoTheme.textStrong, size: 20),
-                Positioned(
-                  right: -1,
-                  top: -1,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: ColiGoTheme.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
+                if (count > 0)
+                  Positioned(
+                    right: -7,
+                    top: -7,
+                    child: _UnreadBadge(count: count),
                   ),
-                ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pastille du nombre de notifications non lues (« 99+ » si > 99).
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = count > 99 ? '99+' : '$count';
+    return Container(
+      constraints: const BoxConstraints(minWidth: 16),
+      height: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ColiGoTheme.primary,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusPill),
+        border: Border.all(color: Colors.white, width: 1.5),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          height: 1.0,
         ),
       ),
     );
