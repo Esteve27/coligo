@@ -370,4 +370,147 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
   });
+
+  // --- QA 86-C : états terminaux, OTP durci, double-tap, delivery ---
+
+  for (final terminal in ['delivered', 'cancelled', 'disputed']) {
+    testWidgets('Aucune action tracking en $terminal (voyageur)',
+        (tester) async {
+      await tester.pumpWidget(_wrap(
+        userId: 'traveler-1',
+        booking: _booking(status: terminal, payment: 'paid'),
+      ));
+      await tester.pump();
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(OutlinedButton), findsNothing);
+    });
+
+    testWidgets('Aucune annulation en $terminal (expéditeur)', (tester) async {
+      await tester.pumpWidget(_wrap(
+        userId: 'sender-1',
+        booking: _booking(status: terminal, payment: 'paid'),
+      ));
+      await tester.pump();
+      expect(find.text('Annuler la réservation'), findsNothing);
+      expect(find.text('Annuler et se faire rembourser'), findsNothing);
+    });
+  }
+
+  testWidgets('OTP : code non numérique → confirmer désactivé', (tester) async {
+    final service = _FakeBookingService();
+    await tester.pumpWidget(_wrap(
+      userId: 'traveler-1',
+      booking: _booking(status: 'accepted', payment: 'paid'),
+      service: service,
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Confirmer la prise en charge'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'abcdef');
+    await tester.pump();
+    final confirmBtn = find.widgetWithText(FilledButton, 'Confirmer');
+    expect(tester.widget<FilledButton>(confirmBtn).onPressed, isNull);
+    await tester.tap(confirmBtn);
+    await tester.pump();
+    expect(service.calls, isEmpty);
+  });
+
+  testWidgets('OTP : le champ est borné à 6 chiffres (maxLength)',
+      (tester) async {
+    await tester.pumpWidget(_wrap(
+      userId: 'traveler-1',
+      booking: _booking(status: 'accepted', payment: 'paid'),
+      service: _FakeBookingService(),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Confirmer la prise en charge'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.maxLength, 6);
+    expect(field.inputFormatters, isNotNull);
+    expect(field.inputFormatters!.isNotEmpty, isTrue);
+    expect(field.keyboardType, TextInputType.number);
+  });
+
+  testWidgets('Double tap OTP confirmer → un seul confirmPickup', (tester) async {
+    final service = _FakeBookingService();
+    await tester.pumpWidget(_wrap(
+      userId: 'traveler-1',
+      booking: _booking(status: 'accepted', payment: 'paid'),
+      service: service,
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Confirmer la prise en charge'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
+
+    final confirmBtn = find.widgetWithText(FilledButton, 'Confirmer');
+    await tester.tap(confirmBtn);
+    await tester.tap(confirmBtn, warnIfMissed: false); // 2e tap immédiat
+    await tester.pumpAndSettle();
+
+    expect(service.calls, ['confirmPickup:b1']);
+  });
+
+  testWidgets('Confirm delivery (in_transit) → un seul confirmDelivery',
+      (tester) async {
+    final service = _FakeBookingService();
+    await tester.pumpWidget(_wrap(
+      userId: 'traveler-1',
+      booking: _booking(status: 'in_transit', payment: 'paid'),
+      service: service,
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Confirmer la livraison'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '654321');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
+    await tester.pumpAndSettle();
+
+    expect(service.calls, ['confirmDelivery:b1']);
+    expect(find.text('Livraison confirmée.'), findsOneWidget);
+  });
+
+  testWidgets('Double tap « Déclarer en transit » (confirm) → un seul appel',
+      (tester) async {
+    final service = _FakeBookingService();
+    await tester.pumpWidget(_wrap(
+      userId: 'traveler-1',
+      booking: _booking(status: 'picked_up', payment: 'paid'),
+      service: service,
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Déclarer en transit'));
+    await tester.pumpAndSettle();
+
+    final confirmBtn = find.widgetWithText(FilledButton, 'Confirmer');
+    await tester.tap(confirmBtn);
+    await tester.tap(confirmBtn, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(service.calls, ['markInTransit:b1']);
+  });
+
+  testWidgets('Double tap annulation (confirm) → un seul appel', (tester) async {
+    final service = _FakeBookingService();
+    await tester.pumpWidget(_wrap(
+      userId: 'sender-1',
+      booking: _booking(status: 'pending', payment: 'pending'),
+      service: service,
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Annuler la réservation'));
+    await tester.pumpAndSettle();
+
+    final confirmBtn = find.widgetWithText(FilledButton, 'Confirmer');
+    await tester.tap(confirmBtn);
+    await tester.tap(confirmBtn, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(service.calls, ['cancelBooking:b1']);
+  });
 }

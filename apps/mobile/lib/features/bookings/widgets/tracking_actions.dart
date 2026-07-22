@@ -236,22 +236,42 @@ class _TrackingActionsState extends ConsumerState<TrackingActions> {
   }
 
   Future<bool?> _confirmDialog({required String message}) {
-    final s = AppStrings.of(context);
     return showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(s.back),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(s.confirm),
-          ),
-        ],
-      ),
+      builder: (_) => _ConfirmDialog(message: message),
+    );
+  }
+}
+
+/// Dialogue de confirmation oui/non avec **garde anti double-pop** : une seule
+/// réponse est renvoyée même si l'utilisateur tape deux fois très vite.
+class _ConfirmDialog extends StatefulWidget {
+  const _ConfirmDialog({required this.message});
+
+  final String message;
+
+  @override
+  State<_ConfirmDialog> createState() => _ConfirmDialogState();
+}
+
+class _ConfirmDialogState extends State<_ConfirmDialog> {
+  bool _answered = false;
+
+  void _answer(bool value) {
+    if (_answered) return;
+    _answered = true;
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return AlertDialog(
+      content: Text(widget.message),
+      actions: [
+        TextButton(onPressed: () => _answer(false), child: Text(s.back)),
+        FilledButton(onPressed: () => _answer(true), child: Text(s.confirm)),
+      ],
     );
   }
 }
@@ -271,10 +291,18 @@ class _OtpDialog extends StatefulWidget {
 
 class _OtpDialogState extends State<_OtpDialog> {
   final _controller = TextEditingController();
+  bool _submitted = false;
 
   static final _sixDigits = RegExp(r'^\d{6}$');
   String get _code => _controller.text.trim();
   bool get _valid => _sixDigits.hasMatch(_code);
+
+  /// Renvoie le code une seule fois (garde anti double-pop).
+  void _submit() {
+    if (_submitted || !_valid) return;
+    _submitted = true;
+    Navigator.of(context).pop(_code);
+  }
 
   @override
   void dispose() {
@@ -317,7 +345,7 @@ class _OtpDialogState extends State<_OtpDialog> {
           child: Text(s.back),
         ),
         FilledButton(
-          onPressed: _valid ? () => Navigator.of(context).pop(_code) : null,
+          onPressed: _valid ? _submit : null,
           child: Text(s.confirm),
         ),
       ],

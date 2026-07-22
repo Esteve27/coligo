@@ -138,6 +138,7 @@ void main() {
       });
       final b = await BookingService(api).cancelBookingWithRefund('b1');
       expect(api.calls, contains('PATCH /bookings/b1/cancel-with-refund'));
+      expect(api.bodies.single, isNull); // aucun body dangereux (ni paymentStatus)
       expect(b.paymentStatus, 'refunded');
     });
   });
