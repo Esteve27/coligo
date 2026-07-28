@@ -23,7 +23,9 @@ import 'package:coligo_mobile/features/auth/session_controller.dart';
 import 'package:coligo_mobile/features/messages/message_providers.dart';
 import 'package:coligo_mobile/features/notifications/notification_providers.dart';
 import 'package:coligo_mobile/shared/design_system/colitrip_design_system.dart';
+import 'package:coligo_mobile/shared/models/booking.dart';
 import 'package:coligo_mobile/shared/models/conversation.dart';
+import 'package:coligo_mobile/shared/models/kyc_status.dart';
 import 'package:coligo_mobile/shared/models/parcel.dart';
 import 'package:coligo_mobile/shared/models/trip.dart';
 
@@ -47,6 +49,10 @@ List<Override> _shellOverrides({List<Conversation> conversations = const []}) {
     myParcelsProvider.overrideWith((ref) => <Parcel>[]),
     myTripsProvider.overrideWith((ref) => <Trip>[]),
     conversationsProvider.overrideWith((ref) => conversations),
+    // Le shell monte l'accueil (IndexedStack) : ses sources doivent être
+    // neutralisées pour éviter tout appel réseau réel (PHASE 91-C).
+    myBookingsProvider.overrideWith((ref) => <Booking>[]),
+    kycStatusProvider.overrideWith((ref) => const KycStatusModel(status: 'approved')),
   ];
 }
 

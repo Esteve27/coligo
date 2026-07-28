@@ -507,6 +507,82 @@ class AppStrings {
         'Indicative content (MVP). To be legally reviewed before official launch.',
       );
 
+  // Accueil (PHASE 91-C) — centre de contrôle personnel, compte unique.
+  String get homeHello => tr('Bonjour', 'Hello');
+  String homeHelloName(String name) => tr('Bonjour $name', 'Hello $name');
+  String get homeGreetingSubtitle =>
+      tr('Que voulez-vous faire aujourd’hui ?', 'What would you like to do today?');
+  String get homeActivityTitle => tr('Votre activité', 'Your activity');
+  String get homeSeeAllBookings =>
+      tr('Voir toutes mes réservations', 'See all my bookings');
+  String get homeSeeAll => tr('Tout voir', 'See all');
+  String get homeActivityError =>
+      tr('Activité indisponible pour le moment.', 'Activity unavailable right now.');
+
+  // Action principale (bottom sheet « Publier »).
+  String get homePublish => tr('Publier', 'Publish');
+  String get homePublishSheetTitle =>
+      tr('Que voulez-vous publier ?', 'What would you like to publish?');
+  String get homePublishSheetSubtitle => tr(
+        'Un seul compte pour envoyer et pour transporter.',
+        'One account to send and to carry.',
+      );
+  String get sendParcelDesc =>
+      tr('Trouvez un voyageur pour l’acheminer.', 'Find a traveler to carry it.');
+  String get publishTripDesc =>
+      tr('Rentabilisez vos kilos disponibles.', 'Make your spare kilos count.');
+
+  // Activité en cours — sous-titres & CTA.
+  String get homePayNow => tr('Payer', 'Pay');
+  String get homeViewTracking => tr('Voir le suivi', 'View tracking');
+  String get homeViewBooking => tr('Voir la réservation', 'View booking');
+  String get homeActivityPaymentSub =>
+      tr('Un paiement est en attente.', 'A payment is pending.');
+  String get homeActivityTransitSub =>
+      tr('Votre colis est en route.', 'Your parcel is on its way.');
+  String get homeActivityBookingSub =>
+      tr('Réservation en cours.', 'Booking in progress.');
+  String get homeActivityParcelSub =>
+      tr('Votre colis est publié.', 'Your parcel is published.');
+  String get homeActivityTripSub => tr('Trajet à venir.', 'Upcoming trip.');
+
+  // Accès secondaires & découverte.
+  String get homeQuickAccessTitle => tr('Accès rapides', 'Quick access');
+  String get homeDiscoverTitle => tr('Découvrir', 'Discover');
+  String get homeFindTravelersDesc =>
+      tr('Des trajets pour vos colis.', 'Trips for your parcels.');
+  String get homeFindSendersDesc =>
+      tr('Des colis à transporter.', 'Parcels to carry.');
+
+  // État de démarrage (aucun colis / trajet / réservation).
+  String get homeStarterTitle =>
+      tr('Envoyez et transportez en confiance', 'Send and carry with confidence');
+  String get homeStarterMessage => tr(
+        'Publiez un colis à expédier ou un trajet que vous allez faire. ColiTrip s’occupe du paiement sécurisé et du suivi.',
+        'Publish a parcel to send or a trip you are taking. ColiTrip handles secure payment and tracking.',
+      );
+
+  // Rappel KYC (affiché uniquement si une action est requise).
+  String get homeKycVerifyTitle =>
+      tr('Vérifiez votre identité', 'Verify your identity');
+  String get homeKycVerifyMessage => tr(
+        'Nécessaire pour publier un trajet et transporter des colis.',
+        'Required to publish a trip and carry parcels.',
+      );
+  String get homeKycPendingTitle =>
+      tr('Vérification en cours', 'Verification in progress');
+  String get homeKycPendingMessage => tr(
+        'Nous examinons votre dossier. Vous serez notifié.',
+        'We are reviewing your submission. You will be notified.',
+      );
+  String get homeKycRejectedTitle =>
+      tr('Document à soumettre de nouveau', 'Document to resubmit');
+  String get homeKycRejectedMessage => tr(
+        'Votre vérification n’a pas abouti. Reprenez la démarche.',
+        'Your verification did not pass. Please start again.',
+      );
+  String get homeVerifyCta => tr('Vérifier', 'Verify');
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
 }
