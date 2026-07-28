@@ -1,7 +1,7 @@
 import type { Language } from './i18n';
 
 /**
- * Source UNIQUE des libellés métier ColiGo (FR/EN).
+ * Source UNIQUE des libellés métier ColiTrip (FR/EN).
  *
  * Règle : le code (valeur d'enum backend) ne doit JAMAIS être affiché brut.
  * Toujours passer par une des fonctions `get…Label(value, language)`.

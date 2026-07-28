@@ -66,7 +66,7 @@ export default function AdminStatisticsPage() {
         <div className="table-toolbar">
           <div>
             <h2>Vue financière</h2>
-            <p>Synthèse des montants suivis par ColiGo.</p>
+            <p>Synthèse des montants suivis par ColiTrip.</p>
           </div>
           <button type="button" className="btn secondary" onClick={loadStatistics} disabled={loading}>
             {loading ? 'Chargement...' : 'Rafraîchir'}
@@ -97,7 +97,7 @@ export default function AdminStatisticsPage() {
           <article className="card stat-card">
             <p className="stat-label">Frais plateforme</p>
             <strong className="stat-value">{formatMoney(revenue?.totalPlatformFeesUsd ?? 0)}</strong>
-            <span className="stat-helper">Commission + frais fixes ColiGo</span>
+            <span className="stat-helper">Commission + frais fixes ColiTrip</span>
           </article>
           <article className="card stat-card">
             <p className="stat-label">Versements payés</p>

@@ -355,7 +355,7 @@ export class ParcelsService {
 
     if (detectedTerm) {
       throw new BadRequestException(
-        `Ce colis semble contenir un article interdit ou sensible : "${detectedTerm}". Veuillez vérifier la politique de transport ColiGo.`,
+        `Ce colis semble contenir un article interdit ou sensible : "${detectedTerm}". Veuillez vérifier la politique de transport ColiTrip.`,
       );
     }
   }
@@ -378,7 +378,15 @@ export class ParcelsService {
         dto.specialInstructions !== undefined ||
         dto.weightKg !== undefined ||
         dto.declaredValueLocal !== undefined ||
-        dto.declaredValueUsd !== undefined,
+        dto.declaredValueUsd !== undefined ||
+        // Le trajet du colis (départ / arrivée) est aussi une donnée sensible :
+        // le modifier après qu'une réservation active y est liée changerait
+        // l'itinéraire sur lequel le voyageur s'est engagé. Il doit donc
+        // déclencher le même blocage que les autres champs sensibles.
+        dto.departureCountry !== undefined ||
+        dto.departureCity !== undefined ||
+        dto.arrivalCountry !== undefined ||
+        dto.arrivalCity !== undefined,
     );
   }
 

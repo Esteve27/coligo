@@ -209,7 +209,7 @@ export default function ReversementsPage() {
     setConfirmAction({
       title: 'Mettre le versement en traitement',
       message:
-        'Le versement passe en traitement. Aucun transfert n’est déclenché par ColiGo : le virement doit être exécuté hors plateforme.',
+        'Le versement passe en traitement. Aucun transfert n’est déclenché par ColiTrip : le virement doit être exécuté hors plateforme.',
       details: `Réservation : ${payout.bookingId}\nMontant : ${formatMoney(
         payout.amountUsd,
       )}`,
@@ -247,7 +247,7 @@ export default function ReversementsPage() {
     setConfirmAction({
       title: 'Marquer le versement comme payé',
       message:
-        'À confirmer uniquement si le virement a réellement été exécuté hors plateforme. ColiGo n’effectue aucun transfert automatique.',
+        'À confirmer uniquement si le virement a réellement été exécuté hors plateforme. ColiTrip n’effectue aucun transfert automatique.',
       details: `Réservation : ${payout.bookingId}\nMontant : ${formatMoney(
         payout.amountUsd,
       )}\nRéférence du virement : ${providerTransferId}`,
@@ -311,7 +311,7 @@ export default function ReversementsPage() {
       <section className="payout-connect-note">
         <strong>Stripe Connect n’est pas activé</strong>
         <p>
-          ColiGo ne transfère aucun fonds automatiquement. Un versement marqué
+          ColiTrip ne transfère aucun fonds automatiquement. Un versement marqué
           « payé » signifie qu’un virement a été exécuté hors plateforme, puis
           constaté ici avec sa référence.
         </p>

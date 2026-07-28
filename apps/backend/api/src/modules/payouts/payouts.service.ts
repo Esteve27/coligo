@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -67,17 +67,30 @@ export class PayoutsService {
       metadata: {
         source: 'admin_prepare',
         stripeConnectEnabled: false,
-        note: 'Versement à traiter manuellement par l’équipe ColiGo. Aucun transfert automatique.',
+        note: 'Versement à traiter manuellement par l’équipe ColiTrip. Aucun transfert automatique.',
       },
     });
 
-    const savedPayout = await this.payoutsRepository.save(payout);
+    let savedPayout: PayoutTransactionEntity;
+    try {
+      savedPayout = await this.payoutsRepository.save(payout);
+    } catch (error) {
+      // Le contrôle `existingPayout` ci-dessus est sujet au TOCTOU : sous deux
+      // préparations concurrentes, la contrainte d'unicité DB sur `bookingId`
+      // fait échouer la seconde (23505). On renvoie alors la même erreur métier
+      // que le contrôle séquentiel, sans créer de second versement.
+      if (this.isUniquePayoutViolation(error)) {
+        throw new BadRequestException('Un payout existe déjà pour ce booking');
+      }
+
+      throw error;
+    }
 
     await this.notifyTraveler(savedPayout, {
       title: 'Versement à traiter',
       message: `Votre versement de ${this.formatAmount(
         savedPayout.amountUsd,
-      )} USD est validé. Il sera traité par l’équipe ColiGo : aucun transfert n’a encore été effectué.`,
+      )} USD est validé. Il sera traité par l’équipe ColiTrip : aucun transfert n’a encore été effectué.`,
     });
 
     return savedPayout;
@@ -108,7 +121,7 @@ export class PayoutsService {
       title: 'Versement en traitement',
       message: `Votre versement de ${this.formatAmount(
         savedPayout.amountUsd,
-      )} USD est en cours de traitement par l’équipe ColiGo.`,
+      )} USD est en cours de traitement par l’équipe ColiTrip.`,
     });
 
     return savedPayout;
@@ -152,7 +165,7 @@ export class PayoutsService {
           )} USD a échoué. Motif : ${reason}`
         : `Votre versement de ${this.formatAmount(
             savedPayout.amountUsd,
-          )} USD a échoué. L’équipe ColiGo vous recontactera.`,
+          )} USD a échoué. L’équipe ColiTrip vous recontactera.`,
     });
 
     return savedPayout;
@@ -160,7 +173,7 @@ export class PayoutsService {
 
   /**
    * PENDING → PAID. Constate un versement réellement exécuté hors plateforme :
-   * ColiGo n'effectue aucun transfert automatique tant que Stripe Connect
+   * ColiTrip n'effectue aucun transfert automatique tant que Stripe Connect
    * n'est pas branché. Une référence de virement est donc obligatoire.
    */
   async markAsPaid(
@@ -207,7 +220,7 @@ export class PayoutsService {
       title: 'Versement payé',
       message: `Votre versement de ${this.formatAmount(
         savedPayout.amountUsd,
-      )} USD a été effectué par l’équipe ColiGo.`,
+      )} USD a été effectué par l’équipe ColiTrip.`,
     });
 
     return savedPayout;
@@ -293,6 +306,19 @@ export class PayoutsService {
         'Seul un administrateur peut effectuer cette action.',
       );
     }
+  }
+
+  /** Violation de contrainte d'unicité PostgreSQL (code 23505). */
+  private isUniquePayoutViolation(error: unknown): boolean {
+    if (!(error instanceof QueryFailedError)) {
+      return false;
+    }
+
+    const code =
+      (error as { code?: string }).code ??
+      (error as { driverError?: { code?: string } }).driverError?.code;
+
+    return code === '23505';
   }
 
   private validateBookingPayable(booking: BookingEntity) {

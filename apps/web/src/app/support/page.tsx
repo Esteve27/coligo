@@ -84,9 +84,9 @@ const supportText = {
     heroEyebrow: 'Support humain',
     heroTitle: 'Centre d\'assistance',
     heroDesc:
-      'Suivez vos demandes de support créées par ColiGo Assistance. Quand l\'IA détecte qu\'une intervention humaine est nécessaire, un ticket est généré automatiquement et transmis à l\'équipe ColiGo.',
+      'Suivez vos demandes de support créées par ColiTrip Assistance. Quand l\'IA détecte qu\'une intervention humaine est nécessaire, un ticket est généré automatiquement et transmis à l\'équipe ColiTrip.',
     heroRefresh: 'Actualiser',
-    alertMustLogin: 'Vous devez être connecté pour utiliser le support ColiGo.',
+    alertMustLogin: 'Vous devez être connecté pour utiliser le support ColiTrip.',
     statTotal: 'Total',
     statTotalSub: 'Tickets créés',
     statOpen: 'Ouverts',
@@ -103,7 +103,7 @@ const supportText = {
     filterAllStatuses: 'Tous les statuts',
     filterAllCategories: 'Toutes les catégories',
     emptyTickets:
-      'Aucun ticket trouvé. Si votre situation nécessite une intervention humaine, ColiGo Assistance créera automatiquement un ticket pendant l\'échange.',
+      'Aucun ticket trouvé. Si votre situation nécessite une intervention humaine, ColiTrip Assistance créera automatiquement un ticket pendant l\'échange.',
     statusOpen: 'Ouvert',
     statusInProgress: 'En cours',
     statusResolved: 'Résolu',
@@ -122,7 +122,7 @@ const supportText = {
     categoryOther: 'Autre',
     newTicketTitle: 'Ouvrir une demande',
     newTicketDesc:
-      'Décrivez votre problème. L\'équipe ColiGo vous répondra dans ce ticket.',
+      'Décrivez votre problème. L\'équipe ColiTrip vous répondra dans ce ticket.',
     newTicketSubject: 'Sujet',
     newTicketSubjectPlaceholder: 'Résumez votre demande en une phrase',
     newTicketCategory: 'Catégorie',
@@ -133,7 +133,7 @@ const supportText = {
     newTicketSubmit: 'Envoyer ma demande',
     newTicketSending: 'Envoi...',
     newTicketSuccess:
-      'Votre demande a été reçue. L\'équipe ColiGo vous répondra dans ce ticket.',
+      'Votre demande a été reçue. L\'équipe ColiTrip vous répondra dans ce ticket.',
     newTicketErrorSubject: 'Veuillez indiquer un sujet (5 caractères minimum).',
     newTicketErrorMessage:
       'Veuillez décrire votre problème (20 caractères minimum).',
@@ -145,18 +145,18 @@ const supportText = {
     relatedRefs: 'Références liées',
     conversationTitle: 'Conversation support',
     noMessages: 'Aucun message pour ce ticket.',
-    supportAgentName: 'Support ColiGo',
+    supportAgentName: 'Support ColiTrip',
     userFallback: 'Utilisateur',
     closedAlert:
-      'Ce ticket est fermé. Si le problème persiste, échangez avec ColiGo Assistance pour ouvrir une nouvelle demande.',
+      'Ce ticket est fermé. Si le problème persiste, échangez avec ColiTrip Assistance pour ouvrir une nouvelle demande.',
     replyLabel: 'Répondre au support',
     replyPlaceholder: 'Écrivez votre réponse...',
     replySending: 'Envoi...',
     replySubmit: 'Envoyer la réponse',
-    emptyDetailEyebrow: 'Assistance ColiGo',
+    emptyDetailEyebrow: 'Assistance ColiTrip',
     emptyDetailTitle: 'Sélectionner un ticket',
     emptyDetailDesc:
-      'Les tickets sont créés automatiquement par ColiGo Assistance lorsqu\'une situation nécessite une intervention humaine. Vous pouvez ensuite suivre ici le traitement et répondre au support.',
+      'Les tickets sont créés automatiquement par ColiTrip Assistance lorsqu\'une situation nécessite une intervention humaine. Vous pouvez ensuite suivre ici le traitement et répondre au support.',
     emptyDetailBack: 'Retour à mes réservations',
     errorMustLogin: 'Vous devez être connecté pour consulter le support.',
     errorLoadTickets: 'Impossible de charger les tickets de support.',
@@ -174,9 +174,9 @@ const supportText = {
     heroEyebrow: 'Human support',
     heroTitle: 'Help center',
     heroDesc:
-      'Track your support requests created by ColiGo Assistance. When the AI detects that a human intervention is needed, a ticket is automatically generated and sent to the ColiGo team.',
+      'Track your support requests created by ColiTrip Assistance. When the AI detects that a human intervention is needed, a ticket is automatically generated and sent to the ColiTrip team.',
     heroRefresh: 'Refresh',
-    alertMustLogin: 'You must be logged in to use ColiGo support.',
+    alertMustLogin: 'You must be logged in to use ColiTrip support.',
     statTotal: 'Total',
     statTotalSub: 'Tickets created',
     statOpen: 'Open',
@@ -193,7 +193,7 @@ const supportText = {
     filterAllStatuses: 'All statuses',
     filterAllCategories: 'All categories',
     emptyTickets:
-      'No tickets found. If your situation requires a human intervention, ColiGo Assistance will automatically create a ticket during the conversation.',
+      'No tickets found. If your situation requires a human intervention, ColiTrip Assistance will automatically create a ticket during the conversation.',
     statusOpen: 'Open',
     statusInProgress: 'In progress',
     statusResolved: 'Resolved',
@@ -212,7 +212,7 @@ const supportText = {
     categoryOther: 'Other',
     newTicketTitle: 'Open a request',
     newTicketDesc:
-      'Describe your problem. The ColiGo team will answer inside this ticket.',
+      'Describe your problem. The ColiTrip team will answer inside this ticket.',
     newTicketSubject: 'Subject',
     newTicketSubjectPlaceholder: 'Summarise your request in one sentence',
     newTicketCategory: 'Category',
@@ -223,7 +223,7 @@ const supportText = {
     newTicketSubmit: 'Send my request',
     newTicketSending: 'Sending...',
     newTicketSuccess:
-      'Your request has been received. The ColiGo team will answer inside this ticket.',
+      'Your request has been received. The ColiTrip team will answer inside this ticket.',
     newTicketErrorSubject: 'Please enter a subject (5 characters minimum).',
     newTicketErrorMessage:
       'Please describe your problem (20 characters minimum).',
@@ -235,18 +235,18 @@ const supportText = {
     relatedRefs: 'Related references',
     conversationTitle: 'Support conversation',
     noMessages: 'No messages for this ticket.',
-    supportAgentName: 'ColiGo Support',
+    supportAgentName: 'ColiTrip Support',
     userFallback: 'User',
     closedAlert:
-      'This ticket is closed. If the issue persists, talk to ColiGo Assistance to open a new request.',
+      'This ticket is closed. If the issue persists, talk to ColiTrip Assistance to open a new request.',
     replyLabel: 'Reply to support',
     replyPlaceholder: 'Write your reply...',
     replySending: 'Sending...',
     replySubmit: 'Send reply',
-    emptyDetailEyebrow: 'ColiGo Assistance',
+    emptyDetailEyebrow: 'ColiTrip Assistance',
     emptyDetailTitle: 'Select a ticket',
     emptyDetailDesc:
-      'Tickets are automatically created by ColiGo Assistance when a situation requires human intervention. You can then track the progress and reply to support here.',
+      'Tickets are automatically created by ColiTrip Assistance when a situation requires human intervention. You can then track the progress and reply to support here.',
     emptyDetailBack: 'Back to my bookings',
     errorMustLogin: 'You must be logged in to access support.',
     errorLoadTickets: 'Unable to load support tickets.',

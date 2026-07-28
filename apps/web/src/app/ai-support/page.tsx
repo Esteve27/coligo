@@ -22,42 +22,42 @@ type SupportResponse = {
 
 const aiSupportText = {
   fr: {
-    heroEyebrow: 'ColiGo Assistance',
-    heroTitle: 'Assistant support ColiGo',
+    heroEyebrow: 'ColiTrip Assistance',
+    heroTitle: 'Assistant support ColiTrip',
     heroDesc:
       'Aide intelligente pour comprendre vos colis, trajets, réservations, paiements, litiges et règles de sécurité.',
     backBtn: 'Retour',
-    alertMustLogin: 'Vous devez être connecté pour utiliser ColiGo Assistance.',
+    alertMustLogin: 'Vous devez être connecté pour utiliser ColiTrip Assistance.',
     userLabel: 'Vous',
-    assistantLabel: 'ColiGo Assistance',
+    assistantLabel: 'ColiTrip Assistance',
     loadingText: 'En train de répondre...',
     placeholder: 'Écrivez votre question ici...',
     sendingBtn: 'Envoi...',
     sendBtn: 'Envoyer',
     initialGreeting:
-      'Bonjour, je suis le support ColiGo. Je peux vous aider avec les colis, trajets, réservations, paiements, litiges et règles de sécurité.',
-    errorFallback: 'Impossible de contacter ColiGo Assistance.',
+      'Bonjour, je suis le support ColiTrip. Je peux vous aider avec les colis, trajets, réservations, paiements, litiges et règles de sécurité.',
+    errorFallback: 'Impossible de contacter ColiTrip Assistance.',
     errorChatReply:
-      'Je ne peux pas répondre pour le moment. Assurez-vous d\'être connecté et que le service ColiGo est disponible.',
+      'Je ne peux pas répondre pour le moment. Assurez-vous d\'être connecté et que le service ColiTrip est disponible.',
   },
   en: {
-    heroEyebrow: 'ColiGo Assistance',
-    heroTitle: 'ColiGo Support Assistant',
+    heroEyebrow: 'ColiTrip Assistance',
+    heroTitle: 'ColiTrip Support Assistant',
     heroDesc:
       'Intelligent help to understand your parcels, trips, bookings, payments, disputes and safety rules.',
     backBtn: 'Back',
-    alertMustLogin: 'You must be logged in to use ColiGo Assistance.',
+    alertMustLogin: 'You must be logged in to use ColiTrip Assistance.',
     userLabel: 'You',
-    assistantLabel: 'ColiGo Assistance',
+    assistantLabel: 'ColiTrip Assistance',
     loadingText: 'Answering...',
     placeholder: 'Write your question here...',
     sendingBtn: 'Sending...',
     sendBtn: 'Send',
     initialGreeting:
-      'Hello, I am ColiGo Support. I can help with parcels, trips, bookings, payments, disputes and safety rules.',
-    errorFallback: 'Unable to contact ColiGo Assistance.',
+      'Hello, I am ColiTrip Support. I can help with parcels, trips, bookings, payments, disputes and safety rules.',
+    errorFallback: 'Unable to contact ColiTrip Assistance.',
     errorChatReply:
-      'I cannot answer right now. Make sure you are logged in and that the ColiGo service is available.',
+      'I cannot answer right now. Make sure you are logged in and that the ColiTrip service is available.',
   },
 };
 

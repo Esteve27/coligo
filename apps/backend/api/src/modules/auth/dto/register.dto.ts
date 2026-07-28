@@ -11,7 +11,7 @@ import {
 import { UserRole } from '../../../database/entities/users.entity';
 
 /**
- * Compte unique (PHASE 64-B) : ColiGo n'a **pas** de « types de comptes »
+ * Compte unique (PHASE 64-B) : ColiTrip n'a **pas** de « types de comptes »
  * séparés expéditeur/voyageur. L'inscription ne demande plus de choisir un rôle
  * (le web n'envoie plus ce champ ; défaut = `sender`). Le champ reste accepté,
  * optionnel, pour compatibilité ascendante : il n'ouvre **aucune** capacité
@@ -32,7 +32,7 @@ export class RegisterDto {
   @MaxLength(80)
   firstName!: string;
 
-  @ApiProperty({ example: 'ColiGo' })
+  @ApiProperty({ example: 'ColiTrip' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(80)
@@ -53,7 +53,7 @@ export class RegisterDto {
     enum: [...PUBLIC_REGISTRATION_ROLES],
     default: UserRole.SENDER,
     description:
-      'Optionnel (compte unique) : ColiGo n’a pas de types de comptes séparés. ' +
+      'Optionnel (compte unique) : ColiTrip n’a pas de types de comptes séparés. ' +
       'Non fourni => « sender » par défaut. N’ouvre aucune capacité exclusive : ' +
       'un même compte envoie des colis ET publie des trajets. « admin » rejeté.',
   })

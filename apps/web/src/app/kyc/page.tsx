@@ -84,7 +84,7 @@ const kycText = {
     eyebrowVerif: 'VÉRIFICATION D\'IDENTITÉ',
     h1: 'Vérifiez votre identité et sécurisez votre profil.',
     heroDesc:
-      'Cette page permet de vérifier votre identité auprès de ColiGo : informations de base, pièce d\'identité et photo de vérification.',
+      'Cette page permet de vérifier votre identité auprès de ColiTrip : informations de base, pièce d\'identité et photo de vérification.',
     statusCurrentLabel: 'Statut actuel',
     rejectionPrefix: 'Motif : ',
     connectedProfile: 'Profil connecté',
@@ -140,19 +140,19 @@ const kycText = {
     selfieDeviceHint:
       'Sur téléphone, l\'appareil photo peut s\'ouvrir directement. Sur ordinateur, sélectionnez une photo déjà prise.',
     section04Title: 'Confidentialité et vérification',
-    section04Desc: 'Comment vos documents sont traités par ColiGo.',
+    section04Desc: 'Comment vos documents sont traités par ColiTrip.',
     requiredTag: 'Obligatoire',
     optionalTag: 'Optionnel',
     requiredLegend: '* Champs obligatoires',
     autoVerificationNotice:
-      'Les documents seront analysés par le système de vérification ColiGo, puis une validation finale pourra être effectuée par l\'équipe ColiGo si nécessaire.',
+      'Les documents seront analysés par le système de vérification ColiTrip, puis une validation finale pourra être effectuée par l\'équipe ColiTrip si nécessaire.',
     labelFront: 'Document d\'identité — recto',
     labelBack: 'Document d\'identité — verso',
     selfieLabel: 'Photo du visage avec la pièce d\'identité',
     formatsHelp:
       'Formats acceptés : PDF, JPG ou PNG pour la pièce d\'identité, JPG ou PNG pour la photo avec pièce. Taille maximale : 8 Mo par fichier.',
     privacyNotice:
-      'Vos documents d\'identité sont utilisés uniquement pour la vérification de votre compte ColiGo. Ils ne doivent jamais être affichés publiquement.',
+      'Vos documents d\'identité sont utilisés uniquement pour la vérification de votre compte ColiTrip. Ils ne doivent jamais être affichés publiquement.',
     secureUploadTitle: 'Envoi sécurisé des documents',
     secureUploadDesc:
       'Vos fichiers sont transmis uniquement pour la vérification de votre compte. Ils ne sont jamais affichés publiquement.',
@@ -168,11 +168,11 @@ const kycText = {
     btnSubmit: 'Soumettre ma vérification d\'identité',
     confirmTitle: 'Soumettre votre vérification d\'identité ?',
     confirmMessage:
-      'Vos informations de base et vos documents seront envoyés à ColiGo pour vérification. Votre identité ne sera pas validée immédiatement : le dossier doit d\'abord être examiné.',
+      'Vos informations de base et vos documents seront envoyés à ColiTrip pour vérification. Votre identité ne sera pas validée immédiatement : le dossier doit d\'abord être examiné.',
     confirmLabel: 'Soumettre',
     cancelLabel: 'Annuler',
     successMessage:
-      'Votre vérification d\'identité a été soumise. Elle sera examinée par ColiGo avant validation.',
+      'Votre vérification d\'identité a été soumise. Elle sera examinée par ColiTrip avant validation.',
     stepProfile: 'Enregistrement de vos informations...',
     stepFront: 'Envoi du recto de votre pièce...',
     stepBack: 'Envoi du verso de votre pièce...',
@@ -203,16 +203,16 @@ const kycText = {
     errorNoUser: 'Profil utilisateur introuvable.',
     statusApprovedLabel: 'Identité vérifiée',
     statusApprovedDesc:
-      'Votre profil est vérifié. Vous pouvez continuer à utiliser ColiGo avec un niveau de confiance renforcé.',
+      'Votre profil est vérifié. Vous pouvez continuer à utiliser ColiTrip avec un niveau de confiance renforcé.',
     statusPendingLabel: 'Vérification en attente',
     statusPendingDesc:
-      'Votre demande a été soumise. L\'équipe ColiGo doit encore examiner les informations et les documents fournis.',
+      'Votre demande a été soumise. L\'équipe ColiTrip doit encore examiner les informations et les documents fournis.',
     statusRejectedLabel: 'Vérification rejetée',
     statusRejectedDesc:
       'Votre demande précédente a été rejetée. Corrigez vos informations et préparez une pièce d\'identité lisible.',
     statusUnderReviewLabel: 'Vérification en cours d\'examen',
     statusUnderReviewDesc:
-      'Votre dossier est actuellement examiné par l\'équipe ColiGo. Aucune action n\'est requise de votre part.',
+      'Votre dossier est actuellement examiné par l\'équipe ColiTrip. Aucune action n\'est requise de votre part.',
     statusDraftLabel: 'Vérification à compléter',
     statusDraftDesc:
       'Complétez vos informations, préparez votre pièce d\'identité et votre photo de vérification.',
@@ -224,7 +224,7 @@ const kycText = {
     eyebrowVerif: 'IDENTITY VERIFICATION',
     h1: 'Verify your identity and secure your profile.',
     heroDesc:
-      'This page lets you verify your identity with ColiGo: basic information, identity document and verification photo.',
+      'This page lets you verify your identity with ColiTrip: basic information, identity document and verification photo.',
     statusCurrentLabel: 'Current status',
     rejectionPrefix: 'Reason: ',
     connectedProfile: 'Connected profile',
@@ -278,19 +278,19 @@ const kycText = {
     selfieDeviceHint:
       'On mobile, the camera may open directly. On desktop, select a photo you already took.',
     section04Title: 'Privacy and verification',
-    section04Desc: 'How your documents are handled by ColiGo.',
+    section04Desc: 'How your documents are handled by ColiTrip.',
     requiredTag: 'Required',
     optionalTag: 'Optional',
     requiredLegend: '* Required fields',
     autoVerificationNotice:
-      'Documents will be analyzed by ColiGo\'s verification system, and a final review may be performed by the ColiGo team if needed.',
+      'Documents will be analyzed by ColiTrip\'s verification system, and a final review may be performed by the ColiTrip team if needed.',
     labelFront: 'Identity document — front side',
     labelBack: 'Identity document — back side',
     selfieLabel: 'Photo of your face with your ID',
     formatsHelp:
       'Accepted formats: PDF, JPG or PNG for the identity document, JPG or PNG for the photo with your ID. Maximum size: 8 MB per file.',
     privacyNotice:
-      'Your identity documents are used only to verify your ColiGo account. They must never be displayed publicly.',
+      'Your identity documents are used only to verify your ColiTrip account. They must never be displayed publicly.',
     secureUploadTitle: 'Secure document upload',
     secureUploadDesc:
       'Your files are sent only to verify your account. They are never displayed publicly.',
@@ -306,11 +306,11 @@ const kycText = {
     btnSubmit: 'Submit my identity verification',
     confirmTitle: 'Submit your identity verification?',
     confirmMessage:
-      'Your basic information and your documents will be sent to ColiGo for verification. Your identity will not be approved immediately: the request must be reviewed first.',
+      'Your basic information and your documents will be sent to ColiTrip for verification. Your identity will not be approved immediately: the request must be reviewed first.',
     confirmLabel: 'Submit',
     cancelLabel: 'Cancel',
     successMessage:
-      'Your identity verification has been submitted. It will be reviewed by ColiGo before approval.',
+      'Your identity verification has been submitted. It will be reviewed by ColiTrip before approval.',
     stepProfile: 'Saving your information...',
     stepFront: 'Uploading the front of your ID...',
     stepBack: 'Uploading the back of your ID...',
@@ -338,16 +338,16 @@ const kycText = {
     errorNoUser: 'Profile user not found.',
     statusApprovedLabel: 'Identity verified',
     statusApprovedDesc:
-      'Your profile is verified. You can continue using ColiGo with a stronger trust level.',
+      'Your profile is verified. You can continue using ColiTrip with a stronger trust level.',
     statusPendingLabel: 'Verification pending',
     statusPendingDesc:
-      'Your request has been submitted. The ColiGo team still needs to review the information and supporting documents.',
+      'Your request has been submitted. The ColiTrip team still needs to review the information and supporting documents.',
     statusRejectedLabel: 'Verification rejected',
     statusRejectedDesc:
       'Your previous request was rejected. Correct your information and prepare a legible identity document.',
     statusUnderReviewLabel: 'Verification under review',
     statusUnderReviewDesc:
-      'Your file is currently being reviewed by the ColiGo team. No action is required from you.',
+      'Your file is currently being reviewed by the ColiTrip team. No action is required from you.',
     statusDraftLabel: 'Verification to complete',
     statusDraftDesc:
       'Complete your information, prepare your identity document and your verification photo.',

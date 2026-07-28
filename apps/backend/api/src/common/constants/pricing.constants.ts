@@ -1,8 +1,8 @@
 /**
- * Règles tarifaires officielles ColiGo.
+ * Règles tarifaires officielles ColiTrip.
  *
  * L'expéditeur paie : (poids × PRICE_PER_KG_USD) + PLATFORM_FIXED_FEE_USD.
- * ColiGo conserve  : la commission (PLATFORM_COMMISSION_RATE du transport) + les frais fixes.
+ * ColiTrip conserve  : la commission (PLATFORM_COMMISSION_RATE du transport) + les frais fixes.
  * Le voyageur reçoit : le transport moins la commission.
  *
  * La commission n'est jamais ajoutée au-dessus du prix : elle est prélevée
@@ -32,7 +32,7 @@ export function calculateColigoPrice(
     (transportPriceUsd * COLIGO_PRICING.PLATFORM_COMMISSION_RATE).toFixed(2),
   );
 
-  // Ce que ColiGo conserve au total : commission + frais fixes.
+  // Ce que ColiTrip conserve au total : commission + frais fixes.
   const platformFeeUsd = Number(
     (platformCommissionUsd + platformFixedFeeUsd).toFixed(2),
   );

@@ -386,7 +386,7 @@ export default function NewParcelPage() {
     setToken(currentToken);
     setUser(profile);
 
-    // Compte unique (PHASE 64-G) : tout compte ColiGo peut envoyer un colis —
+    // Compte unique (PHASE 64-G) : tout compte ColiTrip peut envoyer un colis —
     // plus de blocage « type de compte » expéditeur.
     if (!profile) {
       return;

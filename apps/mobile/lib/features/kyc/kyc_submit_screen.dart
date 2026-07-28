@@ -165,8 +165,8 @@ class _KycSubmitScreenState extends ConsumerState<KycSubmitScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(s.tr(
-              'Vérification envoyée. Elle sera examinée par l’équipe ColiGo.',
-              'Verification submitted. It will be reviewed by the ColiGo team.')),
+              'Vérification envoyée. Elle sera examinée par l’équipe ColiTrip.',
+              'Verification submitted. It will be reviewed by the ColiTrip team.')),
           backgroundColor: ColiGoTheme.success,
         ));
       context.pop();
@@ -211,8 +211,8 @@ class _KycSubmitScreenState extends ConsumerState<KycSubmitScreen> {
                 children: [
                   ColigoInfoBanner(
                     text: s.tr(
-                      'Vos documents restent confidentiels et ne sont visibles que par l’équipe de vérification ColiGo.',
-                      'Your documents stay confidential and visible only to the ColiGo verification team.',
+                      'Vos documents restent confidentiels et ne sont visibles que par l’équipe de vérification ColiTrip.',
+                      'Your documents stay confidential and visible only to the ColiTrip verification team.',
                     ),
                   ),
                   const SizedBox(height: 14),

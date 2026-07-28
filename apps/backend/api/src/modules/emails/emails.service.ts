@@ -99,7 +99,7 @@ export class EmailsService {
   async sendEmail(input: SendEmailInput) {
     const provider = process.env.EMAIL_PROVIDER?.trim() || 'console';
     const from =
-      process.env.EMAIL_FROM?.trim() || 'ColiGo <no-reply@coligo.local>';
+      process.env.EMAIL_FROM?.trim() || 'ColiTrip <no-reply@coligo.local>';
 
     if (!input.to?.trim()) {
       const skipped = this.emailLogsRepository.create({
@@ -205,25 +205,25 @@ export class EmailsService {
       type: EmailLogType.SUPPORT_TICKET_CREATED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Ticket support créé : ${input.ticketSubject}`,
+      subject: `ColiTrip — Ticket support créé : ${input.ticketSubject}`,
       text: [
         `${firstName},`,
         '',
-        'Votre demande support a bien été créée par ColiGo Assistance.',
+        'Votre demande support a bien été créée par ColiTrip Assistance.',
         '',
         `Sujet : ${input.ticketSubject}`,
         `Référence : ${input.ticketId}`,
         '',
         `Vous pouvez suivre votre demande ici : ${input.ticketUrl}`,
         '',
-        'L’équipe ColiGo vous répondra dès que possible.',
+        'L’équipe ColiTrip vous répondra dès que possible.',
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Votre ticket support a été créé',
         intro:
-          'Votre demande support a bien été créée par ColiGo Assistance.',
+          'Votre demande support a bien été créée par ColiTrip Assistance.',
         rows: [
           ['Sujet', input.ticketSubject],
           ['Référence', input.ticketId],
@@ -246,21 +246,21 @@ export class EmailsService {
       type: EmailLogType.SUPPORT_TICKET_REPLIED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Réponse du support : ${input.ticketSubject}`,
+      subject: `ColiTrip — Réponse du support : ${input.ticketSubject}`,
       text: [
         `${firstName},`,
         '',
-        'Le support ColiGo a répondu à votre ticket.',
+        'Le support ColiTrip a répondu à votre ticket.',
         '',
         `Sujet : ${input.ticketSubject}`,
         `Référence : ${input.ticketId}`,
         '',
         `Consultez la réponse ici : ${input.ticketUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
-        title: 'Le support ColiGo vous a répondu',
+        title: 'Le support ColiTrip vous a répondu',
         intro: 'Une réponse a été ajoutée à votre ticket support.',
         rows: [
           ['Sujet', input.ticketSubject],
@@ -285,7 +285,7 @@ export class EmailsService {
       type: EmailLogType.SUPPORT_TICKET_STATUS_UPDATED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Ticket support ${status} : ${input.ticketSubject}`,
+      subject: `ColiTrip — Ticket support ${status} : ${input.ticketSubject}`,
       text: [
         `${firstName},`,
         '',
@@ -296,7 +296,7 @@ export class EmailsService {
         '',
         `Voir le ticket : ${input.ticketUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Votre ticket support a été mis à jour',
@@ -326,11 +326,11 @@ export class EmailsService {
       type: EmailLogType.BOOKING_CREATED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Réservation créée`,
+      subject: `ColiTrip — Réservation créée`,
       text: [
         `${firstName},`,
         '',
-        'Votre réservation ColiGo a bien été créée.',
+        'Votre réservation ColiTrip a bien été créée.',
         '',
         `Référence réservation : ${input.bookingId}`,
         `Colis : ${input.parcelTitle ?? '—'}`,
@@ -339,12 +339,12 @@ export class EmailsService {
         '',
         `Voir la réservation : ${input.bookingUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Réservation créée',
         intro:
-          'Votre demande de réservation a bien été enregistrée. Le voyageur pourra maintenant l’accepter ou la traiter selon le parcours ColiGo.',
+          'Votre demande de réservation a bien été enregistrée. Le voyageur pourra maintenant l’accepter ou la traiter selon le parcours ColiTrip.',
         rows: [
           ['Réservation', input.bookingId],
           ['Colis', input.parcelTitle ?? '—'],
@@ -366,11 +366,11 @@ export class EmailsService {
       type: EmailLogType.BOOKING_ACCEPTED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Réservation acceptée`,
+      subject: `ColiTrip — Réservation acceptée`,
       text: [
         `${firstName},`,
         '',
-        'Votre réservation ColiGo a été acceptée.',
+        'Votre réservation ColiTrip a été acceptée.',
         '',
         `Référence réservation : ${input.bookingId}`,
         `Colis : ${input.parcelTitle ?? '—'}`,
@@ -379,12 +379,12 @@ export class EmailsService {
         '',
         `Voir la réservation : ${input.bookingUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Réservation acceptée',
         intro:
-          'Bonne nouvelle : votre réservation a été acceptée. Vous pouvez maintenant suivre les prochaines étapes depuis votre espace ColiGo.',
+          'Bonne nouvelle : votre réservation a été acceptée. Vous pouvez maintenant suivre les prochaines étapes depuis votre espace ColiTrip.',
         rows: [
           ['Réservation', input.bookingId],
           ['Colis', input.parcelTitle ?? '—'],
@@ -406,11 +406,11 @@ export class EmailsService {
       type: EmailLogType.BOOKING_PAID,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Réservation payée`,
+      subject: `ColiTrip — Réservation payée`,
       text: [
         `${firstName},`,
         '',
-        'Le paiement de votre réservation ColiGo est confirmé.',
+        'Le paiement de votre réservation ColiTrip est confirmé.',
         '',
         `Référence réservation : ${input.bookingId}`,
         `Montant payé : ${amount}`,
@@ -419,12 +419,12 @@ export class EmailsService {
         '',
         `Voir la réservation : ${input.bookingUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Paiement confirmé',
         intro:
-          'Le paiement de votre réservation a été confirmé. Le voyageur peut maintenant poursuivre le transport selon le processus ColiGo.',
+          'Le paiement de votre réservation a été confirmé. Le voyageur peut maintenant poursuivre le transport selon le processus ColiTrip.',
         rows: [
           ['Réservation', input.bookingId],
           ['Montant payé', amount],
@@ -445,11 +445,11 @@ export class EmailsService {
       type: EmailLogType.BOOKING_DELIVERED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Livraison confirmée`,
+      subject: `ColiTrip — Livraison confirmée`,
       text: [
         `${firstName},`,
         '',
-        'La livraison liée à votre réservation ColiGo a été confirmée.',
+        'La livraison liée à votre réservation ColiTrip a été confirmée.',
         '',
         `Référence réservation : ${input.bookingId}`,
         `Colis : ${input.parcelTitle ?? '—'}`,
@@ -457,9 +457,9 @@ export class EmailsService {
         '',
         `Voir la réservation : ${input.bookingUrl}`,
         '',
-        'Merci d’utiliser ColiGo.',
+        'Merci d’utiliser ColiTrip.',
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Livraison confirmée',
@@ -484,11 +484,11 @@ export class EmailsService {
       type: EmailLogType.BOOKING_CANCELLED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Réservation annulée`,
+      subject: `ColiTrip — Réservation annulée`,
       text: [
         `${firstName},`,
         '',
-        'Votre réservation ColiGo a été annulée.',
+        'Votre réservation ColiTrip a été annulée.',
         '',
         `Référence réservation : ${input.bookingId}`,
         `Colis : ${input.parcelTitle ?? '—'}`,
@@ -497,12 +497,12 @@ export class EmailsService {
         '',
         `Voir la réservation : ${input.bookingUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Réservation annulée',
         intro:
-          'Votre réservation a été annulée. Si un paiement était déjà effectué, les règles de remboursement ColiGo s’appliquent selon le statut du dossier.',
+          'Votre réservation a été annulée. Si un paiement était déjà effectué, les règles de remboursement ColiTrip s’appliquent selon le statut du dossier.',
         rows: [
           ['Réservation', input.bookingId],
           ['Colis', input.parcelTitle ?? '—'],
@@ -524,11 +524,11 @@ export class EmailsService {
       type: EmailLogType.PAYMENT_CONFIRMED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Paiement confirmé`,
+      subject: `ColiTrip — Paiement confirmé`,
       text: [
         `${firstName},`,
         '',
-        'Votre paiement ColiGo a été confirmé.',
+        'Votre paiement ColiTrip a été confirmé.',
         '',
         `Référence paiement : ${input.paymentId}`,
         `Référence réservation : ${input.bookingId}`,
@@ -536,12 +536,12 @@ export class EmailsService {
         '',
         `Voir le paiement : ${input.paymentUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Paiement confirmé',
         intro:
-          'Votre paiement a été validé. Vous pouvez consulter les détails depuis votre espace ColiGo.',
+          'Votre paiement a été validé. Vous pouvez consulter les détails depuis votre espace ColiTrip.',
         rows: [
           ['Paiement', input.paymentId],
           ['Réservation', input.bookingId],
@@ -562,11 +562,11 @@ export class EmailsService {
       type: EmailLogType.PAYMENT_REFUNDED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Remboursement confirmé`,
+      subject: `ColiTrip — Remboursement confirmé`,
       text: [
         `${firstName},`,
         '',
-        'Un remboursement a été initié pour votre paiement ColiGo.',
+        'Un remboursement a été initié pour votre paiement ColiTrip.',
         '',
         `Référence paiement : ${input.paymentId}`,
         `Référence réservation : ${input.bookingId}`,
@@ -574,7 +574,7 @@ export class EmailsService {
         '',
         `Voir le paiement : ${input.paymentUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Remboursement confirmé',
@@ -600,12 +600,12 @@ export class EmailsService {
       type: EmailLogType.PAYMENT_RELEASED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Paiement voyageur libérable`,
+      subject: `ColiTrip — Paiement voyageur libérable`,
       text: [
         `${firstName},`,
         '',
         'Le paiement voyageur lié à cette réservation est désormais libérable.',
-        'Le versement sera traité par l’équipe ColiGo. Aucun transfert automatique n’est effectué.',
+        'Le versement sera traité par l’équipe ColiTrip. Aucun transfert automatique n’est effectué.',
         '',
         `Référence paiement : ${input.paymentId}`,
         `Référence réservation : ${input.bookingId}`,
@@ -613,12 +613,12 @@ export class EmailsService {
         '',
         `Voir le paiement : ${input.paymentUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Paiement voyageur libérable',
         intro:
-          'Le paiement est désormais libérable après validation du processus ColiGo. Le versement sera traité par l’équipe ColiGo.',
+          'Le paiement est désormais libérable après validation du processus ColiTrip. Le versement sera traité par l’équipe ColiTrip.',
         rows: [
           ['Paiement', input.paymentId],
           ['Réservation', input.bookingId],
@@ -638,11 +638,11 @@ export class EmailsService {
       type: EmailLogType.DISPUTE_OPENED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Litige ouvert`,
+      subject: `ColiTrip — Litige ouvert`,
       text: [
         `${firstName},`,
         '',
-        'Un litige a été ouvert sur ColiGo.',
+        'Un litige a été ouvert sur ColiTrip.',
         '',
         `Référence litige : ${input.disputeId}`,
         `Réservation : ${input.bookingId ?? '—'}`,
@@ -650,12 +650,12 @@ export class EmailsService {
         '',
         `Voir le litige : ${input.disputeUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Litige ouvert',
         intro:
-          'Un litige a été ouvert. L’équipe ColiGo pourra examiner les informations liées au dossier.',
+          'Un litige a été ouvert. L’équipe ColiTrip pourra examiner les informations liées au dossier.',
         rows: [
           ['Litige', input.disputeId],
           ['Réservation', input.bookingId ?? '—'],
@@ -680,11 +680,11 @@ export class EmailsService {
       type: EmailLogType.DISPUTE_RESOLVED,
       to: input.to,
       toUserId: input.toUserId,
-      subject: `ColiGo — Litige résolu`,
+      subject: `ColiTrip — Litige résolu`,
       text: [
         `${firstName},`,
         '',
-        'Un litige ColiGo a été résolu.',
+        'Un litige ColiTrip a été résolu.',
         '',
         `Référence litige : ${input.disputeId}`,
         `Réservation : ${input.bookingId ?? '—'}`,
@@ -692,12 +692,12 @@ export class EmailsService {
         '',
         `Voir le litige : ${input.disputeUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Litige résolu',
         intro:
-          'Une décision a été appliquée au litige. Vous pouvez consulter le détail depuis votre espace ColiGo.',
+          'Une décision a été appliquée au litige. Vous pouvez consulter le détail depuis votre espace ColiTrip.',
         rows: [
           ['Litige', input.disputeId],
           ['Réservation', input.bookingId ?? '—'],
@@ -722,11 +722,11 @@ export class EmailsService {
       type: EmailLogType.SYSTEM,
       to: input.to,
       toUserId: input.toUserId,
-      subject: 'ColiGo — Vérification KYC approuvée',
+      subject: 'ColiTrip — Vérification KYC approuvée',
       text: [
         `${firstName},`,
         '',
-        "Votre vérification d'identité ColiGo a été approuvée.",
+        "Votre vérification d'identité ColiTrip a été approuvée.",
         '',
         `Référence KYC : ${input.kycId}`,
         `Statut : ${input.status}`,
@@ -735,12 +735,12 @@ export class EmailsService {
         '',
         'Vous pouvez maintenant utiliser les fonctionnalités nécessitant une identité vérifiée.',
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Vérification KYC approuvée',
         intro:
-          "Votre vérification d'identité ColiGo a été approuvée. Vous pouvez maintenant utiliser les fonctionnalités nécessitant une identité vérifiée.",
+          "Votre vérification d'identité ColiTrip a été approuvée. Vous pouvez maintenant utiliser les fonctionnalités nécessitant une identité vérifiée.",
         rows: [
           ['Référence KYC', input.kycId],
           ['Statut', input.status],
@@ -765,11 +765,11 @@ export class EmailsService {
       type: EmailLogType.SYSTEM,
       to: input.to,
       toUserId: input.toUserId,
-      subject: 'ColiGo — Vérification KYC rejetée',
+      subject: 'ColiTrip — Vérification KYC rejetée',
       text: [
         `${firstName},`,
         '',
-        "Votre vérification d'identité ColiGo a été rejetée.",
+        "Votre vérification d'identité ColiTrip a été rejetée.",
         '',
         `Référence KYC : ${input.kycId}`,
         `Statut : ${input.status}`,
@@ -779,12 +779,12 @@ export class EmailsService {
         '',
         'Vous pouvez soumettre une nouvelle vérification avec des informations corrigées.',
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: 'Vérification KYC rejetée',
         intro:
-          "Votre vérification d'identité ColiGo a été rejetée. Consultez la raison indiquée et soumettez une nouvelle demande corrigée.",
+          "Votre vérification d'identité ColiTrip a été rejetée. Consultez la raison indiquée et soumettez une nouvelle demande corrigée.",
         rows: [
           ['Référence KYC', input.kycId],
           ['Statut', input.status],
@@ -808,9 +808,9 @@ export class EmailsService {
       ...input,
       type: EmailLogType.ACCOUNT_RESTRICTED,
       title: 'Compte restreint',
-      subject: 'ColiGo — Votre compte est restreint',
+      subject: 'ColiTrip — Votre compte est restreint',
       intro:
-        'Votre compte ColiGo a été restreint. Certaines actions peuvent être temporairement bloquées.',
+        'Votre compte ColiTrip a été restreint. Certaines actions peuvent être temporairement bloquées.',
     });
   }
 
@@ -819,9 +819,9 @@ export class EmailsService {
       ...input,
       type: EmailLogType.ACCOUNT_SUSPENDED,
       title: 'Compte suspendu',
-      subject: 'ColiGo — Votre compte est suspendu',
+      subject: 'ColiTrip — Votre compte est suspendu',
       intro:
-        'Votre compte ColiGo a été suspendu. Vous pouvez consulter votre espace ou contacter le support si nécessaire.',
+        'Votre compte ColiTrip a été suspendu. Vous pouvez consulter votre espace ou contacter le support si nécessaire.',
     });
   }
 
@@ -830,9 +830,9 @@ export class EmailsService {
       ...input,
       type: EmailLogType.ACCOUNT_REACTIVATED,
       title: 'Compte réactivé',
-      subject: 'ColiGo — Votre compte est réactivé',
+      subject: 'ColiTrip — Votre compte est réactivé',
       intro:
-        'Votre compte ColiGo a été réactivé. Vous pouvez reprendre vos actions normalement selon votre rôle.',
+        'Votre compte ColiTrip a été réactivé. Vous pouvez reprendre vos actions normalement selon votre rôle.',
     });
   }
 
@@ -1022,7 +1022,7 @@ export class EmailsService {
         '',
         `Voir mon espace : ${input.accountUrl}`,
         '',
-        'ColiGo',
+        'ColiTrip',
       ].join('\n'),
       html: this.renderBasicEmail({
         title: input.title,
@@ -1093,7 +1093,7 @@ export class EmailsService {
       return match[1].trim();
     }
 
-    return 'ColiGo';
+    return 'ColiTrip';
   }
 
   private renderBasicEmail(input: {
@@ -1118,7 +1118,7 @@ export class EmailsService {
       <div style="margin:0;padding:0;background:#f4f9ff;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
         <div style="max-width:620px;margin:0 auto;padding:32px 16px;">
           <div style="background:linear-gradient(135deg,#0f6fd6,#11b5d8);border-radius:26px;padding:28px;color:#ffffff;">
-            <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.9;">ColiGo</div>
+            <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.9;">ColiTrip</div>
             <h1 style="margin:12px 0 0;font-size:30px;line-height:1.05;">${this.escapeHtml(input.title)}</h1>
           </div>
 
@@ -1140,7 +1140,7 @@ export class EmailsService {
           </div>
 
           <p style="font-size:12px;color:#64748b;text-align:center;margin:18px 0 0;">
-            Message automatique envoyé par ColiGo.
+            Message automatique envoyé par ColiTrip.
           </p>
         </div>
       </div>

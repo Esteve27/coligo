@@ -295,7 +295,7 @@ function MatchingPageContent() {
   }, [mode, parcelId, tripId, language]);
 
   /**
-   * Le backend recalcule tous les montants (règles ColiGo) : le client
+   * Le backend recalcule tous les montants (règles ColiTrip) : le client
    * n'envoie que les identifiants, jamais un prix.
    */
   async function createBooking(suggestion: MatchSuggestion) {
@@ -382,8 +382,8 @@ function MatchingPageContent() {
                 )
               : tr(
                   language,
-                  'Les trajets affichés respectent la route de votre colis, son poids et sa catégorie. La compatibilité est vérifiée par ColiGo.',
-                  'The trips shown match your parcel route, weight and category. Compatibility is verified by ColiGo.',
+                  'Les trajets affichés respectent la route de votre colis, son poids et sa catégorie. La compatibilité est vérifiée par ColiTrip.',
+                  'The trips shown match your parcel route, weight and category. Compatibility is verified by ColiTrip.',
                 )}
           </p>
         </div>
@@ -426,8 +426,8 @@ function MatchingPageContent() {
             <p>
               {tr(
                 language,
-                'Les correspondances sont calculées par ColiGo à partir d’un colis publié ou d’un trajet publié.',
-                'Matches are computed by ColiGo from a published parcel or a published trip.',
+                'Les correspondances sont calculées par ColiTrip à partir d’un colis publié ou d’un trajet publié.',
+                'Matches are computed by ColiTrip from a published parcel or a published trip.',
               )}
             </p>
 
@@ -641,8 +641,8 @@ function MatchingPageContent() {
                   <p className="matching-estimate-note">
                     {tr(
                       language,
-                      'Prix indicatif. Le montant définitif est calculé par ColiGo à la réservation.',
-                      'Indicative price. The final amount is computed by ColiGo at booking time.',
+                      'Prix indicatif. Le montant définitif est calculé par ColiTrip à la réservation.',
+                      'Indicative price. The final amount is computed by ColiTrip at booking time.',
                     )}
                   </p>
 

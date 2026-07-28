@@ -148,8 +148,8 @@ class _HowEarningsWork extends StatelessWidget {
       (
         LucideIcons.banknote,
         s.tr('Versement', 'Payout'),
-        s.tr('ColiGo vous verse votre part. Aucun retrait manuel depuis l’app.',
-            'ColiGo pays out your share. No manual withdrawal from the app.'),
+        s.tr('ColiTrip vous verse votre part. Aucun retrait manuel depuis l’app.',
+            'ColiTrip pays out your share. No manual withdrawal from the app.'),
       ),
     ];
 

@@ -76,8 +76,8 @@ async function bootstrap() {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('ColiGo API')
-    .setDescription('API backend ColiGo - marketplace voyageurs et colis')
+    .setTitle('ColiTrip API')
+    .setDescription('API backend ColiTrip - marketplace voyageurs et colis')
     .setVersion('1.0.0')
     .addBearerAuth(
       {
@@ -112,7 +112,7 @@ async function bootstrap() {
 
   await app.listen(port);
 
-  console.log(`ColiGo API running on http://localhost:${port}/api/v1`);
+  console.log(`ColiTrip API running on http://localhost:${port}/api/v1`);
   if (swaggerEnabled) {
     console.log(`Swagger docs running on http://localhost:${port}/api/docs`);
   }

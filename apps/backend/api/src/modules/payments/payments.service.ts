@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import Stripe = require('stripe');
-import { In, Repository } from 'typeorm';
+import { DataSource, In, QueryFailedError, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -98,6 +98,8 @@ export class PaymentsService {
     private readonly auditLogsService: AuditLogsService,
 
     private readonly accountAccessService: AccountAccessService,
+
+    private readonly dataSource: DataSource,
   ) {
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
@@ -453,7 +455,7 @@ export class PaymentsService {
 
     if (!bookingId) {
       throw new BadRequestException(
-        'Aucun booking ColiGo associé à cette session Stripe.',
+        'Aucun booking ColiTrip associé à cette session Stripe.',
       );
     }
 
@@ -828,10 +830,27 @@ export class PaymentsService {
       );
     }
 
+    // Ne jamais rembourser au-delà du montant encaissé : on déduit les
+    // remboursements partiels déjà appliqués (ex. via une résolution de litige
+    // antérieure) et on ne rembourse que le solde restant.
+    const alreadyRefundedUsd = this.sumPartialRefundsUsd(payment);
+    const refundAmountUsd = this.round2Value(
+      Number(payment.amountUsd) - alreadyRefundedUsd,
+    );
+
+    if (refundAmountUsd <= 0) {
+      throw new BadRequestException(
+        'Ce paiement a déjà été intégralement remboursé. Aucun remboursement complémentaire n’est possible.',
+      );
+    }
+
     let refund: Stripe.Refund;
     try {
       refund = await this.stripe.refunds.create({
         payment_intent: payment.providerPaymentIntentId,
+        ...(alreadyRefundedUsd > 0
+          ? { amount: Math.round(refundAmountUsd * 100) }
+          : {}),
         reason: 'requested_by_customer',
         metadata: {
           source: 'coligo',
@@ -856,6 +875,8 @@ export class PaymentsService {
       stripeRefundStatus: refund.status,
       refundedAt: new Date().toISOString(),
       refundedBy: user.id,
+      refundedAmountUsd: refundAmountUsd,
+      previousPartialRefundsUsd: alreadyRefundedUsd,
     };
 
     await this.restoreTripCapacityAfterRefund(payment, booking);
@@ -871,14 +892,14 @@ export class PaymentsService {
       this.notificationsService.createForUser({
         userId: savedPayment.payerId,
         title: 'Remboursement confirmé',
-        message: `Votre remboursement de ${Number(savedPayment.amountUsd).toFixed(
+        message: `Votre remboursement de ${refundAmountUsd.toFixed(
           2,
         )} USD a été initié.`,
         type: NotificationType.PAYMENT,
         data: {
           paymentId: savedPayment.id,
           bookingId: savedPayment.bookingId,
-          amountUsd: Number(savedPayment.amountUsd),
+          amountUsd: refundAmountUsd,
           status: savedPayment.status,
           stripeRefundId: refund.id,
         },
@@ -907,12 +928,13 @@ export class PaymentsService {
       bookingId: booking.id,
       payerId: savedPayment.payerId,
       travelerId: savedPayment.travelerId,
-      amountUsd: Number(savedPayment.amountUsd),
+      amountUsd: refundAmountUsd,
       reason: 'Remboursement complet de réservation.',
       metadata: {
         stripeRefundId: refund.id,
         stripeRefundStatus: refund.status,
         source: 'booking_refund',
+        previousPartialRefundsUsd: alreadyRefundedUsd,
       },
     });
 
@@ -924,6 +946,184 @@ export class PaymentsService {
       payment: savedPayment,
       booking,
     };
+  }
+
+  /**
+   * Cœur ATOMIQUE de la libération du paiement voyageur, partagé par les deux
+   * parcours (release normal et release après litige).
+   *
+   * Une seule transaction DB : verrou pessimiste sur la réservation ET sur le
+   * paiement, réévaluation complète des conditions sous verrou, création du
+   * payout puis basculement des statuts. Aucun appel externe (Stripe) — le
+   * payout est un enregistrement interne manuel — donc aucune transaction n'est
+   * tenue autour d'un appel réseau.
+   *
+   * Garanties :
+   *  - échec à n'importe quelle étape ⇒ rollback intégral (aucun payout
+   *    orphelin, aucun paiement/booking RELEASED sans payout) ;
+   *  - le verrou sérialise les appels concurrents ; le second relit un statut
+   *    déjà RELEASED et retourne de façon idempotente ;
+   *  - l'unicité DB sur `bookingId` reste le dernier garde-fou : un 23505 fait
+   *    rollback la transaction (aucun état partiel) et est traité comme un
+   *    résultat idempotent.
+   */
+  private async runAtomicRelease(options: {
+    bookingId: string;
+    user: AuthenticatedUser;
+    payoutSource: string;
+    payoutNote: string;
+    paymentReleaseMode: string;
+    paymentReleaseNote: string;
+    paymentExtraMetadata?: Record<string, unknown>;
+    requireDelivered: boolean;
+  }): Promise<{
+    alreadyReleased: boolean;
+    payout?: PayoutTransactionEntity;
+    payment?: PaymentTransactionEntity;
+  }> {
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const lockedBooking = await manager.findOne(BookingEntity, {
+          where: { id: options.bookingId },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!lockedBooking) {
+          throw new NotFoundException('Booking introuvable');
+        }
+
+        // Idempotence sous verrou : une libération concurrente a déjà committé.
+        if (lockedBooking.paymentStatus === BookingPaymentStatus.RELEASED) {
+          const alreadyReleasedPayment = await manager
+            .getRepository(PaymentTransactionEntity)
+            .findOne({
+              where: {
+                bookingId: lockedBooking.id,
+                status: PaymentStatus.RELEASED,
+              },
+              order: { createdAt: 'DESC' },
+            });
+
+          return {
+            alreadyReleased: true,
+            payment: alreadyReleasedPayment ?? undefined,
+          };
+        }
+
+        if (
+          options.requireDelivered &&
+          lockedBooking.status !== BookingStatus.DELIVERED
+        ) {
+          throw new BadRequestException(
+            `Le paiement ne peut être libéré qu’après livraison confirmée. Statut actuel : ${lockedBooking.status}`,
+          );
+        }
+
+        if (lockedBooking.paymentStatus !== BookingPaymentStatus.PAID) {
+          throw new BadRequestException(
+            `Le paiement doit être payé avant d’être libéré. Statut paiement actuel : ${lockedBooking.paymentStatus}`,
+          );
+        }
+
+        const lockedPayment = await manager.findOne(PaymentTransactionEntity, {
+          where: {
+            bookingId: lockedBooking.id,
+            status: PaymentStatus.PAID,
+          },
+          order: { createdAt: 'DESC' },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!lockedPayment) {
+          throw new NotFoundException(
+            'Transaction payée introuvable pour cette réservation.',
+          );
+        }
+
+        const payoutsRepository = manager.getRepository(
+          PayoutTransactionEntity,
+        );
+
+        const existingPayout = await payoutsRepository.findOne({
+          where: {
+            bookingId: lockedBooking.id,
+            status: In([
+              PayoutStatus.PAYABLE,
+              PayoutStatus.PENDING,
+              PayoutStatus.PAID,
+            ]),
+          },
+        });
+
+        if (existingPayout) {
+          throw new BadRequestException(
+            'Un payout existe déjà pour ce booking. Impossible de libérer le paiement pour éviter un double versement.',
+          );
+        }
+
+        const createdPayout = await payoutsRepository.save(
+          payoutsRepository.create({
+            bookingId: lockedBooking.id,
+            travelerId: lockedBooking.travelerId,
+            senderId: lockedBooking.senderId,
+            parcelId: lockedBooking.parcelId,
+            tripId: lockedBooking.tripId,
+            amountUsd: Number(lockedBooking.travelerPayoutUsd),
+            status: PayoutStatus.PAYABLE,
+            provider: PayoutProvider.MANUAL,
+            metadata: {
+              stripeConnectEnabled: false,
+              source: options.payoutSource,
+              note: options.payoutNote,
+            },
+          }),
+        );
+
+        lockedPayment.status = PaymentStatus.RELEASED;
+        lockedPayment.metadata = {
+          ...this.toMetadata(lockedPayment.metadata),
+          releasedAt: new Date().toISOString(),
+          releasedBy: options.user.id,
+          releaseMode: options.paymentReleaseMode,
+          note: options.paymentReleaseNote,
+          ...(options.paymentExtraMetadata ?? {}),
+        };
+
+        lockedBooking.paymentStatus = BookingPaymentStatus.RELEASED;
+
+        const savedPayment = await manager.save(lockedPayment);
+        await manager.save(lockedBooking);
+
+        return {
+          alreadyReleased: false,
+          payout: createdPayout,
+          payment: savedPayment,
+        };
+      });
+    } catch (error) {
+      if (this.isUniquePayoutViolation(error)) {
+        // 23505 : la transaction a été annulée (rollback) → aucun état partiel.
+        // Réponse idempotente cohérente avec le payout gagnant.
+        const existingPayout = await this.payoutsRepository.findOne({
+          where: { bookingId: options.bookingId },
+        });
+        const existingReleasedPayment = await this.paymentsRepository.findOne({
+          where: {
+            bookingId: options.bookingId,
+            status: In([PaymentStatus.RELEASED, PaymentStatus.PAID]),
+          },
+          order: { createdAt: 'DESC' },
+        });
+
+        return {
+          alreadyReleased: true,
+          payout: existingPayout ?? undefined,
+          payment: existingReleasedPayment ?? undefined,
+        };
+      }
+
+      throw error;
+    }
   }
 
     async releasePaidBookingByBookingId(
@@ -979,73 +1179,43 @@ export class PaymentsService {
         );
       }
 
-      const existingPayout = await this.payoutsRepository.findOne({
-        where: {
-          bookingId: booking.id,
-          status: In([
-            PayoutStatus.PAYABLE,
-            PayoutStatus.PENDING,
-            PayoutStatus.PAID,
-          ]),
-        },
+      // Libération ENTIÈREMENT atomique. Aucun appel Stripe n'a lieu ici (le
+      // payout est un enregistrement interne manuel) : on peut donc regrouper
+      // TOUTES les écritures dans une seule transaction, sans risque de tenir un
+      // verrou autour d'un appel externe.
+      //
+      // Sous verrou pessimiste (réservation + paiement), on réévalue l'ensemble
+      // des conditions, on crée le payout puis on bascule les statuts. En cas
+      // d'échec à n'importe quelle étape : rollback intégral → aucun payout
+      // orphelin, aucun statut RELEASED sans payout, aucun état partiel. La
+      // contrainte d'unicité DB sur `bookingId` reste le dernier garde-fou.
+      const outcome = await this.runAtomicRelease({
+        bookingId: booking.id,
+        user,
+        payoutSource: 'booking_release',
+        payoutNote:
+          'Versement à traiter par l’équipe ColiTrip. Aucun transfert automatique.',
+        paymentReleaseMode: 'payout_prepared',
+        paymentReleaseNote:
+          'Payout créé au statut PAYABLE. Aucun transfert automatique : le virement Stripe Connect réel sera ajouté plus tard.',
+        requireDelivered: true,
       });
 
-      if (existingPayout) {
-        throw new BadRequestException(
-          'Un payout existe déjà pour ce booking. Impossible de libérer le paiement pour éviter un double versement.',
-        );
+      if (outcome.alreadyReleased) {
+        return {
+          released: true,
+          alreadyReleased: true,
+          booking,
+          payment: outcome.payment,
+          payout: outcome.payout,
+        };
       }
 
-      const payment = await this.paymentsRepository.findOne({
-        where: {
-          bookingId: booking.id,
-          status: PaymentStatus.PAID,
-        },
-        order: {
-          createdAt: 'DESC',
-        },
-      });
+      const payout = outcome.payout!;
+      const savedPayment = outcome.payment!;
 
-      if (!payment) {
-        throw new NotFoundException(
-          'Transaction payée introuvable pour cette réservation.',
-        );
-      }
-
-      payment.status = PaymentStatus.RELEASED;
-      payment.metadata = {
-        ...this.toMetadata(payment.metadata),
-        releasedAt: new Date().toISOString(),
-        releasedBy: user.id,
-        releaseMode: 'payout_prepared',
-        note: 'Payout créé au statut PAYABLE. Aucun transfert automatique : le virement Stripe Connect réel sera ajouté plus tard.',
-      };
-
+      // Reflète l'état final sur l'objet booking passé par l'appelant.
       booking.paymentStatus = BookingPaymentStatus.RELEASED;
-
-      await this.bookingsRepository.save(booking);
-
-      const savedPayment = await this.paymentsRepository.save(payment);
-
-      // Sans ce payout, le voyageur devient impayable : prepareBookingPayout
-      // refuse un paiement déjà RELEASED.
-      const payout = await this.payoutsRepository.save(
-        this.payoutsRepository.create({
-          bookingId: booking.id,
-          travelerId: booking.travelerId,
-          senderId: booking.senderId,
-          parcelId: booking.parcelId,
-          tripId: booking.tripId,
-          amountUsd: Number(booking.travelerPayoutUsd),
-          status: PayoutStatus.PAYABLE,
-          provider: PayoutProvider.MANUAL,
-          metadata: {
-            stripeConnectEnabled: false,
-            source: 'booking_release',
-            note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
-          },
-        }),
-      );
 
       await Promise.all([
         this.notificationsService.createForUser({
@@ -1055,7 +1225,7 @@ export class PaymentsService {
             savedPayment.travelerPayoutUsd,
           ).toFixed(
             2,
-          )} USD est désormais libérable. Le versement sera traité par l’équipe ColiGo.`,
+          )} USD est désormais libérable. Le versement sera traité par l’équipe ColiTrip.`,
           type: NotificationType.PAYOUT,
           data: {
             paymentId: savedPayment.id,
@@ -1071,7 +1241,7 @@ export class PaymentsService {
           userId: savedPayment.payerId,
           title: 'Livraison finalisée',
           message:
-            'La livraison est terminée. Le versement du voyageur sera traité par l’équipe ColiGo.',
+            'La livraison est terminée. Le versement du voyageur sera traité par l’équipe ColiTrip.',
           type: NotificationType.PAYMENT,
           data: {
             paymentId: savedPayment.id,
@@ -1161,10 +1331,29 @@ export class PaymentsService {
       );
     }
 
+    // Un remboursement complet ne doit jamais dépasser le montant réellement
+    // encaissé : on déduit les remboursements partiels déjà effectués et on ne
+    // rembourse que le solde restant (garde-fou backend, en plus du plafond
+    // appliqué par Stripe au niveau du PaymentIntent).
+    const alreadyRefundedUsd = this.sumPartialRefundsUsd(payment);
+    const refundAmountUsd = this.round2Value(
+      Number(payment.amountUsd) - alreadyRefundedUsd,
+    );
+
+    if (refundAmountUsd <= 0) {
+      throw new BadRequestException(
+        'Ce paiement a déjà été intégralement remboursé. Aucun remboursement complémentaire n’est possible.',
+      );
+    }
+
     let refund: Stripe.Refund;
     try {
       refund = await this.stripe.refunds.create({
         payment_intent: payment.providerPaymentIntentId,
+        // Solde restant uniquement lorsque des remboursements partiels précèdent.
+        ...(alreadyRefundedUsd > 0
+          ? { amount: Math.round(refundAmountUsd * 100) }
+          : {}),
         reason: 'requested_by_customer',
         metadata: {
           source: 'coligo_dispute',
@@ -1192,6 +1381,8 @@ export class PaymentsService {
       disputeRefundedAt: new Date().toISOString(),
       disputeRefundedBy: user.id,
       disputeResolution: 'refund_sender',
+      refundedAmountUsd: refundAmountUsd,
+      previousPartialRefundsUsd: alreadyRefundedUsd,
     };
 
     if (!booking.pickupConfirmedAt && !booking.deliveryConfirmedAt) {
@@ -1208,14 +1399,14 @@ export class PaymentsService {
       this.notificationsService.createForUser({
         userId: savedPayment.payerId,
         title: 'Litige résolu : remboursement',
-        message: `Le litige a été résolu en votre faveur. Un remboursement de ${Number(
-          savedPayment.amountUsd,
-        ).toFixed(2)} USD a été initié.`,
+        message: `Le litige a été résolu en votre faveur. Un remboursement de ${refundAmountUsd.toFixed(
+          2,
+        )} USD a été initié.`,
         type: NotificationType.PAYMENT,
         data: {
           paymentId: savedPayment.id,
           bookingId: savedPayment.bookingId,
-          amountUsd: Number(savedPayment.amountUsd),
+          amountUsd: refundAmountUsd,
           status: savedPayment.status,
           stripeRefundId: refund.id,
           source: 'dispute',
@@ -1246,13 +1437,14 @@ export class PaymentsService {
       bookingId: booking.id,
       payerId: savedPayment.payerId,
       travelerId: savedPayment.travelerId,
-      amountUsd: Number(savedPayment.amountUsd),
+      amountUsd: refundAmountUsd,
       reason: 'Remboursement complet après résolution de litige.',
       metadata: {
         stripeRefundId: refund.id,
         stripeRefundStatus: refund.status,
         source: 'dispute_refund',
         disputeResolution: 'refund_sender',
+        previousPartialRefundsUsd: alreadyRefundedUsd,
       },
     });
 
@@ -1307,75 +1499,37 @@ export class PaymentsService {
       );
     }
 
-    const existingPayout = await this.payoutsRepository.findOne({
-      where: {
-        bookingId: booking.id,
-        status: In([
-          PayoutStatus.PAYABLE,
-          PayoutStatus.PENDING,
-          PayoutStatus.PAID,
-        ]),
+    // Libération ENTIÈREMENT atomique, identique au parcours normal (verrous +
+    // transaction unique + création payout + statuts). Aucun appel Stripe ici.
+    const outcome = await this.runAtomicRelease({
+      bookingId: booking.id,
+      user,
+      payoutSource: 'dispute_release',
+      payoutNote:
+        'Versement à traiter par l’équipe ColiTrip. Aucun transfert automatique.',
+      paymentReleaseMode: 'payout_prepared_from_dispute',
+      paymentReleaseNote:
+        'Payout créé au statut PAYABLE après résolution de litige. Aucun transfert automatique effectué.',
+      paymentExtraMetadata: {
+        disputeResolution: 'release_traveler_payment',
       },
+      requireDelivered: true,
     });
 
-    if (existingPayout) {
-      throw new BadRequestException(
-        'Un payout existe déjà pour ce booking. Impossible de libérer le paiement pour éviter un double versement.',
-      );
+    if (outcome.alreadyReleased) {
+      return {
+        released: true,
+        alreadyReleased: true,
+        booking,
+        payment: outcome.payment,
+        payout: outcome.payout,
+      };
     }
 
-    const payment = await this.paymentsRepository.findOne({
-      where: {
-        bookingId: booking.id,
-        status: PaymentStatus.PAID,
-      },
-      order: {
-        createdAt: 'DESC',
-      },
-    });
-
-    if (!payment) {
-      throw new NotFoundException(
-        'Transaction payée introuvable pour cette réservation.',
-      );
-    }
-
-    payment.status = PaymentStatus.RELEASED;
-    payment.metadata = {
-      ...this.toMetadata(payment.metadata),
-      releasedAt: new Date().toISOString(),
-      releasedBy: user.id,
-      releaseMode: 'payout_prepared_from_dispute',
-      disputeResolution: 'release_traveler_payment',
-      note: 'Payout créé au statut PAYABLE après résolution de litige. Aucun transfert automatique effectué.',
-    };
+    const payout = outcome.payout!;
+    const savedPayment = outcome.payment!;
 
     booking.paymentStatus = BookingPaymentStatus.RELEASED;
-
-    await this.bookingsRepository.save(booking);
-
-    const savedPayment = await this.paymentsRepository.save(payment);
-
-    // Payout réel, au même statut PAYABLE que le pipeline normal. Sans lui, le
-    // voyageur ne pourrait plus jamais être payé : prepareBookingPayout refuse
-    // un paiement déjà RELEASED.
-    const payout = await this.payoutsRepository.save(
-      this.payoutsRepository.create({
-        bookingId: booking.id,
-        travelerId: booking.travelerId,
-        senderId: booking.senderId,
-        parcelId: booking.parcelId,
-        tripId: booking.tripId,
-        amountUsd: Number(booking.travelerPayoutUsd),
-        status: PayoutStatus.PAYABLE,
-        provider: PayoutProvider.MANUAL,
-        metadata: {
-          stripeConnectEnabled: false,
-          source: 'dispute_release',
-          note: 'Versement à traiter par l’équipe ColiGo. Aucun transfert automatique.',
-        },
-      }),
-    );
 
     await Promise.all([
       this.notificationsService.createForUser({
@@ -1385,7 +1539,7 @@ export class PaymentsService {
           savedPayment.travelerPayoutUsd,
         ).toFixed(
           2,
-        )} USD est désormais libérable. Le versement sera traité par l’équipe ColiGo.`,
+        )} USD est désormais libérable. Le versement sera traité par l’équipe ColiTrip.`,
         type: NotificationType.PAYOUT,
         data: {
           paymentId: savedPayment.id,
@@ -1402,7 +1556,7 @@ export class PaymentsService {
         userId: savedPayment.payerId,
         title: 'Litige résolu : paiement voyageur libérable',
         message:
-          'Le litige a été résolu en faveur du voyageur. Son versement sera traité par l’équipe ColiGo.',
+          'Le litige a été résolu en faveur du voyageur. Son versement sera traité par l’équipe ColiTrip.',
         type: NotificationType.DISPUTE,
         data: {
           paymentId: savedPayment.id,
@@ -1484,7 +1638,7 @@ export class PaymentsService {
     }
 
     // Cumul des remboursements partiels déjà effectués (garde-fou anti
-    // sur-remboursement au niveau ColiGo, en plus du plafond Stripe).
+    // sur-remboursement au niveau ColiTrip, en plus du plafond Stripe).
     const existingMetadata = this.toMetadata(payment.metadata);
     const previousPartialRefunds = Array.isArray(
       existingMetadata.partialRefunds,
@@ -1538,7 +1692,7 @@ export class PaymentsService {
      * BUG-12 — le remboursement partiel doit réduire la part voyageur.
      *
      * Règle produit MVP : le remboursement est prélevé **d'abord sur la part
-     * voyageur** ; la marge/commission ColiGo absorbe le reste s'il dépasse.
+     * voyageur** ; la marge/commission ColiTrip absorbe le reste s'il dépasse.
      *
      *   nouvelle part = max(ancienne part - montant remboursé, 0)
      *
@@ -1652,7 +1806,7 @@ export class PaymentsService {
 
     const paymentId = session.metadata?.paymentId ?? '';
 
-    // Un event `checkout.session.completed` sans référence ColiGo (event de test
+    // Un event `checkout.session.completed` sans référence ColiTrip (event de test
     // Stripe CLI, autre intégration sur le même compte, session orpheline…) doit
     // être **acquitté et ignoré** (HTTP 200), jamais rejeté en 4xx : sinon Stripe
     // retente indéfiniment. Aucune donnée n'est modifiée.
@@ -1827,7 +1981,7 @@ export class PaymentsService {
             currency: 'usd',
             unit_amount: amountInCents,
             product_data: {
-              name: 'Livraison ColiGo',
+              name: 'Livraison ColiTrip',
               description: `Réservation ${booking.id}`,
             },
           },
@@ -2296,6 +2450,44 @@ export class PaymentsService {
   /** Arrondi monétaire à 2 décimales, robuste aux flottants. */
   private round2Value(value: number): number {
     return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  }
+
+  /**
+   * Détecte une violation de contrainte d'unicité PostgreSQL (code 23505).
+   * Utilisé pour absorber, de façon idempotente, la course concurrente sur la
+   * création du payout : la seconde insertion échoue et est traitée comme un
+   * versement déjà libéré, sans nouvel effet financier.
+   */
+  private isUniquePayoutViolation(error: unknown): boolean {
+    if (!(error instanceof QueryFailedError)) {
+      return false;
+    }
+
+    const code =
+      (error as { code?: string }).code ??
+      (error as { driverError?: { code?: string } }).driverError?.code;
+
+    return code === '23505';
+  }
+
+  /**
+   * Somme (arrondie) des remboursements partiels déjà enregistrés sur un
+   * paiement, lue depuis `metadata.partialRefunds`. Sert de garde-fou backend
+   * pour qu'un remboursement complet ultérieur ne dépasse jamais le montant
+   * réellement encaissé.
+   */
+  private sumPartialRefundsUsd(payment: PaymentTransactionEntity): number {
+    const metadata = this.toMetadata(payment.metadata);
+    const partialRefunds = Array.isArray(metadata.partialRefunds)
+      ? (metadata.partialRefunds as Array<{ amountUsd?: number }>)
+      : [];
+
+    return this.round2Value(
+      partialRefunds.reduce(
+        (sum, entry) => sum + Number(entry?.amountUsd ?? 0),
+        0,
+      ),
+    );
   }
 
   private toMetadata(metadata: unknown): PaymentMetadata {

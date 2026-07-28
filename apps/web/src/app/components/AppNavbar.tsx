@@ -483,7 +483,7 @@ export default function AppNavbar({ subtitle }: AppNavbarProps) {
         <span className="dashboard-brand-mark">C</span>
 
         <span>
-          <strong>ColiGo</strong>
+          <strong>ColiTrip</strong>
           {translatedSubtitle ? <small>{translatedSubtitle}</small> : null}
         </span>
       </Link>

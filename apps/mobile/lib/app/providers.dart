@@ -72,12 +72,13 @@ final myParcelsProvider = FutureProvider.autoDispose<List<Parcel>>((ref) async {
   return all.where((p) => p.senderId == userId).toList();
 });
 
-/// Mes trajets : liste globale filtrée sur le voyageur courant.
+/// Mes trajets : endpoint dédié `/trips/mine` (tous les trajets du compte,
+/// réservés/terminés/expirés inclus — contrairement à la marketplace).
 final myTripsProvider = FutureProvider.autoDispose<List<Trip>>((ref) async {
   final userId = ref.watch(sessionProvider).user?.id;
-  final all = await ref.watch(tripServiceProvider).list();
   if (userId == null) return const [];
-  return all.where((t) => t.travelerId == userId).toList();
+  final mine = await ref.watch(tripServiceProvider).listMine();
+  return mine.where((t) => t.travelerId == userId).toList();
 });
 
 /// Marketplace voyageurs : tous les trajets **des autres** comptes.
@@ -88,12 +89,18 @@ final marketplaceTripsProvider =
   return all.where((t) => t.travelerId != userId).toList();
 });
 
-/// Marketplace expéditeurs : tous les colis **des autres** comptes.
+/// Marketplace expéditeurs : colis **publiés** des **autres** comptes.
+///
+/// `GET /parcels` n'est pas filtré côté backend : on écarte donc ici les colis
+/// non proposables au voyageur (réservés, livrés, annulés, en litige). Sans ce
+/// filtre, un colis déjà réservé apparaîtrait comme « compatible » (rule 8/16).
 final marketplaceParcelsProvider =
     FutureProvider.autoDispose<List<Parcel>>((ref) async {
   final userId = ref.watch(sessionProvider).user?.id;
   final all = await ref.watch(parcelServiceProvider).list();
-  return all.where((p) => p.senderId != userId).toList();
+  return all
+      .where((p) => p.senderId != userId && p.status == 'published')
+      .toList();
 });
 
 /// Services réservations / messagerie (appels API réels).

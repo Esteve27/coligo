@@ -304,7 +304,10 @@ export default function TripsPage() {
       }
 
       try {
-        const data = await apiJson<unknown>('/trips', {
+        // « Mes trajets » : endpoint dédié renvoyant TOUS les trajets du compte
+        // (réservés/terminés/expirés inclus), contrairement à `/trips` qui est
+        // filtré pour la marketplace.
+        const data = await apiJson<unknown>('/trips/mine', {
           method: 'GET',
           token: currentToken,
         });

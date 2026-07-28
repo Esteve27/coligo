@@ -16,7 +16,7 @@ export class UpdateUserDto {
   @IsString()
   firstName?: string;
 
-  @ApiPropertyOptional({ example: 'ColiGo' })
+  @ApiPropertyOptional({ example: 'ColiTrip' })
   @IsOptional()
   @IsString()
   lastName?: string;

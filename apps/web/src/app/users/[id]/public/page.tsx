@@ -107,7 +107,7 @@ function normalizeList<T>(data: unknown): T[] {
 function getDisplayName(profile?: PublicUserProfile | null, language: Language = 'fr') {
   const fullName = `${profile?.firstName ?? ''} ${profile?.lastName ?? ''}`.trim();
 
-  return fullName || (language === 'en' ? 'ColiGo user' : 'Utilisateur ColiGo');
+  return fullName || (language === 'en' ? 'ColiTrip user' : 'Utilisateur ColiTrip');
 }
 
 function getTrustLevelLabel(level?: string, language: Language = 'fr') {
@@ -332,15 +332,15 @@ export default function PublicUserProfilePage() {
 
           <p>
             {language === 'en'
-              ? "View this user's reputation, received reviews, trust level and public activity on ColiGo."
-              : 'Consultez la réputation, les avis reçus, le niveau de confiance et l\'activité publique de cet utilisateur sur ColiGo.'}
+              ? "View this user's reputation, received reviews, trust level and public activity on ColiTrip."
+              : 'Consultez la réputation, les avis reçus, le niveau de confiance et l\'activité publique de cet utilisateur sur ColiTrip.'}
           </p>
         </div>
 
         <div className="account-profile-card">
           {/* Compte unique (PHASE 64-G) : badge neutre — pas de « type de compte »
               voyageur/expéditeur sur le profil public. */}
-          <span>{language === 'en' ? 'ColiGo member' : 'Membre ColiGo'}</span>
+          <span>{language === 'en' ? 'ColiTrip member' : 'Membre ColiTrip'}</span>
           <strong>{getTrustLevelLabel(profile?.trustLevel, language)}</strong>
           <p>
             {language === 'en' ? 'Trust score' : 'Score de confiance'} : {profile?.trustScore ?? 50}/100

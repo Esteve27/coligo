@@ -5,7 +5,7 @@ export const LANG_STORAGE_KEY = 'coligo-language';
 export const translations = {
   fr: {
     brand: {
-      name: 'ColiGo',
+      name: 'ColiTrip',
       subtitle: 'Livraison collaborative',
     },
 
@@ -21,7 +21,7 @@ export const translations = {
       eyebrow: 'MARCHÉ CONTRÔLÉ VOYAGEURS-COLIS',
       title: 'Transformez chaque voyage en opportunité de livraison.',
       description:
-        'ColiGo met en relation des expéditeurs et des voyageurs de confiance pour transporter des colis entre plusieurs pays, avec un cadre clair, un paiement sécurisé et un suivi structuré à chaque étape.',
+        'ColiTrip met en relation des expéditeurs et des voyageurs de confiance pour transporter des colis entre plusieurs pays, avec un cadre clair, un paiement sécurisé et un suivi structuré à chaque étape.',
       sendParcel: 'Envoyer un colis',
       becomeTraveler: 'Publier un trajet',
       trustIdentity: 'Vérification d’identité',
@@ -43,7 +43,7 @@ export const translations = {
 
     stepsSection: {
       eyebrow: 'SIMPLE ET CONTRÔLÉ',
-      title: 'Comment ColiGo fonctionne',
+      title: 'Comment ColiTrip fonctionne',
       description:
         'Un parcours simple pour envoyer un colis ou proposer un trajet disponible.',
       steps: [
@@ -70,7 +70,7 @@ export const translations = {
       eyebrow: 'CONFIANCE ET CONTRÔLE',
       title: 'Un cadre conçu pour envoyer et transporter en toute confiance.',
       description:
-        'ColiGo accompagne chaque réservation avec des profils vérifiés, des informations claires, un suivi de livraison et une assistance en cas de désaccord.',
+        'ColiTrip accompagne chaque réservation avec des profils vérifiés, des informations claires, un suivi de livraison et une assistance en cas de désaccord.',
       panelItems: [
         {
           title: 'Profils vérifiés',
@@ -107,9 +107,9 @@ export const translations = {
 
     countriesSection: {
       eyebrow: 'PAYS DESSERVIS',
-      title: 'Des échanges organisés entre les pays où ColiGo est disponible.',
+      title: 'Des échanges organisés entre les pays où ColiTrip est disponible.',
       description:
-        'ColiGo fonctionne entre les pays suivants. Les trajets se construisent ensuite à partir des villes, aéroports et disponibilités publiés par les voyageurs.',
+        'ColiTrip fonctionne entre les pays suivants. Les trajets se construisent ensuite à partir des villes, aéroports et disponibilités publiés par les voyageurs.',
       countries: [
         'Canada',
         'France',
@@ -130,7 +130,7 @@ export const translations = {
       eyebrow: 'COMMENCER',
       title: 'Publiez un trajet ou envoyez un colis avec plus de clarté.',
       description:
-        'Que vous soyez expéditeur ou voyageur, ColiGo vous aide à organiser vos échanges avec un cadre simple, lisible et suivi.',
+        'Que vous soyez expéditeur ou voyageur, ColiTrip vous aide à organiser vos échanges avec un cadre simple, lisible et suivi.',
       createAccount: 'Créer un compte',
       admin: 'Espace admin',
     },
@@ -144,7 +144,7 @@ export const translations = {
         reasonLabel: 'Raison du signalement',
         reasonPlaceholder: 'Ex. contact externe, paiement hors plateforme…',
         detailsLabel: 'Commentaire optionnel',
-        detailsPlaceholder: "Ajoutez des détails utiles pour l'équipe ColiGo.",
+        detailsPlaceholder: "Ajoutez des détails utiles pour l'équipe ColiTrip.",
         cancel: 'Annuler',
         submitLoading: 'Signalement…',
         submit: 'Signaler le message',
@@ -204,7 +204,7 @@ export const translations = {
         errorLoad: 'Impossible de charger les colis.',
         senderOnlyTitle: 'Mes colis',
         senderOnlyMessage:
-          'Retrouvez ici les colis que vous avez publiés avec votre compte ColiGo.',
+          'Retrouvez ici les colis que vous avez publiés avec votre compte ColiTrip.',
         senderOnlyPrimary: 'Retour à mon espace',
         senderOnlySecondary: 'Voir mes réservations',
       },
@@ -222,7 +222,7 @@ export const translations = {
         conversionLoading: 'Chargement...',
         formTitle: 'Détails du colis',
         formDescription:
-          "Les champs obligatoires sont marqués d'un astérisque. L'estimation utilise le tarif ColiGo par défaut de 9,99 USD/kg, sans frais fixe.",
+          "Les champs obligatoires sont marqués d'un astérisque. L'estimation utilise le tarif ColiTrip par défaut de 9,99 USD/kg, sans frais fixe.",
         titleLabel: 'Titre du colis',
         titlePlaceholder: 'Ex : Documents et vêtements',
         categoryLabel: 'Catégorie',
@@ -347,12 +347,12 @@ export const translations = {
         errorLoad: 'Impossible de charger les trajets.',
         travelerOnlyTitle: 'Mes trajets',
         travelerOnlyMessage:
-          'Retrouvez ici les trajets que vous avez publiés avec votre compte ColiGo.',
+          'Retrouvez ici les trajets que vous avez publiés avec votre compte ColiTrip.',
         travelerOnlyPrimary: 'Retour à mon espace',
         travelerOnlySecondary: 'Voir mes réservations',
         kycTitle: "Vérification d'identité requise",
         kycMessage:
-          'Votre identité doit être vérifiée avant de proposer un trajet sur ColiGo.',
+          'Votre identité doit être vérifiée avant de proposer un trajet sur ColiTrip.',
         kycPrimary: 'Vérifier mon identité',
         kycSecondary: 'Voir mon espace',
       },
@@ -361,7 +361,7 @@ export const translations = {
         eyebrow: 'PROPOSER UN TRAJET',
         title: 'Publiez votre trajet.',
         description:
-          'Ajoutez un voyage prévu et choisissez le tarif ColiGo par défaut ou votre propre tarif par kg.',
+          'Ajoutez un voyage prévu et choisissez le tarif ColiTrip par défaut ou votre propre tarif par kg.',
         travelerLabel: 'Voyageur',
         travelerFallback: 'Utilisateur connecté',
         estimatedSenderTotal: 'Total expéditeur estimé',
@@ -379,7 +379,7 @@ export const translations = {
         arrivalDateLabel: "Date d'arrivée",
         weightLabel: 'Poids disponible en kg',
         rateModeLabel: 'Mode de tarification',
-        rateModeDefault: 'Tarif ColiGo par défaut — 9,99 USD/kg',
+        rateModeDefault: 'Tarif ColiTrip par défaut — 9,99 USD/kg',
         rateModeCustom: 'Tarif personnalisé du voyageur',
         customPriceLabel: 'Tarif personnalisé par kg en USD',
         notesLabel: 'Informations complémentaires',
@@ -434,7 +434,7 @@ export const translations = {
 
   en: {
     brand: {
-      name: 'ColiGo',
+      name: 'ColiTrip',
       subtitle: 'Collaborative delivery',
     },
 
@@ -450,7 +450,7 @@ export const translations = {
       eyebrow: 'CONTROLLED TRAVELER-PARCEL MARKETPLACE',
       title: 'Turn every trip into a delivery opportunity.',
       description:
-        'ColiGo connects senders with trusted travelers to move parcels across multiple countries, with a clear process, secure payment and structured tracking at every step.',
+        'ColiTrip connects senders with trusted travelers to move parcels across multiple countries, with a clear process, secure payment and structured tracking at every step.',
       sendParcel: 'Send a parcel',
       becomeTraveler: 'Publish a trip',
       trustIdentity: 'Identity verification',
@@ -472,7 +472,7 @@ export const translations = {
 
     stepsSection: {
       eyebrow: 'SIMPLE AND CONTROLLED',
-      title: 'How ColiGo works',
+      title: 'How ColiTrip works',
       description:
         'A simple flow to send a parcel or offer available space during a trip.',
       steps: [
@@ -499,7 +499,7 @@ export const translations = {
       eyebrow: 'TRUST AND CONTROL',
       title: 'A framework designed to send and carry with confidence.',
       description:
-        'ColiGo supports every booking with verified profiles, clear information, delivery tracking and assistance in case of disagreement.',
+        'ColiTrip supports every booking with verified profiles, clear information, delivery tracking and assistance in case of disagreement.',
       panelItems: [
         {
           title: 'Verified profiles',
@@ -536,9 +536,9 @@ export const translations = {
 
     countriesSection: {
       eyebrow: 'COVERED COUNTRIES',
-      title: 'Organized exchanges between countries where ColiGo is available.',
+      title: 'Organized exchanges between countries where ColiTrip is available.',
       description:
-        'ColiGo operates between the following countries. Routes are then built from the cities, airports and availability published by travelers.',
+        'ColiTrip operates between the following countries. Routes are then built from the cities, airports and availability published by travelers.',
       countries: [
         'Canada',
         'France',
@@ -559,7 +559,7 @@ export const translations = {
       eyebrow: 'GET STARTED',
       title: 'Publish a trip or send a parcel with more clarity.',
       description:
-        'Whether you are a sender or a traveler, ColiGo helps you organize exchanges in a simple, readable and structured way.',
+        'Whether you are a sender or a traveler, ColiTrip helps you organize exchanges in a simple, readable and structured way.',
       createAccount: 'Create an account',
       admin: 'Admin area',
     },
@@ -573,7 +573,7 @@ export const translations = {
         reasonLabel: 'Report reason',
         reasonPlaceholder: 'E.g. external contact, off-platform payment…',
         detailsLabel: 'Optional comment',
-        detailsPlaceholder: 'Add useful details for the ColiGo team.',
+        detailsPlaceholder: 'Add useful details for the ColiTrip team.',
         cancel: 'Cancel',
         submitLoading: 'Reporting…',
         submit: 'Report message',
@@ -632,7 +632,7 @@ export const translations = {
         errorDelete: 'Unable to delete this parcel.',
         errorLoad: 'Unable to load parcels.',
         senderOnlyTitle: 'My parcels',
-        senderOnlyMessage: 'Find here the parcels you published with your ColiGo account.',
+        senderOnlyMessage: 'Find here the parcels you published with your ColiTrip account.',
         senderOnlyPrimary: 'Back to my account',
         senderOnlySecondary: 'View my bookings',
       },
@@ -650,7 +650,7 @@ export const translations = {
         conversionLoading: 'Loading...',
         formTitle: 'Parcel details',
         formDescription:
-          'Required fields are marked with an asterisk. The estimate uses the default ColiGo rate of 9.99 USD/kg, with no fixed fee.',
+          'Required fields are marked with an asterisk. The estimate uses the default ColiTrip rate of 9.99 USD/kg, with no fixed fee.',
         titleLabel: 'Parcel title',
         titlePlaceholder: 'Ex: Documents and clothing',
         categoryLabel: 'Category',
@@ -774,12 +774,12 @@ export const translations = {
         errorLoad: 'Unable to load trips.',
         travelerOnlyTitle: 'My trips',
         travelerOnlyMessage:
-          'Find here the trips you published with your ColiGo account.',
+          'Find here the trips you published with your ColiTrip account.',
         travelerOnlyPrimary: 'Back to my account',
         travelerOnlySecondary: 'View my bookings',
         kycTitle: 'Identity verification required',
         kycMessage:
-          'Your identity must be verified before publishing a trip on ColiGo.',
+          'Your identity must be verified before publishing a trip on ColiTrip.',
         kycPrimary: 'Verify my identity',
         kycSecondary: 'View my account',
       },
@@ -788,7 +788,7 @@ export const translations = {
         eyebrow: 'OFFER A TRIP',
         title: 'Publish your trip.',
         description:
-          'Share an upcoming trip and choose whether to use the default ColiGo rate or your own price per kg.',
+          'Share an upcoming trip and choose whether to use the default ColiTrip rate or your own price per kg.',
         travelerLabel: 'Traveler',
         travelerFallback: 'Connected user',
         estimatedSenderTotal: 'Estimated sender total',
@@ -806,7 +806,7 @@ export const translations = {
         arrivalDateLabel: 'Arrival date',
         weightLabel: 'Available weight in kg',
         rateModeLabel: 'Rate mode',
-        rateModeDefault: 'Default ColiGo rate — 9.99 USD/kg',
+        rateModeDefault: 'Default ColiTrip rate — 9.99 USD/kg',
         rateModeCustom: 'Custom traveler rate',
         customPriceLabel: 'Custom price per kg in USD',
         notesLabel: 'Additional notes',

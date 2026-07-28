@@ -160,7 +160,7 @@ export function saveUserSession(response: AuthResponse) {
   if (user && !isFrontendUserProfile(user)) {
     clearUserSession();
     throw new Error(
-      'Ce compte est réservé au back-office. Connecte-toi ici avec ton compte ColiGo.',
+      'Ce compte est réservé au back-office. Connecte-toi ici avec ton compte ColiTrip.',
     );
   }
 
@@ -514,7 +514,7 @@ export function getAccountRestrictionDefaultMessage(status?: UserAccountStatus) 
   }
 
   if (status === 'banned') {
-    return 'Votre compte a été banni de ColiGo. Vous ne pouvez plus utiliser les services sensibles de la plateforme.';
+    return 'Votre compte a été banni de ColiTrip. Vous ne pouvez plus utiliser les services sensibles de la plateforme.';
   }
 
   return 'Votre compte ne peut pas effectuer cette action pour le moment.';
@@ -689,7 +689,7 @@ export function getAccountRestrictionFromError(
 
 /**
  * Marqueurs présents uniquement dans une erreur Stripe **brute** (jamais dans
- * les messages métier ColiGo propres — ex. « Le paiement Stripe n'est pas encore
+ * les messages métier ColiTrip propres — ex. « Le paiement Stripe n'est pas encore
  * confirmé », « Aucun PaymentIntent Stripe… » ne contiennent aucun de ces
  * fragments techniques). Défense en profondeur : le backend masque déjà ces
  * erreurs (PHASE 62), ceci protège tout chemin résiduel non masqué.
@@ -763,11 +763,11 @@ function buildAuthHeaders(token?: string) {
   const storedProfile = getUserProfile();
 
   if (storedProfile?.id) {
-    headers['X-ColiGo-User-Id'] = storedProfile.id;
+    headers['X-ColiTrip-User-Id'] = storedProfile.id;
   }
 
   if (storedProfile?.email) {
-    headers['X-ColiGo-User-Email'] = storedProfile.email;
+    headers['X-ColiTrip-User-Email'] = storedProfile.email;
   }
 
   return headers;

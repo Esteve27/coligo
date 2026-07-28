@@ -79,12 +79,12 @@ export default function RegisterPage() {
     <main className="auth-screen" data-coligo-no-translate>
       <div className="auth-page register-page-premium">
       <section className="auth-hero">
-        <h1>{tr(language, 'Rejoignez ColiGo.', 'Join ColiGo.')}</h1>
+        <h1>{tr(language, 'Rejoignez ColiTrip.', 'Join ColiTrip.')}</h1>
       </section>
 
       <section className="auth-card">
         <div className="auth-card-header">
-          <h2>{tr(language, 'Créez votre compte ColiGo', 'Create your ColiGo account')}</h2>
+          <h2>{tr(language, 'Créez votre compte ColiTrip', 'Create your ColiTrip account')}</h2>
           <p>
             {tr(
               language,
@@ -98,8 +98,8 @@ export default function RegisterPage() {
           <p>
             {tr(
               language,
-              'Avec votre compte ColiGo, vous pouvez à la fois envoyer un colis et publier un trajet. Pas besoin de créer deux comptes.',
-              'With your ColiGo account you can both send a parcel and publish a trip. No need to create two accounts.',
+              'Avec votre compte ColiTrip, vous pouvez à la fois envoyer un colis et publier un trajet. Pas besoin de créer deux comptes.',
+              'With your ColiTrip account you can both send a parcel and publish a trip. No need to create two accounts.',
             )}
           </p>
         </div>

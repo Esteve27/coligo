@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { randomInt } from 'crypto';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -121,11 +122,20 @@ export class BookingsService {
     }
 
     const bookingId = await this.dataSource.transaction(async (manager) => {
+      /**
+       * Verrou pessimiste sur la ligne du COLIS : il empêche qu'un même colis
+       * soit réservé en double par deux réservations concurrentes, y compris sur
+       * DEUX trajets différents (le verrou du trajet ne couvre pas ce cas).
+       *
+       * Aucune relation n'est chargée ici : TypeORM traduirait `relations` en
+       * LEFT JOIN et PostgreSQL refuse `FOR UPDATE` sur le côté nullable d'une
+       * jointure externe. Le `sender` n'est de toute façon pas utilisé dans cette
+       * transaction (seules des colonnes du colis le sont) ; les relations
+       * complètes sont rechargées après commit par `findOne(bookingId)`.
+       */
       const parcel = await manager.findOne(ParcelEntity, {
         where: { id: parcelId },
-        relations: {
-          sender: true,
-        },
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (!parcel) {
@@ -318,9 +328,19 @@ export class BookingsService {
     }
 
     const booking = await this.findOne(id);
+
+    // Autorisation générale : seuls l'expéditeur, le voyageur ou un admin
+    // peuvent agir sur une réservation. Sans ce contrôle, le chemin
+    // `paymentStatus` ci-dessous (qui ne déclenchait aucune validation
+    // d'acteur) était accessible à n'importe quel compte authentifié.
+    this.validateBookingAccess(user, booking);
+
     const previousStatus = booking.status;
     const previousPaymentStatus = booking.paymentStatus;
 
+    // Pré-validations rapides (hors verrou) : elles conservent les messages
+    // d'erreur existants pour le cas courant. Les contrôles autoritatifs sont
+    // rejoués sous verrou dans la transaction ci-dessous.
     if (dto.status) {
       this.validateStatusActor(user, booking, dto.status);
       this.validateStatusTransition(booking, dto.status);
@@ -328,17 +348,47 @@ export class BookingsService {
       if (dto.status === BookingStatus.ACCEPTED) {
         await this.accountAccessService.assertTravelerCanAcceptBooking(user);
       }
-
-      booking.status = dto.status;
-
-      await this.syncRelatedStatuses(booking, dto.status);
     }
 
     if (dto.paymentStatus) {
-      booking.paymentStatus = dto.paymentStatus;
+      // Le statut de paiement est piloté par Stripe (webhook / confirmation de
+      // session) ou, en secours, par l'action admin `payments/:id/mark-paid`.
+      // Un participant ne doit jamais pouvoir déclarer un paiement « payé » via
+      // ce PATCH générique : cela contournerait tout encaissement réel et
+      // rendrait un booking payable/livrable sans qu'aucun euro n'ait transité.
+      this.validatePaymentStatusMutationActor(user);
     }
 
-    await this.bookingsRepository.save(booking);
+    // Transition atomique et sérialisée par un verrou pessimiste sur la
+    // réservation : une acceptation et une annulation concurrentes ne peuvent
+    // plus se croiser, et un échec de sauvegarde ne laisse jamais le booking et
+    // les statuts colis/trajet divergents (rollback complet).
+    await this.dataSource.transaction(async (manager) => {
+      const lockedBooking = await manager.findOne(BookingEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!lockedBooking) {
+        throw new NotFoundException('Réservation introuvable');
+      }
+
+      if (dto.status) {
+        // Réévaluation autoritative sous verrou : le statut a pu changer entre la
+        // pré-validation et l'obtention du verrou (annulation concurrente…).
+        this.validateStatusTransition(lockedBooking, dto.status);
+
+        lockedBooking.status = dto.status;
+
+        await this.syncRelatedStatuses(lockedBooking, dto.status, manager);
+      }
+
+      if (dto.paymentStatus) {
+        lockedBooking.paymentStatus = dto.paymentStatus;
+      }
+
+      await manager.save(lockedBooking);
+    });
 
     const refreshedBooking = await this.findOne(id);
 
@@ -369,23 +419,48 @@ export class BookingsService {
 
     this.validateBookingCanBeCancelledWithoutRefund(booking);
 
-    booking.status = BookingStatus.CANCELLED;
+    // Toute l'annulation (statut + restauration de capacité + match) est
+    // atomique et sérialisée par un verrou pessimiste sur la réservation. Cela
+    // rend le contrôle « déjà annulée » atomique : deux annulations concurrentes
+    // ne peuvent plus restaurer deux fois la capacité (règles 5/11), et un échec
+    // de sauvegarde laisse booking ET trip inchangés — pas d'état divergent
+    // (règle 10).
+    await this.dataSource.transaction(async (manager) => {
+      const lockedBooking = await manager.findOne(BookingEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    if (
-      [BookingPaymentStatus.PENDING, BookingPaymentStatus.UNPAID].includes(
-        booking.paymentStatus,
-      )
-    ) {
-      booking.paymentStatus = BookingPaymentStatus.UNPAID;
-    }
+      if (!lockedBooking) {
+        throw new NotFoundException('Réservation introuvable');
+      }
 
-    await this.restoreRelatedEntitiesAfterCancellation(booking);
+      // Réévaluation sous verrou : une annulation concurrente a pu committer
+      // avant l'obtention du verrou. On ne restaure alors pas une seconde fois.
+      if (lockedBooking.status === BookingStatus.CANCELLED) {
+        return;
+      }
 
-    if (booking.matchId) {
-      await this.restoreMatchAfterCancellation(booking.matchId);
-    }
+      this.validateBookingCanBeCancelledWithoutRefund(lockedBooking);
 
-    await this.bookingsRepository.save(booking);
+      lockedBooking.status = BookingStatus.CANCELLED;
+
+      if (
+        [BookingPaymentStatus.PENDING, BookingPaymentStatus.UNPAID].includes(
+          lockedBooking.paymentStatus,
+        )
+      ) {
+        lockedBooking.paymentStatus = BookingPaymentStatus.UNPAID;
+      }
+
+      await this.restoreRelatedEntitiesAfterCancellation(lockedBooking, manager);
+
+      if (lockedBooking.matchId) {
+        await this.restoreMatchAfterCancellation(lockedBooking.matchId, manager);
+      }
+
+      await manager.save(lockedBooking);
+    });
 
     const refreshedBooking = await this.findOne(id);
 
@@ -430,14 +505,42 @@ export class BookingsService {
 
     await this.accountAccessService.assertTravelerCanConfirmDeliveryStep(user);
 
+    // Pré-validations rapides (hors verrou) : conservent les messages d'erreur
+    // existants pour le cas courant. Les contrôles autoritatifs (statut, code,
+    // « déjà remis ») sont rejoués sous verrou dans la transaction ci-dessous.
     this.validatePickupCanBeConfirmed(booking);
     this.validateSubmittedCode(code, booking.pickupCode, 'remise');
 
-    booking.status = BookingStatus.PICKED_UP;
-    booking.pickupConfirmedAt = new Date();
+    // Remise atomique et sérialisée par un verrou pessimiste sur la réservation :
+    // deux confirmations concurrentes ne peuvent pas être traitées deux fois
+    // (anti-double-traitement), et un échec de sauvegarde ne laisse jamais le
+    // booking et les statuts colis/trajet divergents (rollback complet).
+    await this.dataSource.transaction(async (manager) => {
+      const lockedBooking = await manager.findOne(BookingEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    await this.syncRelatedStatuses(booking, BookingStatus.PICKED_UP);
-    await this.bookingsRepository.save(booking);
+      if (!lockedBooking) {
+        throw new NotFoundException('Réservation introuvable');
+      }
+
+      // Réévaluation autoritative sous verrou : une confirmation concurrente a
+      // pu committer avant l'obtention du verrou (`pickupConfirmedAt`).
+      this.validatePickupCanBeConfirmed(lockedBooking);
+      this.validateSubmittedCode(code, lockedBooking.pickupCode, 'remise');
+
+      lockedBooking.status = BookingStatus.PICKED_UP;
+      lockedBooking.pickupConfirmedAt = new Date();
+
+      await this.syncRelatedStatuses(
+        lockedBooking,
+        BookingStatus.PICKED_UP,
+        manager,
+      );
+
+      await manager.save(lockedBooking);
+    });
 
     const refreshedBooking = await this.findOne(id);
 
@@ -453,14 +556,44 @@ export class BookingsService {
 
     await this.accountAccessService.assertTravelerCanConfirmDeliveryStep(user);
 
+    // Pré-validations rapides (hors verrou) : conservent les messages d'erreur
+    // existants pour le cas courant. Les contrôles autoritatifs (statut, code,
+    // « déjà livrée ») sont rejoués sous verrou dans la transaction ci-dessous.
     this.validateDeliveryCanBeConfirmed(booking);
     this.validateSubmittedCode(code, booking.deliveryCode, 'livraison');
 
-    booking.status = BookingStatus.DELIVERED;
-    booking.deliveryConfirmedAt = new Date();
+    // Livraison atomique et sérialisée par un verrou pessimiste sur la
+    // réservation : deux confirmations concurrentes ne peuvent pas être traitées
+    // deux fois (anti-double-traitement), et un échec de sauvegarde ne laisse
+    // jamais le booking et les statuts colis/trajet divergents (rollback
+    // complet). La livraison ne déclenche aucun payout : elle se contente de
+    // marquer DELIVERED, ce qui rend le versement libérable ultérieurement.
+    await this.dataSource.transaction(async (manager) => {
+      const lockedBooking = await manager.findOne(BookingEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    await this.syncRelatedStatuses(booking, BookingStatus.DELIVERED);
-    await this.bookingsRepository.save(booking);
+      if (!lockedBooking) {
+        throw new NotFoundException('Réservation introuvable');
+      }
+
+      // Réévaluation autoritative sous verrou : une confirmation concurrente a
+      // pu committer avant l'obtention du verrou (`deliveryConfirmedAt`).
+      this.validateDeliveryCanBeConfirmed(lockedBooking);
+      this.validateSubmittedCode(code, lockedBooking.deliveryCode, 'livraison');
+
+      lockedBooking.status = BookingStatus.DELIVERED;
+      lockedBooking.deliveryConfirmedAt = new Date();
+
+      await this.syncRelatedStatuses(
+        lockedBooking,
+        BookingStatus.DELIVERED,
+        manager,
+      );
+
+      await manager.save(lockedBooking);
+    });
 
     const refreshedBooking = await this.findOne(id);
 
@@ -473,7 +606,7 @@ export class BookingsService {
   /**
    * Source de vérité unique du prix : voir calculateColigoPrice.
    * Un trajet peut proposer son propre tarif au kilo ; la commission et les
-   * frais fixes ColiGo restent ceux des règles officielles.
+   * frais fixes ColiTrip restent ceux des règles officielles.
    */
   private computeBookingAmounts(parcel: ParcelEntity, trip: TripEntity) {
     const weightKg = Number(parcel.weightKg ?? 0);
@@ -504,6 +637,15 @@ export class BookingsService {
       );
     }
 
+    // Un trajet dont la date d'arrivée est passée est expiré : il ne peut plus
+    // être réservé, même via un appel API direct qui contournerait la
+    // marketplace (laquelle masque déjà ces trajets côté findAll).
+    if (this.isTripExpired(trip)) {
+      throw new BadRequestException(
+        'Ce trajet est expiré : sa date d’arrivée est passée. Il ne peut plus être réservé.',
+      );
+    }
+
     const parcelWeight = Number(parcel.weightKg ?? 0);
     const tripCapacity = Number(trip.availableWeightKg ?? 0);
 
@@ -512,6 +654,84 @@ export class BookingsService {
         'Le poids disponible du trajet est insuffisant pour ce colis',
       );
     }
+
+    // Compatibilité de route : le trajet et le colis doivent partager le même
+    // pays de départ ET d'arrivée. Le matching applique déjà cette règle dure ;
+    // on la réapplique à la réservation pour qu'un POST /bookings direct (qui
+    // contournerait le matching) ne crée pas une réservation incohérente.
+    if (
+      !this.sameRouteValue(trip.departureCountry, parcel.departureCountry) ||
+      !this.sameRouteValue(trip.arrivalCountry, parcel.arrivalCountry)
+    ) {
+      throw new BadRequestException(
+        'Le trajet et le colis ne suivent pas la même route (pays de départ et d’arrivée).',
+      );
+    }
+
+    // Catégorie : si le trajet restreint les catégories acceptées, celle du
+    // colis doit en faire partie (mêmes règles que le matching).
+    const acceptedCategories = trip.acceptedCategories ?? [];
+
+    if (acceptedCategories.length > 0 && parcel.category) {
+      const isAccepted = acceptedCategories.some(
+        (category) =>
+          this.normalizeMatchingText(category) ===
+          this.normalizeMatchingText(parcel.category),
+      );
+
+      if (!isAccepted) {
+        throw new BadRequestException(
+          'Ce trajet n’accepte pas la catégorie de ce colis.',
+        );
+      }
+    }
+  }
+
+  /** Normalisation identique au moteur de matching (casse, accents, espaces). */
+  private normalizeMatchingText(value?: string | null): string {
+    return (value ?? '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  private sameRouteValue(left?: string | null, right?: string | null): boolean {
+    const normalizedLeft = this.normalizeMatchingText(left);
+    const normalizedRight = this.normalizeMatchingText(right);
+
+    return (
+      Boolean(normalizedLeft) &&
+      Boolean(normalizedRight) &&
+      normalizedLeft === normalizedRight
+    );
+  }
+
+  /** Un trajet dont la date d'arrivée est passée est expiré et non réservable. */
+  private isTripExpired(trip: TripEntity): boolean {
+    const arrivalIsoDate = this.normalizeIsoDate(trip.arrivalDate);
+
+    if (!arrivalIsoDate) {
+      return false;
+    }
+
+    return arrivalIsoDate < new Date().toISOString().slice(0, 10);
+  }
+
+  private normalizeIsoDate(value: unknown): string | null {
+    if (!value) {
+      return null;
+    }
+
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime())
+        ? null
+        : value.toISOString().slice(0, 10);
+    }
+
+    const normalized = String(value).trim().slice(0, 10);
+
+    return normalized.length === 10 ? normalized : null;
   }
 
   private validateBookingCreator(user: AuthenticatedUser, parcel: ParcelEntity) {
@@ -655,6 +875,14 @@ export class BookingsService {
     }
   }
 
+  private validatePaymentStatusMutationActor(user: AuthenticatedUser) {
+    if (user.role !== 'admin') {
+      throw new ForbiddenException(
+        'Seul un administrateur peut modifier directement le statut de paiement d’une réservation. Le paiement réel passe par Stripe.',
+      );
+    }
+  }
+
   private validateTravelerActionActor(
     user: AuthenticatedUser,
     booking: BookingEntity,
@@ -785,22 +1013,27 @@ export class BookingsService {
 
   private async restoreRelatedEntitiesAfterCancellation(
     booking: BookingEntity,
+    manager: EntityManager,
   ) {
     const parcel = booking.parcelId
-      ? await this.parcelsRepository.findOne({
+      ? await manager.findOne(ParcelEntity, {
           where: { id: booking.parcelId },
         })
       : null;
 
+    // Verrou pessimiste sur le trajet : sérialise la restauration de capacité
+    // avec une création de réservation concurrente (qui verrouille la même
+    // ligne), évitant toute perte/écrasement de mise à jour sur availableWeightKg.
     const trip = booking.tripId
-      ? await this.tripsRepository.findOne({
+      ? await manager.findOne(TripEntity, {
           where: { id: booking.tripId },
+          lock: { mode: 'pessimistic_write' },
         })
       : null;
 
     if (parcel) {
       parcel.status = ParcelStatus.PUBLISHED;
-      await this.parcelsRepository.save(parcel);
+      await manager.save(parcel);
     }
 
     if (trip) {
@@ -812,12 +1045,19 @@ export class BookingsService {
       trip.status =
         nextAvailableWeightKg > 0 ? TripStatus.PUBLISHED : TripStatus.BOOKED;
 
-      await this.tripsRepository.save(trip);
+      await manager.save(trip);
     }
   }
 
-  private async restoreMatchAfterCancellation(matchId: string) {
-    const match = await this.matchesRepository.findOne({
+  private async restoreMatchAfterCancellation(
+    matchId: string,
+    manager?: EntityManager,
+  ) {
+    const matchesRepository = manager
+      ? manager.getRepository(MatchEntity)
+      : this.matchesRepository;
+
+    const match = await matchesRepository.findOne({
       where: { id: matchId },
     });
 
@@ -827,21 +1067,33 @@ export class BookingsService {
 
     match.status = MatchStatus.RECOMMENDED;
 
-    await this.matchesRepository.save(match);
+    await matchesRepository.save(match);
   }
 
   private async syncRelatedStatuses(
     booking: BookingEntity,
     status: BookingStatus,
+    manager?: EntityManager,
   ) {
+    // Lorsqu'un manager transactionnel est fourni (ex. acceptation), les lectures
+    // et écritures colis/trajet passent par la même transaction que le booking :
+    // statut booking et statuts colis/trajet sont donc mis à jour de façon
+    // atomique (rollback complet si l'une échoue).
+    const parcelsRepository = manager
+      ? manager.getRepository(ParcelEntity)
+      : this.parcelsRepository;
+    const tripsRepository = manager
+      ? manager.getRepository(TripEntity)
+      : this.tripsRepository;
+
     const parcel = booking.parcelId
-      ? await this.parcelsRepository.findOne({
+      ? await parcelsRepository.findOne({
           where: { id: booking.parcelId },
         })
       : null;
 
     const trip = booking.tripId
-      ? await this.tripsRepository.findOne({
+      ? await tripsRepository.findOne({
           where: { id: booking.tripId },
         })
       : null;
@@ -886,8 +1138,8 @@ export class BookingsService {
         break;
     }
 
-    await this.parcelsRepository.save(parcel);
-    await this.tripsRepository.save(trip);
+    await parcelsRepository.save(parcel);
+    await tripsRepository.save(trip);
   }
 
   private async notifyBookingCreated(booking: BookingEntity) {
@@ -1147,7 +1399,7 @@ export class BookingsService {
   }
 
   private getBookingParcelTitle(booking: BookingWithEmailRelations) {
-    return booking.parcel?.title ?? 'Colis ColiGo';
+    return booking.parcel?.title ?? 'Colis ColiTrip';
   }
 
   private getBookingTripRoute(booking: BookingWithEmailRelations) {
@@ -1182,6 +1434,10 @@ export class BookingsService {
   }
 
   private generateBookingCode() {
-    return String(Math.floor(100000 + Math.random() * 900000));
+    // Ces codes à 6 chiffres autorisent la remise du colis puis, in fine, la
+    // libération du paiement voyageur : ils ne doivent pas être prédictibles.
+    // `Math.random` n'est pas cryptographique ; on tire donc le code via
+    // `crypto.randomInt` (même format 6 chiffres, borne haute exclusive).
+    return String(randomInt(100000, 1000000));
   }
 }

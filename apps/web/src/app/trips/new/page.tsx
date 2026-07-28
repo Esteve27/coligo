@@ -439,7 +439,7 @@ export default function NewTripPage() {
       return;
     }
 
-    // Compte unique (PHASE 64-G) : tout compte ColiGo peut publier un trajet —
+    // Compte unique (PHASE 64-G) : tout compte ColiTrip peut publier un trajet —
     // plus de blocage « type de compte » voyageur. Le backend applique la seule
     // exigence réelle (identité KYC vérifiée) et renvoie un blocage clair sinon.
 

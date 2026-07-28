@@ -153,7 +153,7 @@ const msgText = {
     composerInfo:
       'Les messages sont limités aux utilisateurs liés à cette réservation.',
     safetyNotice:
-      'Pour votre sécurité, ne partagez pas vos coordonnées ni de moyen de paiement hors ColiGo.',
+      'Pour votre sécurité, ne partagez pas vos coordonnées ni de moyen de paiement hors ColiTrip.',
     sendLoading: 'Envoi...',
     send: 'Envoyer',
     viewBooking: 'Voir réservation',
@@ -164,7 +164,7 @@ const msgText = {
     errorNoConversation: 'Sélectionnez une conversation.',
     errorEmptyMessage: 'Le message ne peut pas être vide.',
     successSent: 'Message envoyé.',
-    successReported: "Message signalé à l'équipe ColiGo.",
+    successReported: "Message signalé à l'équipe ColiTrip.",
     unknownUser: 'Utilisateur',
     departure: 'Départ',
     arrival: 'Arrivée',
@@ -202,7 +202,7 @@ const msgText = {
     composerPlaceholder: 'Write your message...',
     composerInfo: 'Messages are limited to users linked to this booking.',
     safetyNotice:
-      'For your safety, do not share contact details or payment methods outside ColiGo.',
+      'For your safety, do not share contact details or payment methods outside ColiTrip.',
     sendLoading: 'Sending...',
     send: 'Send',
     viewBooking: 'View booking',
@@ -213,7 +213,7 @@ const msgText = {
     errorNoConversation: 'Select a conversation.',
     errorEmptyMessage: 'Message cannot be empty.',
     successSent: 'Message sent.',
-    successReported: 'Message reported to the ColiGo team.',
+    successReported: 'Message reported to the ColiTrip team.',
     unknownUser: 'User',
     departure: 'Departure',
     arrival: 'Arrival',

@@ -29,7 +29,7 @@ function applyLanguage(language: Language) {
 }
 
 /**
- * ColiGo language bridge.
+ * ColiTrip language bridge.
  *
  * Important:
  * This component must not translate or rewrite text nodes in the DOM.

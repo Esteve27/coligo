@@ -5,7 +5,7 @@
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, MoreThan, Not, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -53,6 +53,8 @@ export class TripsService {
         'La capacité disponible du trajet est invalide.',
       );
     }
+
+    this.validateTripDates(dto.departureDate, dto.arrivalDate);
 
     const existingTrip = await this.tripsRepository.findOne({
       where: {
@@ -116,7 +118,88 @@ export class TripsService {
   }
 
   async findAll() {
+    // Marketplace : on ne remonte que des trajets réellement réservables. Un
+    // premier tri est fait en base (statut + capacité) pour la charge ; le même
+    // filtre — expiration comprise — est réappliqué en mémoire comme source de
+    // vérité unique (voir isTripBookableInMarketplace), robuste aux données
+    // héritées où le statut n'aurait pas suivi la date d'arrivée.
     const trips = await this.tripsRepository.find({
+      where: {
+        status: Not(In([TripStatus.CANCELLED, TripStatus.COMPLETED])),
+        availableWeightKg: MoreThan(0),
+      },
+      relations: {
+        traveler: true,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+    });
+
+    const todayIsoDate = this.todayIsoDate();
+
+    return trips
+      .filter((trip) => this.isTripBookableInMarketplace(trip, todayIsoDate))
+      .map((trip) => this.toVisibleTrip(trip));
+  }
+
+  /**
+   * Un trajet n'est visible et réservable sur la marketplace que s'il n'est ni
+   * annulé ni terminé, s'il lui reste de la capacité, et si sa date d'arrivée
+   * n'est pas passée (un trajet arrivé est expiré).
+   */
+  private isTripBookableInMarketplace(
+    trip: TripEntity,
+    todayIsoDate: string,
+  ): boolean {
+    if (
+      trip.status === TripStatus.CANCELLED ||
+      trip.status === TripStatus.COMPLETED
+    ) {
+      return false;
+    }
+
+    if (!(Number(trip.availableWeightKg) > 0)) {
+      return false;
+    }
+
+    const arrivalIsoDate = this.normalizeIsoDate(trip.arrivalDate);
+
+    if (!arrivalIsoDate || arrivalIsoDate < todayIsoDate) {
+      return false;
+    }
+
+    return true;
+  }
+
+  private todayIsoDate(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  private normalizeIsoDate(value: unknown): string | null {
+    if (!value) {
+      return null;
+    }
+
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime())
+        ? null
+        : value.toISOString().slice(0, 10);
+    }
+
+    const normalized = String(value).trim().slice(0, 10);
+
+    return normalized.length === 10 ? normalized : null;
+  }
+
+  /**
+   * « Mes trajets » : tous les trajets du propriétaire, sans le filtre de
+   * visibilité marketplace de `findAll` (les trajets réservés, terminés, expirés
+   * ou annulés doivent rester gérables par leur auteur).
+   */
+  async findMine(userId: string) {
+    const trips = await this.tripsRepository.find({
+      where: { travelerId: userId },
       relations: {
         traveler: true,
       },
@@ -184,6 +267,13 @@ export class TripsService {
 
     await this.assertTripCanBeUpdated(id);
 
+    // Cohérence des dates après application des changements partiels : on valide
+    // les valeurs effectives (nouvelle valeur si fournie, sinon celle du trajet).
+    this.validateTripDates(
+      dto.departureDate ?? trip.departureDate,
+      dto.arrivalDate ?? trip.arrivalDate,
+    );
+
     Object.assign(trip, dto);
 
     return this.tripsRepository.save(trip);
@@ -210,6 +300,23 @@ export class TripsService {
       deleted: true,
       id,
     };
+  }
+
+  /**
+   * Un trajet ne doit jamais avoir une date d'arrivée antérieure à sa date de
+   * départ (état incohérent). La comparaison porte sur la partie calendaire
+   * (`YYYY-MM-DD`) : les colonnes sont de type `date`, et comparer les chaînes
+   * ISO tronquées évite tout artefact de fuseau horaire.
+   */
+  private validateTripDates(departureDate?: string, arrivalDate?: string) {
+    const departureDay = (departureDate ?? '').slice(0, 10);
+    const arrivalDay = (arrivalDate ?? '').slice(0, 10);
+
+    if (departureDay && arrivalDay && arrivalDay < departureDay) {
+      throw new BadRequestException(
+        'La date d’arrivée ne peut pas être antérieure à la date de départ.',
+      );
+    }
   }
 
   private async assertTripCanBeUpdated(tripId: string) {

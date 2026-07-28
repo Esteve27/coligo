@@ -1000,7 +1000,7 @@ export class MessagingService {
         evidence: localFallback.matchedSignals,
         recommendedAction: localFallback.recommendation,
         userFacingWarning: localFallback.flagged
-          ? 'Votre message semble enfreindre une règle ColiGo. Merci de garder les échanges, paiements et arrangements dans la plateforme.'
+          ? 'Votre message semble enfreindre une règle ColiTrip. Merci de garder les échanges, paiements et arrangements dans la plateforme.'
           : '',
         adminReason: [
           'OpenAI n’a pas pu analyser ce message. Fallback local utilisé.',
@@ -1089,13 +1089,13 @@ export class MessagingService {
 
     if (emailRegex.test(content)) {
       throw new BadRequestException(
-        'Pour votre sécurité, les adresses email ne peuvent pas être partagées dans la messagerie. Utilisez la messagerie ColiGo.',
+        'Pour votre sécurité, les adresses email ne peuvent pas être partagées dans la messagerie. Utilisez la messagerie ColiTrip.',
       );
     }
 
     if (phoneRegex.test(content)) {
       throw new BadRequestException(
-        'Pour votre sécurité, les numéros de téléphone ne peuvent pas être partagés dans la messagerie. Utilisez la messagerie ColiGo.',
+        'Pour votre sécurité, les numéros de téléphone ne peuvent pas être partagés dans la messagerie. Utilisez la messagerie ColiTrip.',
       );
     }
 
@@ -1126,7 +1126,7 @@ export class MessagingService {
     this.throwIfContainsAny(
       normalized,
       externalContactTerms,
-      'La messagerie ColiGo doit rester dans la plateforme. Les contacts externes ne sont pas autorisés.',
+      'La messagerie ColiTrip doit rester dans la plateforme. Les contacts externes ne sont pas autorisés.',
     );
 
     const paymentBypassTerms = [
@@ -1150,7 +1150,7 @@ export class MessagingService {
     this.throwIfContainsAny(
       normalized,
       paymentBypassTerms,
-      'Les paiements doivent rester dans ColiGo. Les arrangements de paiement hors plateforme sont interdits.',
+      'Les paiements doivent rester dans ColiTrip. Les arrangements de paiement hors plateforme sont interdits.',
     );
 
     const prohibitedItemTerms = [
@@ -1183,7 +1183,7 @@ export class MessagingService {
     this.throwIfContainsAny(
       normalized,
       prohibitedItemTerms,
-      'Ce message semble mentionner un objet interdit ou risqué. ColiGo ne permet pas ce type de transport.',
+      'Ce message semble mentionner un objet interdit ou risqué. ColiTrip ne permet pas ce type de transport.',
     );
   }
 
@@ -1258,7 +1258,7 @@ export class MessagingService {
             ? 'Message suspect détecté par IA'
             : 'Message signalé',
           message: message.aiFlagged
-            ? 'L’analyse IA a signalé un message dans une conversation ColiGo.'
+            ? 'L’analyse IA a signalé un message dans une conversation ColiTrip.'
             : `${reporterName} a signalé un message dans une conversation.`,
           type: NotificationType.SYSTEM,
           data: {

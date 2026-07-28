@@ -1075,63 +1075,6 @@ export default function BookingsPage() {
     }
   }
 
-  async function markBookingAsPaidForTest(booking: BookingItem) {
-    const currentToken = getUserToken();
-
-    if (!currentToken) {
-      window.location.href = '/login';
-      return;
-    }
-
-    const confirmed = await askForConfirmation({
-      title:
-        language === 'en'
-          ? 'Mark booking as paid for testing?'
-          : 'Marquer cette réservation comme payée pour test ?',
-      message:
-        language === 'en'
-          ? 'This action is for test mode and will update the payment status manually.'
-          : 'Cette action est réservée au mode test et mettra manuellement à jour le statut du paiement.',
-      confirmLabel: language === 'en' ? 'Mark as paid' : 'Marquer comme payé',
-      cancelLabel: language === 'en' ? 'Cancel' : 'Annuler',
-      tone: 'success',
-    });
-
-    if (!confirmed) return;
-
-    setActionLoadingId(booking.id);
-    clearFeedback();
-
-    try {
-      const data = await apiJson<unknown>(`/bookings/${booking.id}`, {
-        method: 'PATCH',
-        token: currentToken,
-        body: {
-          paymentStatus: 'paid',
-        },
-      });
-
-      const updatedBooking = normalizeObject<BookingItem>(data);
-
-      updateBookingInState(updatedBooking);
-
-      setSuccess(
-        language === 'en'
-          ? 'Booking marked as paid for testing.'
-          : 'Réservation marquée comme payée pour test.',
-      );
-    } catch (err) {
-      handlePageError(
-        err,
-        language === 'en'
-          ? 'Unable to mark this booking as paid.'
-          : 'Impossible de marquer cette réservation comme payée.',
-      );
-    } finally {
-      setActionLoadingId('');
-    }
-  }
-
   async function payBookingWithStripe(booking: BookingItem) {
     const currentToken = getUserToken();
 
@@ -1361,7 +1304,6 @@ export default function BookingsPage() {
               );
               const paymentNotice = getPaymentNotice(booking, user, language);
               const isUpdating = actionLoadingId === booking.id;
-              const canMarkPaidForTest = false;
               const canPayStripe = canPayWithStripe(booking, user);
               const canRefundBooking = canCancelWithRefund(booking, user);
               const canOpenBookingDispute = canOpenDispute(booking, user);

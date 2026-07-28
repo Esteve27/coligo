@@ -67,7 +67,7 @@ class _KycBody extends StatelessWidget {
   final KycStatusModel model;
   final bool verifiedProfile;
 
-  /// URL de la page de vérification web ColiGo (upload de document web-only).
+  /// URL de la page de vérification web ColiTrip (upload de document web-only).
   final Uri kycUri;
 
   ({Color color, IconData icon}) _visual() {
@@ -158,8 +158,8 @@ class _KycBody extends StatelessWidget {
           const SizedBox(height: 12),
           ColigoInfoBanner(
             text: s.tr(
-              'Ajoutez vos documents depuis l’app : ils seront examinés par l’équipe ColiGo avant validation.',
-              'Add your documents in the app: they will be reviewed by the ColiGo team before approval.',
+              'Ajoutez vos documents depuis l’app : ils seront examinés par l’équipe ColiTrip avant validation.',
+              'Add your documents in the app: they will be reviewed by the ColiTrip team before approval.',
             ),
           ),
         ],
@@ -196,7 +196,7 @@ class _KycBody extends StatelessWidget {
     );
   }
 
-  /// Repli : ouvre la page de vérification web ColiGo dans le navigateur.
+  /// Repli : ouvre la page de vérification web ColiTrip dans le navigateur.
   /// On ne simule aucune validation et on ne stocke aucun document. Si
   /// l'ouverture échoue, un dialogue clair renvoie vers le site web.
   Future<void> _verifyOnWeb(BuildContext context) async {
@@ -211,7 +211,7 @@ class _KycBody extends StatelessWidget {
     }
   }
 
-  /// Dialogue de repli : explique que la vérification se fait sur le web ColiGo
+  /// Dialogue de repli : explique que la vérification se fait sur le web ColiTrip
   /// et affiche l'URL attendue (copiable) si l'ouverture automatique a échoué.
   void _showVerifyInfo(BuildContext context) {
     final s = AppStrings.of(context);

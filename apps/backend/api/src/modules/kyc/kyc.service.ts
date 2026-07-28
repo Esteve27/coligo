@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import {
+  KycDocumentType,
   KycStatus,
   KycVerificationEntity,
 } from '../../database/entities/kyc-verifications.entity';
@@ -86,6 +87,10 @@ export class KycService {
       );
     }
 
+    // Cohérence métier du dossier avant tout accès stockage : champs
+    // obligatoires, document non expiré, recto+verso selon le type.
+    this.validateKycSubmissionRules(dto);
+
     // Les fichiers doivent exister, appartenir à l'utilisateur et être du bon type.
     await this.assertOwnedFile(
       dto.documentFrontFileId,
@@ -127,7 +132,7 @@ export class KycService {
       userId: user.id,
       title: 'Vérification d’identité soumise',
       message:
-        'Votre vérification d’identité a été soumise. Elle sera examinée par l’équipe ColiGo avant validation.',
+        'Votre vérification d’identité a été soumise. Elle sera examinée par l’équipe ColiTrip avant validation.',
       type: NotificationType.KYC,
       data: {
         kycId: savedKyc.id,
@@ -274,6 +279,76 @@ export class KycService {
       process.env.PUBLIC_WEB_APP_URL?.trim() || 'http://localhost:3000';
 
     return `${baseUrl.replace(/\/$/, '')}/kyc`;
+  }
+
+  /**
+   * Types de documents qui exigent recto ET verso. Le passeport en est exclu :
+   * seule sa page d'identité est nécessaire (règle métier KYC manuel).
+   */
+  private static readonly DOCUMENTS_REQUIRING_BACK: KycDocumentType[] = [
+    KycDocumentType.NATIONAL_ID,
+    KycDocumentType.DRIVER_LICENSE,
+    KycDocumentType.RESIDENCE_PERMIT,
+  ];
+
+  /**
+   * Renforcement de la validation métier du KYC manuel (aucun prestataire
+   * externe, aucun automatisme) : le dossier doit être complet et cohérent
+   * avant d'être enregistré pour examen admin.
+   */
+  private validateKycSubmissionRules(dto: SubmitKycDto) {
+    if (!dto.documentNumber?.trim()) {
+      throw new BadRequestException('Le numéro du document est obligatoire.');
+    }
+
+    if (!dto.documentCountry?.trim()) {
+      throw new BadRequestException(
+        'Le pays de délivrance du document est obligatoire.',
+      );
+    }
+
+    const expirationIsoDate = this.normalizeIsoDate(dto.documentExpirationDate);
+
+    if (!expirationIsoDate) {
+      throw new BadRequestException(
+        "La date d'expiration du document est obligatoire.",
+      );
+    }
+
+    if (expirationIsoDate < this.todayIsoDate()) {
+      throw new BadRequestException(
+        'Ce document est expiré : sa date d’expiration est passée.',
+      );
+    }
+
+    if (
+      KycService.DOCUMENTS_REQUIRING_BACK.includes(dto.documentType) &&
+      !dto.documentBackFileId
+    ) {
+      throw new BadRequestException(
+        'Ce type de document exige le recto ET le verso (verso manquant).',
+      );
+    }
+  }
+
+  private todayIsoDate(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  private normalizeIsoDate(value: unknown): string | null {
+    if (!value) {
+      return null;
+    }
+
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime())
+        ? null
+        : value.toISOString().slice(0, 10);
+    }
+
+    const normalized = String(value).trim().slice(0, 10);
+
+    return normalized.length === 10 ? normalized : null;
   }
 
   /**

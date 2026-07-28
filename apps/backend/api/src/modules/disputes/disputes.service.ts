@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import {
   BookingEntity,
   BookingPaymentStatus,
@@ -61,6 +61,8 @@ export class DisputesService {
     private readonly emailsService: EmailsService,
 
     private readonly accountAccessService: AccountAccessService,
+
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(dto: CreateDisputeDto, user: AuthenticatedUser) {
@@ -83,37 +85,60 @@ export class DisputesService {
 
     await this.accountAccessService.assertCanOpenDispute(user);
 
-    const existingOpenDispute = await this.disputesRepository.findOne({
-      where: {
-        bookingId: booking.id,
-        status: In([DisputeStatus.OPEN, DisputeStatus.UNDER_REVIEW]),
-      },
+    // Ouverture atomique et sérialisée par un verrou pessimiste sur la
+    // réservation : le contrôle « un seul litige actif » et le passage du
+    // booking en DISPUTED + la création du litige se font sans fenêtre de
+    // concurrence (pas de double litige) et sans état partiel (rollback complet
+    // si l'une des écritures échoue).
+    const savedDispute = await this.dataSource.transaction(async (manager) => {
+      const lockedBooking = await manager.findOne(BookingEntity, {
+        where: { id: booking.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!lockedBooking) {
+        throw new NotFoundException('Réservation introuvable');
+      }
+
+      // Réévaluation de l'éligibilité sous verrou (le statut a pu changer).
+      this.validateBookingCanHaveDispute(lockedBooking);
+
+      const disputesRepository = manager.getRepository(DisputeEntity);
+
+      const existingOpenDispute = await disputesRepository.findOne({
+        where: {
+          bookingId: lockedBooking.id,
+          status: In([DisputeStatus.OPEN, DisputeStatus.UNDER_REVIEW]),
+        },
+      });
+
+      if (existingOpenDispute) {
+        throw new BadRequestException(
+          'Un litige ouvert existe déjà pour cette réservation.',
+        );
+      }
+
+      const dispute = disputesRepository.create({
+        bookingId: lockedBooking.id,
+        senderId: lockedBooking.senderId,
+        travelerId: lockedBooking.travelerId,
+        openedById: user.id,
+        reason: dto.reason,
+        message: dto.message.trim(),
+        evidenceUrls: dto.evidenceUrls ?? [],
+        status: DisputeStatus.OPEN,
+        resolution: DisputeResolution.NONE,
+      });
+
+      lockedBooking.status = BookingStatus.DISPUTED;
+
+      await manager.save(lockedBooking);
+
+      return disputesRepository.save(dispute);
     });
 
-    if (existingOpenDispute) {
-      throw new BadRequestException(
-        'Un litige ouvert existe déjà pour cette réservation.',
-      );
-    }
-
-    const dispute = this.disputesRepository.create({
-      bookingId: booking.id,
-      senderId: booking.senderId,
-      travelerId: booking.travelerId,
-      openedById: user.id,
-      reason: dto.reason,
-      message: dto.message.trim(),
-      evidenceUrls: dto.evidenceUrls ?? [],
-      status: DisputeStatus.OPEN,
-      resolution: DisputeResolution.NONE,
-    });
-
-    booking.status = BookingStatus.DISPUTED;
-
-    await this.bookingsRepository.save(booking);
-
-    const savedDispute = await this.disputesRepository.save(dispute);
-
+    // Le `booking` chargé avant la transaction porte les relations (sender /
+    // traveler) utilisées par les notifications et emails.
     await this.notifyDisputeOpened(savedDispute, booking, user);
     await this.sendDisputeOpenedEmails(
       savedDispute,
@@ -232,38 +257,48 @@ export class DisputesService {
 
     const dispute = await this.findOne(id, user);
 
-    if (
-      [
-        DisputeStatus.RESOLVED,
-        DisputeStatus.REJECTED,
-        DisputeStatus.CANCELLED,
-      ].includes(dispute.status)
-    ) {
-      throw new BadRequestException(
-        `Ce litige est déjà terminé. Statut actuel : ${dispute.status}`,
-      );
-    }
+    // Pré-contrôle rapide (hors verrou) : conserve le message existant.
+    this.assertDisputeNotClosed(dispute);
 
     const booking = await this.findBookingForDispute(dispute);
 
-    await this.applyResolutionAction(dispute, booking, dto, user);
-    await this.applyBookingStatusAfterResolution(booking, dto);
+    // Résolution sérialisée par un verrou pessimiste sur le litige : deux
+    // résolutions concurrentes ne peuvent plus s'exécuter en parallèle (ce qui
+    // aurait pu déclencher deux remboursements Stripe). La seconde attend le
+    // verrou puis relit le statut « terminé » et est refusée proprement.
+    const savedDispute = await this.dataSource.transaction(async (manager) => {
+      const lockedDispute = await manager.findOne(DisputeEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
 
-    dispute.status =
-      dto.resolution === DisputeResolution.CLOSE_NO_ACTION
-        ? DisputeStatus.REJECTED
-        : DisputeStatus.RESOLVED;
+      if (!lockedDispute) {
+        throw new NotFoundException('Litige introuvable');
+      }
 
-    dispute.resolution = dto.resolution;
-    dispute.adminNote = dto.adminNote?.trim() || undefined;
-    dispute.partialRefundUsd =
-      dto.resolution === DisputeResolution.PARTIAL_REFUND
-        ? dto.partialRefundUsd
-        : undefined;
-    dispute.resolvedById = user.id;
-    dispute.resolvedAt = new Date();
+      // Réévaluation autoritative sous verrou (anti-double-résolution).
+      this.assertDisputeNotClosed(lockedDispute);
 
-    const savedDispute = await this.disputesRepository.save(dispute);
+      await this.applyResolutionAction(lockedDispute, booking, dto, user);
+      await this.applyBookingStatusAfterResolution(booking, dto);
+
+      lockedDispute.status =
+        dto.resolution === DisputeResolution.CLOSE_NO_ACTION
+          ? DisputeStatus.REJECTED
+          : DisputeStatus.RESOLVED;
+
+      lockedDispute.resolution = dto.resolution;
+      lockedDispute.adminNote = dto.adminNote?.trim() || undefined;
+      lockedDispute.partialRefundUsd =
+        dto.resolution === DisputeResolution.PARTIAL_REFUND
+          ? dto.partialRefundUsd
+          : undefined;
+      lockedDispute.resolvedById = user.id;
+      lockedDispute.resolvedAt = new Date();
+
+      return manager.save(lockedDispute);
+    });
+
     await this.auditLogsService.logDisputeAction({
       actor: user,
       action: 'resolved',
@@ -548,6 +583,21 @@ export class DisputesService {
     }
   }
 
+  /** Un litige terminé (résolu, rejeté, annulé) ne peut plus être re-résolu. */
+  private assertDisputeNotClosed(dispute: DisputeEntity) {
+    if (
+      [
+        DisputeStatus.RESOLVED,
+        DisputeStatus.REJECTED,
+        DisputeStatus.CANCELLED,
+      ].includes(dispute.status)
+    ) {
+      throw new BadRequestException(
+        `Ce litige est déjà terminé. Statut actuel : ${dispute.status}`,
+      );
+    }
+  }
+
   private async notifyDisputeOpened(
     dispute: DisputeEntity,
     booking: BookingEntity,
@@ -564,7 +614,7 @@ export class DisputesService {
           title: 'Litige ouvert',
           message:
             userId === user.id
-              ? 'Votre litige a été ouvert. L’équipe ColiGo analysera le dossier.'
+              ? 'Votre litige a été ouvert. L’équipe ColiTrip analysera le dossier.'
               : 'Un litige a été ouvert sur une réservation qui vous concerne.',
           type: NotificationType.DISPUTE,
           data: {
@@ -582,7 +632,7 @@ export class DisputesService {
     await this.notifyBothActors(dispute, {
       title: 'Litige en analyse',
       message:
-        'Votre litige est maintenant en cours d’analyse par l’équipe ColiGo.',
+        'Votre litige est maintenant en cours d’analyse par l’équipe ColiTrip.',
     });
   }
 

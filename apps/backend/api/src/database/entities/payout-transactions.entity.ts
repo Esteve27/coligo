@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -31,6 +32,11 @@ export enum PayoutStatus {
 }
 
 @Entity('payout_transactions')
+// Un booking ne peut porter qu'UN seul versement voyageur. Cette unicité au
+// niveau base est la garantie atomique contre le double versement : sous deux
+// requêtes de release concurrentes, PostgreSQL laisse passer une seule
+// insertion, la seconde échoue (23505) et est traitée de façon idempotente.
+@Index('UQ_payout_transactions_booking', ['bookingId'], { unique: true })
 export class PayoutTransactionEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

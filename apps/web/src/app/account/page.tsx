@@ -937,7 +937,7 @@ export default function AccountPage() {
             <p>
               {tr(language, 'Retrouvez vos colis, vos trajets, vos réservations', 'Find your parcels, trips, bookings')}
               <br />
-              {tr(language, 'et les actions principales de votre compte ColiGo.', 'and the main actions in your ColiGo account.')}
+              {tr(language, 'et les actions principales de votre compte ColiTrip.', 'and the main actions in your ColiTrip account.')}
             </p>
           </div>
 
@@ -1216,7 +1216,7 @@ export default function AccountPage() {
             <div>
               <strong>{tr(language, 'Votre sécurité est notre priorité', 'Your safety is our priority')}</strong>
               <p>
-                {tr(language, 'ColiGo favorise des échanges fiables avec vérification d’identité, avis utilisateurs et support disponible.', 'ColiGo supports reliable exchanges with identity verification, user reviews and available support.')}
+                {tr(language, 'ColiTrip favorise des échanges fiables avec vérification d’identité, avis utilisateurs et support disponible.', 'ColiTrip supports reliable exchanges with identity verification, user reviews and available support.')}
               </p>
             </div>
           </div>

@@ -562,7 +562,7 @@ Note admin : ${decision.adminNote.trim() || 'Aucune note'}`,
                       <strong>Liens fournis par l’utilisateur</strong>
 
                       <p>
-                        Non vérifiés par ColiGo. À ouvrir avec prudence : ne
+                        Non vérifiés par ColiTrip. À ouvrir avec prudence : ne
                         saisissez jamais vos identifiants sur ces pages.
                       </p>
 

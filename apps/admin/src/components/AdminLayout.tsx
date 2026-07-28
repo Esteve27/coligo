@@ -86,7 +86,7 @@ export function AdminLayout({
         <div className="brand">
           <div className="brand-mark">C</div>
           <div>
-            <strong>ColiGo</strong>
+            <strong>ColiTrip</strong>
             <span>Administration</span>
           </div>
         </div>
@@ -128,7 +128,7 @@ export function AdminLayout({
       <section className="main-area">
         <header className="topbar">
           <div>
-            <span className="eyebrow">ColiGo Admin</span>
+            <span className="eyebrow">ColiTrip Admin</span>
             <h1>{title}</h1>
             <p>{subtitle}</p>
           </div>

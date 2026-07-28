@@ -52,10 +52,10 @@ const floatingText = {
     context: 'Contexte',
     loginRequired: "Vous devez être connecté pour utiliser l'assistance.",
     initialGreeting:
-      "Bonjour, je suis l'assistant support ColiGo. Je peux vous aider avec vos colis, trajets, réservations, paiements, litiges et règles de sécurité.",
+      "Bonjour, je suis l'assistant support ColiTrip. Je peux vous aider avec vos colis, trajets, réservations, paiements, litiges et règles de sécurité.",
     fallbackError:
       'Je ne peux pas répondre pour le moment. Vérifiez que vous êtes connecté, puis réessayez.',
-    connectionError: "Impossible de contacter l'assistance ColiGo.",
+    connectionError: "Impossible de contacter l'assistance ColiTrip.",
     you: 'Vous',
     answering: 'Réponse en cours...',
     ticketCreated: 'Ticket support créé',
@@ -82,10 +82,10 @@ const floatingText = {
     context: 'Context',
     loginRequired: 'You must be logged in to use support assistance.',
     initialGreeting:
-      'Hello, I am the ColiGo support assistant. I can help you with parcels, trips, bookings, payments, disputes and safety rules.',
+      'Hello, I am the ColiTrip support assistant. I can help you with parcels, trips, bookings, payments, disputes and safety rules.',
     fallbackError:
       'I cannot answer right now. Make sure you are logged in, then try again.',
-    connectionError: 'Unable to contact ColiGo assistance.',
+    connectionError: 'Unable to contact ColiTrip assistance.',
     you: 'You',
     answering: 'Answering...',
     ticketCreated: 'Support ticket created',
@@ -488,7 +488,7 @@ export function AiSupportFloatingButton() {
         <section className="coligo-assistance-widget">
           <header className="coligo-assistance-widget-header">
             <div>
-              <span>ColiGo Assistance</span>
+              <span>ColiTrip Assistance</span>
               <strong>{t.title}</strong>
               <p>{t.subtitle}</p>
             </div>
@@ -496,7 +496,7 @@ export function AiSupportFloatingButton() {
             <button
               type="button"
               onClick={toggleChat}
-              aria-label="Close ColiGo Assistance"
+              aria-label="Close ColiTrip Assistance"
             >
               ×
             </button>
@@ -528,7 +528,7 @@ export function AiSupportFloatingButton() {
                 key={`${message.role}-${index}`}
               >
                 <strong>
-                  {message.role === 'user' ? t.you : 'ColiGo Assistance'}
+                  {message.role === 'user' ? t.you : 'ColiTrip Assistance'}
                 </strong>
 
                 <p>
@@ -541,7 +541,7 @@ export function AiSupportFloatingButton() {
 
             {loading ? (
               <article className="coligo-assistance-widget-message assistant">
-                <strong>ColiGo Assistance</strong>
+                <strong>ColiTrip Assistance</strong>
 
                 <p className="coligo-assistance-widget-loading">
                   <span>
@@ -597,8 +597,8 @@ export function AiSupportFloatingButton() {
             : 'coligo-assistance-floating-button'
         }
         onClick={toggleChat}
-        aria-label="Open ColiGo Assistance"
-        title="ColiGo Assistance"
+        aria-label="Open ColiTrip Assistance"
+        title="ColiTrip Assistance"
       >
         <span className="coligo-assistance-floating-icon">
           <span />

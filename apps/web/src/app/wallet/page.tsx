@@ -277,7 +277,7 @@ export default function WalletPage() {
 
       try {
         // Compte unique (PHASE 64-B) : le portefeuille est accessible à tout
-        // compte ColiGo. Les gains sont calculés côté backend par `travelerId`
+        // compte ColiTrip. Les gains sont calculés côté backend par `travelerId`
         // (rôle transactionnel) ; un compte sans gain voit simplement un solde à
         // zéro, sans blocage « réservé aux voyageurs ».
         const data = await withTimeout(
@@ -348,8 +348,8 @@ export default function WalletPage() {
           <p>
             {tr(
               language,
-              `${getFirstName(user, language)}, ce montant est libérable. Le versement sera traité par l'équipe ColiGo : il ne vous a pas encore été transféré.`,
-              `${getFirstName(user, language)}, this amount is releasable. The transfer will be processed by the ColiGo team: it has not been sent to you yet.`,
+              `${getFirstName(user, language)}, ce montant est libérable. Le versement sera traité par l'équipe ColiTrip : il ne vous a pas encore été transféré.`,
+              `${getFirstName(user, language)}, this amount is releasable. The transfer will be processed by the ColiTrip team: it has not been sent to you yet.`,
             )}
           </p>
         </div>
@@ -401,8 +401,8 @@ export default function WalletPage() {
               <p>
                 {tr(
                   language,
-                  'Un versement n’est « payé » que lorsque l’équipe ColiGo a réellement exécuté le virement.',
-                  'A payout is only “paid” once the ColiGo team has actually executed the transfer.',
+                  'Un versement n’est « payé » que lorsque l’équipe ColiTrip a réellement exécuté le virement.',
+                  'A payout is only “paid” once the ColiTrip team has actually executed the transfer.',
                 )}
               </p>
             </div>
@@ -446,8 +446,8 @@ export default function WalletPage() {
               <p>
                 {tr(
                   language,
-                  'Les virements automatiques ne sont pas encore activés. L’équipe ColiGo vous contactera pour recueillir vos coordonnées bancaires et traiter le versement.',
-                  'Automatic transfers are not enabled yet. The ColiGo team will contact you to collect your bank details and process the payout.',
+                  'Les virements automatiques ne sont pas encore activés. L’équipe ColiTrip vous contactera pour recueillir vos coordonnées bancaires et traiter le versement.',
+                  'Automatic transfers are not enabled yet. The ColiTrip team will contact you to collect your bank details and process the payout.',
                 )}
               </p>
             </div>
@@ -490,8 +490,8 @@ export default function WalletPage() {
             </span>
             <h2>{tr(language, 'Comment fonctionnent vos gains', 'How your earnings work')}</h2>
             <ul className="wallet-info-list">
-              <li>{tr(language, 'Votre part correspond au transport payé par l’expéditeur, moins la commission ColiGo de 15 %. Les frais fixes de 4,99 USD reviennent à ColiGo.', 'Your share is the transport paid by the sender, minus the 15% ColiGo commission. The 4.99 USD fixed fee goes to ColiGo.')}</li>
-              <li>{tr(language, 'Un montant libérable est validé mais pas encore versé : l’équipe ColiGo traite le versement manuellement.', 'A releasable amount is approved but not transferred yet: the ColiGo team processes the payout manually.')}</li>
+              <li>{tr(language, 'Votre part correspond au transport payé par l’expéditeur, moins la commission ColiTrip de 15 %. Les frais fixes de 4,99 USD reviennent à ColiTrip.', 'Your share is the transport paid by the sender, minus the 15% ColiTrip commission. The 4.99 USD fixed fee goes to ColiTrip.')}</li>
+              <li>{tr(language, 'Un montant libérable est validé mais pas encore versé : l’équipe ColiTrip traite le versement manuellement.', 'A releasable amount is approved but not transferred yet: the ColiTrip team processes the payout manually.')}</li>
               <li>{tr(language, 'Les versements automatisés et les retraits ne sont pas encore disponibles dans cette version.', 'Automated payouts and withdrawals are not available in this version yet.')}</li>
             </ul>
 

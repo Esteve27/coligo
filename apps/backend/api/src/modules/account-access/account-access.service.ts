@@ -53,7 +53,7 @@ export class AccountAccessService {
 
   async assertCanCreateTrip(actor: AccessActor, travelerId?: string) {
     // Compte unique (PHASE 64-B) : publier un trajet n'exige PLUS un « type de
-    // compte » voyageur. Tout compte ColiGo peut publier un trajet, sous réserve
+    // compte » voyageur. Tout compte ColiTrip peut publier un trajet, sous réserve
     // des garde-fous réels ci-dessous : propriété du trajet, statut du compte et
     // vérification KYC (exigence de sécurité pour transporter, pas un type de
     // compte). « traveler » reste un rôle transactionnel, pas un compte séparé.
@@ -274,7 +274,7 @@ export class AccountAccessService {
         message: `Votre compte est restreint${until}. Vous ne pouvez pas ${options.actionLabel} pour le moment.`,
         reason:
           user.accountRestrictionReason ??
-          'Compte restreint par l’équipe ColiGo.',
+          'Compte restreint par l’équipe ColiTrip.',
       });
     }
 
@@ -285,7 +285,7 @@ export class AccountAccessService {
         message: `Votre compte est suspendu${until}. Vous ne pouvez pas ${options.actionLabel} pour le moment.`,
         reason:
           user.accountRestrictionReason ??
-          'Compte suspendu par l’équipe ColiGo.',
+          'Compte suspendu par l’équipe ColiTrip.',
       });
     }
 
@@ -293,10 +293,10 @@ export class AccountAccessService {
       throw new ForbiddenException({
         code: options.code,
         status,
-        message: `Votre compte est banni. Vous ne pouvez plus ${options.actionLabel} sur ColiGo.`,
+        message: `Votre compte est banni. Vous ne pouvez plus ${options.actionLabel} sur ColiTrip.`,
         reason:
           user.accountRestrictionReason ??
-          'Compte banni par l’équipe ColiGo.',
+          'Compte banni par l’équipe ColiTrip.',
       });
     }
 
@@ -306,7 +306,7 @@ export class AccountAccessService {
       message: `Votre compte ne peut pas ${options.actionLabel} pour le moment.`,
       reason:
         user.accountRestrictionReason ??
-        'Accès bloqué par l’équipe ColiGo.',
+        'Accès bloqué par l’équipe ColiTrip.',
     });
   }
 

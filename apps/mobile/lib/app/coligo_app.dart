@@ -17,7 +17,7 @@ class ColiGoApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'ColiGo',
+      title: 'ColiTrip',
       debugShowCheckedModeBanner: false,
       theme: ColiGoTheme.light,
       locale: locale,

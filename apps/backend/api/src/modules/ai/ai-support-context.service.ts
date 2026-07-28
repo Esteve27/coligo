@@ -100,8 +100,8 @@ export class AiSupportContextService {
         'Ne jamais inventer une donnée absente du contexte.',
         'Si une donnée précise manque, demander à l’utilisateur de consulter la page concernée.',
         'Ne jamais encourager les échanges hors plateforme.',
-        'Ne jamais encourager les paiements hors ColiGo.',
-        'Ne jamais aider à contourner les règles ColiGo.',
+        'Ne jamais encourager les paiements hors ColiTrip.',
+        'Ne jamais aider à contourner les règles ColiTrip.',
       ],
     };
   }

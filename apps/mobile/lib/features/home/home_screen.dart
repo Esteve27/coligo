@@ -170,7 +170,8 @@ class _TopBar extends ConsumerWidget {
             children: [
               TextSpan(
                   text: 'Coli', style: TextStyle(color: ColiGoTheme.textStrong)),
-              TextSpan(text: 'Go', style: TextStyle(color: ColiGoTheme.secondary)),
+              TextSpan(
+                  text: 'Trip', style: TextStyle(color: ColiGoTheme.secondary)),
             ],
           ),
         ),

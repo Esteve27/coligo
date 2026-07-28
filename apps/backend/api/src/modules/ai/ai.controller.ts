@@ -182,12 +182,12 @@ export class AiController {
   }) {
     const intro =
       input.userFacingMessage?.trim() ||
-      'J’ai bien compris votre situation. Elle nécessite une vérification par l’équipe support ColiGo.';
+      'J’ai bien compris votre situation. Elle nécessite une vérification par l’équipe support ColiTrip.';
 
     return [
       intro,
       '',
-      'J’ai créé automatiquement une demande support pour vous. Un membre de l’équipe ColiGo pourra examiner votre dossier et vous répondre dans votre espace Support.',
+      'J’ai créé automatiquement une demande support pour vous. Un membre de l’équipe ColiTrip pourra examiner votre dossier et vous répondre dans votre espace Support.',
       '',
       `Sujet : ${input.subject}`,
       `Priorité : ${this.getPriorityLabel(input.priority)}`,

@@ -72,7 +72,7 @@ const disputesText = {
     eyebrow: 'LITIGES',
     h1: 'Centre de résolution.',
     heroDesc:
-      'Suivez vos dossiers ouverts sur vos réservations et les décisions prises par l\'équipe ColiGo.',
+      'Suivez vos dossiers ouverts sur vos réservations et les décisions prises par l\'équipe ColiTrip.',
     activeLabel: 'Litiges actifs',
     greetingWith: (name: string) => `${name}, voici vos dossiers en cours.`,
     greetingWithout: 'Voici vos dossiers en cours.',
@@ -101,7 +101,7 @@ const disputesText = {
     evidencePrefix: 'Lien',
     evidenceTitle: 'Liens fournis lors de l’ouverture',
     evidenceWarning:
-      'Liens fournis par l’utilisateur, non vérifiés par ColiGo. À ouvrir avec prudence.',
+      'Liens fournis par l’utilisateur, non vérifiés par ColiTrip. À ouvrir avec prudence.',
     errorLoad: 'Impossible de charger les litiges.',
     reasonParcelNotDelivered: 'Colis non livré',
     reasonDamagedParcel: 'Colis endommagé',
@@ -125,20 +125,20 @@ const disputesText = {
     resolutionCloseNoAction: 'Clôture sans action',
     summaryRefundSender: 'Le dossier a été résolu avec remboursement de l\'expéditeur.',
     summaryReleaseTraveler:
-      'Le dossier a été résolu en faveur du voyageur. Son versement est désormais libérable et sera traité par l\'équipe ColiGo.',
+      'Le dossier a été résolu en faveur du voyageur. Son versement est désormais libérable et sera traité par l\'équipe ColiTrip.',
     summaryPartialRefundWith: (amount: string) =>
       `Le dossier a été résolu avec un remboursement partiel de ${amount}.`,
     summaryPartialRefund: 'Le dossier a été résolu avec un remboursement partiel.',
     summaryClosed: 'Le dossier a été clôturé sans action financière.',
-    summaryUnderReview: 'Le dossier est en cours d\'examen par l\'équipe ColiGo.',
-    summaryDefault: 'Le litige est ouvert. L\'équipe ColiGo analysera les informations fournies.',
+    summaryUnderReview: 'Le dossier est en cours d\'examen par l\'équipe ColiTrip.',
+    summaryDefault: 'Le litige est ouvert. L\'équipe ColiTrip analysera les informations fournies.',
   },
   en: {
     navSubtitle: 'Disputes',
     eyebrow: 'DISPUTES',
     h1: 'Resolution center.',
     heroDesc:
-      'Track your open cases on your bookings and the decisions made by the ColiGo team.',
+      'Track your open cases on your bookings and the decisions made by the ColiTrip team.',
     activeLabel: 'Active disputes',
     greetingWith: (name: string) => `${name}, here are your open cases.`,
     greetingWithout: 'Here are your open cases.',
@@ -167,7 +167,7 @@ const disputesText = {
     evidencePrefix: 'Link',
     evidenceTitle: 'Links provided when the case was opened',
     evidenceWarning:
-      'Links provided by the user, not verified by ColiGo. Open them with caution.',
+      'Links provided by the user, not verified by ColiTrip. Open them with caution.',
     errorLoad: 'Unable to load disputes.',
     reasonParcelNotDelivered: 'Parcel not delivered',
     reasonDamagedParcel: 'Damaged parcel',
@@ -191,13 +191,13 @@ const disputesText = {
     resolutionCloseNoAction: 'Close with no action',
     summaryRefundSender: 'The case was resolved with a refund to the sender.',
     summaryReleaseTraveler:
-      'The case was resolved in favour of the traveler. Their payment is now ready for release and will be processed by the ColiGo team.',
+      'The case was resolved in favour of the traveler. Their payment is now ready for release and will be processed by the ColiTrip team.',
     summaryPartialRefundWith: (amount: string) =>
       `The case was resolved with a partial refund of ${amount}.`,
     summaryPartialRefund: 'The case was resolved with a partial refund.',
     summaryClosed: 'The case was closed with no financial action.',
-    summaryUnderReview: 'The case is being reviewed by the ColiGo team.',
-    summaryDefault: 'The dispute is open. The ColiGo team will review the information provided.',
+    summaryUnderReview: 'The case is being reviewed by the ColiTrip team.',
+    summaryDefault: 'The dispute is open. The ColiTrip team will review the information provided.',
   },
 };
 

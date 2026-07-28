@@ -49,7 +49,7 @@ function normalizeUsersResponse(response: unknown): User[] {
   return [];
 }
 
-// Compte unique (PHASE 64-B) : ColiGo n'a pas de « types de comptes » séparés.
+// Compte unique (PHASE 64-B) : ColiTrip n'a pas de « types de comptes » séparés.
 // L'admin affiche le rôle SYSTÈME (Admin vs Utilisateur), pas un compte
 // « expéditeur/voyageur » (qui ne sont que des rôles transactionnels).
 function roleLabel(role: UserRole) {
@@ -141,7 +141,7 @@ export default function UsersPage() {
   return (
     <AdminLayout
       title="Utilisateurs"
-      subtitle="Gérez les comptes ColiGo et les administrateurs."
+      subtitle="Gérez les comptes ColiTrip et les administrateurs."
     >
       <section className="grid users-stats-grid">
         <article className="card stat-card">
@@ -159,7 +159,7 @@ export default function UsersPage() {
         <article className="card stat-card">
           <p className="stat-label">Utilisateurs</p>
           <strong className="stat-value">{stats.standardUsers}</strong>
-          <span className="stat-helper">Comptes ColiGo (envois et trajets)</span>
+          <span className="stat-helper">Comptes ColiTrip (envois et trajets)</span>
         </article>
 
         <article className="card stat-card">

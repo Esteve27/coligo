@@ -141,8 +141,8 @@ export default function AccountEditPage() {
               <p>
                 {tr(
                   language,
-                  'Mettez à jour les informations de votre compte ColiGo.',
-                  'Update the information of your ColiGo account.',
+                  'Mettez à jour les informations de votre compte ColiTrip.',
+                  'Update the information of your ColiTrip account.',
                 )}
               </p>
             </div>

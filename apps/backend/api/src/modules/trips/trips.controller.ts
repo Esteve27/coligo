@@ -32,6 +32,19 @@ export class TripsController {
     return this.tripsService.findAll();
   }
 
+  /**
+   * « Mes trajets » : tous les trajets du compte courant, quel que soit leur
+   * statut ou leur visibilité marketplace (un trajet réservé, terminé ou expiré
+   * doit rester visible/gérable par son propriétaire). Distinct de `GET /trips`
+   * qui, lui, ne remonte que les trajets réservables de la marketplace.
+   * Déclarée AVANT `@Get(':id')` pour que « mine » ne soit pas capturé par `:id`.
+   */
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  findMine(@CurrentUser() user: AuthenticatedUser) {
+    return this.tripsService.findMine(user.id);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.tripsService.findOne(id);

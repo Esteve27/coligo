@@ -215,7 +215,7 @@ export default function EmailsPage() {
   return (
     <AdminLayout
       title="Journal des e-mails"
-      subtitle="Consultez les e-mails générés automatiquement par ColiGo, leurs statuts et leurs métadonnées techniques."
+      subtitle="Consultez les e-mails générés automatiquement par ColiTrip, leurs statuts et leurs métadonnées techniques."
     >
       <section className="emails-kpi-grid">
         <article className="emails-kpi-card primary">
@@ -437,7 +437,7 @@ export default function EmailsPage() {
               </article>
             ) : (
               <div className="emails-empty-detail">
-                <span>E-mails ColiGo</span>
+                <span>E-mails ColiTrip</span>
                 <h3>Sélectionnez un e-mail</h3>
                 <p>
                   Choisissez un e-mail dans la liste pour consulter son contenu,

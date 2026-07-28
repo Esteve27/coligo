@@ -64,11 +64,11 @@ class AppStrings {
 
   // Auth.
   String get login => tr('Se connecter', 'Log in');
-  String get loginTitle => tr('Votre compte ColiGo', 'Your ColiGo account');
+  String get loginTitle => tr('Votre compte ColiTrip', 'Your ColiTrip account');
   String get loggingIn => tr('Connexion...', 'Logging in...');
   String get createAccount =>
-      tr('Créer un compte ColiGo', 'Create a ColiGo account');
-  String get registerTitle => tr('Un seul compte ColiGo', 'A single ColiGo account');
+      tr('Créer un compte ColiTrip', 'Create a ColiTrip account');
+  String get registerTitle => tr('Un seul compte ColiTrip', 'A single ColiTrip account');
   String get registerSubtitle => tr(
         'Envoyez des colis et publiez des trajets avec le même compte.',
         'Send parcels and publish trips with the same account.',
@@ -80,7 +80,7 @@ class AppStrings {
       tr('Pas encore de compte ? Créer un compte', 'No account yet? Sign up');
 
   // Compte.
-  String get coligoMember => tr('Membre ColiGo', 'ColiGo member');
+  String get coligoMember => tr('Membre ColiTrip', 'ColiTrip member');
   String get identityVerified => tr('Identité vérifiée', 'Identity verified');
   String get identityNotVerified =>
       tr('Identité non vérifiée', 'Identity not verified');
@@ -157,8 +157,8 @@ class AppStrings {
       tr('Prix / kg personnalisé (USD, facultatif)',
           'Custom price / kg (USD, optional)');
   String get customPriceHint => tr(
-        'Laissez vide pour le tarif ColiGo par défaut.',
-        'Leave empty for the default ColiGo rate.',
+        'Laissez vide pour le tarif ColiTrip par défaut.',
+        'Leave empty for the default ColiTrip rate.',
       );
   String get tripCreated => tr('Trajet créé.', 'Trip created.');
   String get dateOrderError => tr(
@@ -343,8 +343,8 @@ class AppStrings {
         'No transactions yet. Your balance will appear after your deliveries.',
       );
   String get walletReadOnlyNote => tr(
-        'Affichage seul. Les versements sont traités par ColiGo ; aucun retrait depuis l’app.',
-        'Display only. Payouts are handled by ColiGo; no withdrawal from the app.',
+        'Affichage seul. Les versements sont traités par ColiTrip ; aucun retrait depuis l’app.',
+        'Display only. Payouts are handled by ColiTrip; no withdrawal from the app.',
       );
 
   // Notifications.
@@ -410,8 +410,8 @@ class AppStrings {
 
   String get kycRejectionReason => tr('Motif du refus', 'Rejection reason');
   String get kycSubmitOnWeb => tr(
-        'La soumission de pièce d’identité se fait pour l’instant sur le site web ColiGo. Elle arrivera sur mobile prochainement.',
-        'Identity document submission is currently done on the ColiGo website. It will come to mobile soon.',
+        'La soumission de pièce d’identité se fait pour l’instant sur le site web ColiTrip. Elle arrivera sur mobile prochainement.',
+        'Identity document submission is currently done on the ColiTrip website. It will come to mobile soon.',
       );
   String get kycSubmittedOn => tr('Soumis le', 'Submitted on');
   String get kycReviewedOn => tr('Examiné le', 'Reviewed on');
@@ -432,7 +432,7 @@ class AppStrings {
 
   // Détail ticket + fil de discussion.
   String get ticketDetail => tr('Détail du ticket', 'Ticket detail');
-  String get supportAgentLabel => tr('Support ColiGo', 'ColiGo Support');
+  String get supportAgentLabel => tr('Support ColiTrip', 'ColiTrip Support');
   String get youLabel => tr('Vous', 'You');
   String get yourReply => tr('Votre réponse', 'Your reply');
   String get replyHint =>

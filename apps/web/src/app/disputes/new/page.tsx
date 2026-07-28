@@ -41,7 +41,7 @@ const newDisputeText = {
     eyebrow: 'NOUVEAU LITIGE',
     h1: 'Ouvrir un dossier de litige.',
     heroDesc:
-      'Décrivez clairement le problème. Le dossier sera lié à la réservation et visible par l\'équipe ColiGo.',
+      'Décrivez clairement le problème. Le dossier sera lié à la réservation et visible par l\'équipe ColiTrip.',
     cardBookingLabel: 'Réservation',
     cardBookingSelected: 'Sélectionnée',
     cardBookingToChoose: 'À choisir',
@@ -58,7 +58,7 @@ const newDisputeText = {
       'Décrivez ce qui s\'est passé avec autant de détails utiles que possible.',
     labelEvidenceUrls: 'Liens utiles, optionnel, un lien par ligne',
     evidenceHelp:
-      'Cinq liens maximum, en http:// ou https:// uniquement. Le lien doit rester accessible à l\'équipe ColiGo et se rapporter au litige. L\'envoi de fichiers n\'est pas encore disponible.',
+      'Cinq liens maximum, en http:// ou https:// uniquement. Le lien doit rester accessible à l\'équipe ColiTrip et se rapporter au litige. L\'envoi de fichiers n\'est pas encore disponible.',
     whenToOpenTitle: 'Quand ouvrir un litige ?',
     whenToOpen1:
       'Le colis n\'a pas été livré, est arrivé endommagé ou ne correspond pas.',
@@ -67,7 +67,7 @@ const newDisputeText = {
     whenToOpen3:
       'Un problème de paiement empêche la réservation d\'aboutir normalement.',
     whenToOpenNote:
-      'Un seul litige peut être ouvert à la fois par réservation. L\'équipe ColiGo examinera le dossier avant toute décision financière.',
+      'Un seul litige peut être ouvert à la fois par réservation. L\'équipe ColiTrip examinera le dossier avant toute décision financière.',
     backToBookings: 'Retour aux réservations',
     btnSubmitting: 'Envoi en cours...',
     btnSubmit: 'Ouvrir le litige',
@@ -80,7 +80,7 @@ const newDisputeText = {
     errorLoadBookings: 'Impossible de charger vos réservations.',
     errorOpenDispute: 'Impossible d\'ouvrir ce litige.',
     successMessage:
-      'Litige ouvert. L\'équipe ColiGo examinera votre dossier avant toute décision.',
+      'Litige ouvert. L\'équipe ColiTrip examinera votre dossier avant toute décision.',
     reasonParcelNotDelivered: 'Colis non livré',
     reasonDamagedParcel: 'Colis endommagé',
     reasonWrongItem: 'Mauvais article',
@@ -97,7 +97,7 @@ const newDisputeText = {
     eyebrow: 'NEW DISPUTE',
     h1: 'Open a dispute case.',
     heroDesc:
-      'Clearly describe the issue. The case will be linked to the booking and visible to the ColiGo team.',
+      'Clearly describe the issue. The case will be linked to the booking and visible to the ColiTrip team.',
     cardBookingLabel: 'Booking',
     cardBookingSelected: 'Selected',
     cardBookingToChoose: 'To choose',
@@ -113,7 +113,7 @@ const newDisputeText = {
       'Explain what happened with as much useful detail as possible.',
     labelEvidenceUrls: 'Useful links, optional, one link per line',
     evidenceHelp:
-      'Five links maximum, http:// or https:// only. The link must stay reachable for the ColiGo team and be relevant to the dispute. File upload is not available yet.',
+      'Five links maximum, http:// or https:// only. The link must stay reachable for the ColiTrip team and be relevant to the dispute. File upload is not available yet.',
     whenToOpenTitle: 'When should you open a dispute?',
     whenToOpen1:
       'The parcel was not delivered, arrived damaged, or does not match.',
@@ -121,7 +121,7 @@ const newDisputeText = {
       'The other party did not show up or stopped answering after the booking.',
     whenToOpen3: 'A payment issue prevents the booking from completing.',
     whenToOpenNote:
-      'Only one dispute can be open per booking at a time. The ColiGo team will review the case before any financial decision.',
+      'Only one dispute can be open per booking at a time. The ColiTrip team will review the case before any financial decision.',
     backToBookings: 'Back to bookings',
     btnSubmitting: 'Submitting...',
     btnSubmit: 'Open dispute',
@@ -134,7 +134,7 @@ const newDisputeText = {
     errorLoadBookings: 'Unable to load your bookings.',
     errorOpenDispute: 'Unable to open this dispute.',
     successMessage:
-      'Dispute opened. The ColiGo team will review your case before any decision.',
+      'Dispute opened. The ColiTrip team will review your case before any decision.',
     reasonParcelNotDelivered: 'Parcel not delivered',
     reasonDamagedParcel: 'Damaged parcel',
     reasonWrongItem: 'Wrong item',

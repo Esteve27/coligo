@@ -1,5 +1,5 @@
 /**
- * Politique de rétention des fichiers/données sensibles ColiGo.
+ * Politique de rétention des fichiers/données sensibles ColiTrip.
  *
  * Valeurs volontairement prudentes et configurables par variables
  * d'environnement. Aucune suppression n'est déclenchée automatiquement :

@@ -136,7 +136,7 @@ class _TripBody extends StatelessWidget {
                 label: s.pricePerKg,
                 value: price != null
                     ? '$price/kg'
-                    : s.tr('Tarif ColiGo par défaut', 'Default ColiGo rate'),
+                    : s.tr('Tarif ColiTrip par défaut', 'Default ColiTrip rate'),
               ),
             ],
           ),

@@ -299,7 +299,7 @@ export default function ParcelsPage() {
       const tl = translations[language].parcels.list;
 
       // Compte unique (PHASE 64-B) : « Mes colis » est accessible à tout compte
-      // ColiGo. Plus de blocage « réservé aux expéditeurs » ; seul un blocage de
+      // ColiTrip. Plus de blocage « réservé aux expéditeurs » ; seul un blocage de
       // statut de compte (restreint/suspendu/banni) reste appliqué.
       const roleBlocked: ActionBlockedInfo | null =
         getActionBlockedFromUser(profile);

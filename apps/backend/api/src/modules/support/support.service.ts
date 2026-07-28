@@ -409,8 +409,8 @@ export class SupportService {
   ) {
     await this.notificationsService.createForUser({
       userId: ticket.requesterId,
-      title: 'Réponse du support ColiGo',
-      message: `Le support ColiGo a répondu à votre ticket : ${ticket.subject}.`,
+      title: 'Réponse du support ColiTrip',
+      message: `Le support ColiTrip a répondu à votre ticket : ${ticket.subject}.`,
       type: NotificationType.SYSTEM,
       data: {
         ticketId: ticket.id,

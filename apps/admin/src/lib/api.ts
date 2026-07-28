@@ -39,7 +39,7 @@ export class AdminApiError extends Error {
 
 /**
  * Marqueurs présents uniquement dans une erreur Stripe **brute** (jamais dans
- * les messages métier ColiGo propres). Défense en profondeur : le backend masque
+ * les messages métier ColiTrip propres). Défense en profondeur : le backend masque
  * déjà ces erreurs (PHASE 62) ; ceci protège tout chemin résiduel côté admin.
  */
 const RAW_STRIPE_ERROR_MARKERS = [

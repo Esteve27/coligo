@@ -237,13 +237,13 @@ export default function HomePage() {
     ? {
         title:
           language === 'fr'
-            ? 'Continuez depuis votre compte ColiGo.'
-            : 'Continue from your ColiGo account.',
+            ? 'Continuez depuis votre compte ColiTrip.'
+            : 'Continue from your ColiTrip account.',
         buttonLabel: language === 'fr' ? 'Accéder à mon espace' : 'Go to my account',
         href: '/account',
       }
     : {
-        title: language === 'fr' ? 'Commencez avec ColiGo.' : 'Get started with ColiGo.',
+        title: language === 'fr' ? 'Commencez avec ColiTrip.' : 'Get started with ColiTrip.',
         buttonLabel: language === 'fr' ? 'Créer un compte' : 'Create an account',
         href: '/register',
       };

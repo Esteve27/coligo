@@ -130,7 +130,7 @@ function getDefaultReason(statut: string) {
     watchlist: 'Compte placé sous surveillance.',
     restricted: 'Compte restreint après activité suspecte.',
     suspended: 'Compte suspendu temporairement par la modération.',
-    banned: 'Compte banni pour violation des règles ColiGo.',
+    banned: 'Compte banni pour violation des règles ColiTrip.',
   };
 
   return reasons[statut] ?? '';
@@ -696,7 +696,7 @@ Note admin : ${input.adminNote.trim() || 'Aucune note'}`,
                             event.target.value,
                           )
                         }
-                        placeholder="Note interne pour l’équipe ColiGo..."
+                        placeholder="Note interne pour l’équipe ColiTrip..."
                       />
                     </label>
                   </div>

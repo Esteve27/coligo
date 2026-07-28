@@ -15,7 +15,7 @@ const COPY = {
     brandSubtitle: 'Voyages et colis',
     heroTitle: 'Ravi de vous revoir.',
     cardTitle: 'Connectez-vous à votre compte',
-    cardText: 'Entrez vos identifiants pour accéder à votre compte ColiGo.',
+    cardText: 'Entrez vos identifiants pour accéder à votre compte ColiTrip.',
     password: 'Mot de passe',
     emailPlaceholder: 'votre@email.com',
     passwordPlaceholder: 'Votre mot de passe',
@@ -27,14 +27,14 @@ const COPY = {
     showPassword: 'Afficher',
     hidePassword: 'Masquer',
     frontendOnly:
-      'La session active était un compte back-office. Connectez-vous ici avec votre compte ColiGo.',
+      'La session active était un compte back-office. Connectez-vous ici avec votre compte ColiTrip.',
     fallbackError: 'Connexion impossible.',
   },
   en: {
     brandSubtitle: 'Trips and parcels',
     heroTitle: 'Welcome back.',
     cardTitle: 'Log in to your account',
-    cardText: 'Enter your credentials to access your ColiGo account.',
+    cardText: 'Enter your credentials to access your ColiTrip account.',
     password: 'Password',
     emailPlaceholder: 'your@email.com',
     passwordPlaceholder: 'Your password',
@@ -46,7 +46,7 @@ const COPY = {
     showPassword: 'Show',
     hidePassword: 'Hide',
     frontendOnly:
-      'The active session was a back-office account. Log in here with your ColiGo account.',
+      'The active session was a back-office account. Log in here with your ColiTrip account.',
     fallbackError: 'Unable to log in.',
   },
 } as const;
@@ -62,8 +62,8 @@ function translateApiError(message: string, language: 'fr' | 'en') {
 
   if (normalized.includes('blocked') || normalized.includes('suspended')) {
     return language === 'fr'
-      ? 'Votre compte est temporairement restreint. Contactez le support ColiGo.'
-      : 'Your account is temporarily restricted. Contact ColiGo support.';
+      ? 'Votre compte est temporairement restreint. Contactez le support ColiTrip.'
+      : 'Your account is temporarily restricted. Contact ColiTrip support.';
   }
 
   return message;

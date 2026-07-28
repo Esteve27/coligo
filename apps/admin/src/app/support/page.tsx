@@ -438,7 +438,7 @@ export default function AdminSupportPage() {
   return (
     <AdminLayout
       title="Support utilisateurs"
-      subtitle="Traitez les demandes de support créées par les utilisateurs ColiGo."
+      subtitle="Traitez les demandes de support créées par les utilisateurs ColiTrip."
     >
       <section className="support-admin-stats">
         <article>
@@ -598,7 +598,7 @@ export default function AdminSupportPage() {
         <section className="support-admin-card ticket-detail-card">
           {!selectedTicket ? (
             <div className="support-admin-empty-detail">
-              <span>Support ColiGo</span>
+              <span>Support ColiTrip</span>
               <h2>Sélectionner un ticket</h2>
               <p>
                 Ouvrez une demande support pour répondre à l’utilisateur,
@@ -681,7 +681,7 @@ export default function AdminSupportPage() {
                           {message.isInternalNote
                             ? 'Note interne'
                             : message.isAdmin
-                              ? 'Support ColiGo'
+                              ? 'Support ColiTrip'
                               : getUserName(message.sender)}
                         </strong>
 

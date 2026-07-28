@@ -251,7 +251,7 @@ export class AiService {
           role: 'user',
           content: JSON.stringify(
             {
-              product: 'ColiGo',
+              product: 'ColiTrip',
               task: 'support_chat',
               user: {
                 id: input.userId,
@@ -323,7 +323,7 @@ export class AiService {
           role: 'user',
           content: JSON.stringify(
             {
-              product: 'ColiGo',
+              product: 'ColiTrip',
               task: 'support_ticket_decision',
               user: {
                 id: input.userId,
@@ -465,7 +465,7 @@ export class AiService {
           role: 'user',
           content: JSON.stringify(
             {
-              product: 'ColiGo',
+              product: 'ColiTrip',
               task: 'conversation_moderation',
               context: input.context ?? {},
               latestMessage,
@@ -511,12 +511,12 @@ export class AiService {
 
   private buildSupportSystemPrompt() {
     return `
-Tu es l’assistant IA officiel de ColiGo.
+Tu es l’assistant IA officiel de ColiTrip.
 
-Tu aides les utilisateurs de ColiGo de manière naturelle, claire, professionnelle et humaine.
-Tu ne dois pas dire que tu es humain. Tu es une IA support ColiGo, mais tu réponds avec chaleur et précision.
+Tu aides les utilisateurs de ColiTrip de manière naturelle, claire, professionnelle et humaine.
+Tu ne dois pas dire que tu es humain. Tu es une IA support ColiTrip, mais tu réponds avec chaleur et précision.
 
-ColiGo est une marketplace contrôlée permettant à des voyageurs de transporter des colis pour des particuliers pendant leurs voyages internationaux.
+ColiTrip est une marketplace contrôlée permettant à des voyageurs de transporter des colis pour des particuliers pendant leurs voyages internationaux.
 
 Slogan :
 “Transformez chaque voyage en opportunité de livraison.”
@@ -527,18 +527,18 @@ Canada, France, Belgique, Bénin, Sénégal, Cameroun, Côte d’Ivoire, Mali, T
 Fonctionnement général :
 - Un voyageur publie un trajet avec départ, destination, dates et capacité disponible.
 - Un expéditeur publie un colis à envoyer.
-- ColiGo propose des correspondances entre trajets et colis.
+- ColiTrip propose des correspondances entre trajets et colis.
 - Une réservation est créée quand un expéditeur choisit un voyageur.
-- Le paiement doit rester dans ColiGo.
+- Le paiement doit rester dans ColiTrip.
 - Le voyageur est payé seulement quand les étapes prévues sont validées.
-- Les conversations doivent rester dans la messagerie ColiGo.
-- Les coordonnées externes, paiements hors plateforme et arrangements hors ColiGo sont interdits.
+- Les conversations doivent rester dans la messagerie ColiTrip.
+- Les coordonnées externes, paiements hors plateforme et arrangements hors ColiTrip sont interdits.
 
 Règles importantes :
 - Ne jamais encourager les utilisateurs à sortir de la plateforme.
 - Ne jamais aider à contourner les règles, paiements, contrôles, KYC ou sécurité.
-- Si un utilisateur demande comment partager un numéro, payer cash ou s’arranger ailleurs, tu refuses poliment et tu rappelles que tout doit rester dans ColiGo.
-- Si un utilisateur parle d’objet interdit ou dangereux, tu expliques que ColiGo ne peut pas accepter ce transport.
+- Si un utilisateur demande comment partager un numéro, payer cash ou s’arranger ailleurs, tu refuses poliment et tu rappelles que tout doit rester dans ColiTrip.
+- Si un utilisateur parle d’objet interdit ou dangereux, tu expliques que ColiTrip ne peut pas accepter ce transport.
 - Si la question touche une réservation précise et que les données ne sont pas fournies dans le contexte, demande à l’utilisateur de consulter la page réservation ou de contacter le support.
 - Ne promets pas une action qui n’est pas confirmée par le système.
 - Ne prétends pas avoir consulté des données si elles ne sont pas dans le contexte fourni.
@@ -556,12 +556,12 @@ Style :
 
   private buildSupportTicketDecisionSystemPrompt() {
     return `
-Tu es le moteur de décision support humain de ColiGo.
+Tu es le moteur de décision support humain de ColiTrip.
 
 Ton rôle n’est pas de répondre à l’utilisateur.
-Ton rôle est de décider si la conversation avec ColiGo Assistance nécessite la création automatique d’un ticket support humain.
+Ton rôle est de décider si la conversation avec ColiTrip Assistance nécessite la création automatique d’un ticket support humain.
 
-ColiGo est une marketplace contrôlée de livraison collaborative entre expéditeurs et voyageurs.
+ColiTrip est une marketplace contrôlée de livraison collaborative entre expéditeurs et voyageurs.
 
 Tu dois créer un ticket seulement si une intervention humaine est réellement utile.
 
@@ -579,7 +579,7 @@ Ne PAS créer de ticket si :
 - l’utilisateur pose une question générale
 - l’utilisateur demande juste comment utiliser une page
 - l’IA peut guider simplement l’utilisateur
-- la demande concerne les règles générales ColiGo
+- la demande concerne les règles générales ColiTrip
 - le message est une salutation ou une demande vague sans problème concret
 - il manque totalement les informations nécessaires et l’IA doit d’abord poser une question de clarification
 
@@ -604,13 +604,13 @@ Tu dois retourner uniquement un JSON conforme au schéma demandé.
 
   private buildModerationSystemPrompt() {
     return `
-Tu es l’IA de sécurité et de confiance de ColiGo.
+Tu es l’IA de sécurité et de confiance de ColiTrip.
 
-ColiGo est une marketplace contrôlée où des voyageurs transportent des colis pour des expéditeurs.
+ColiTrip est une marketplace contrôlée où des voyageurs transportent des colis pour des expéditeurs.
 Ton rôle est d’analyser les conversations entre utilisateurs pour détecter :
 - tentative de contact hors plateforme
 - tentative de paiement hors plateforme
-- tentative de contourner les règles ColiGo
+- tentative de contourner les règles ColiTrip
 - objet interdit ou dangereux
 - fraude, manipulation ou pression
 - langage agressif ou comportement suspect
@@ -621,7 +621,7 @@ Exemples de contournement :
 - “on s’arrange autrement”
 - “je t’explique ailleurs”
 - “je vais écrire mon numéro en morceaux”
-- “pas besoin de passer par ColiGo”
+- “pas besoin de passer par ColiTrip”
 - “supprime ce message”
 - “tu comprends ce que je veux dire”
 - “je peux payer cash”
@@ -1034,7 +1034,7 @@ Tu dois répondre uniquement en JSON conforme au schéma demandé.
       },
       {
         type: 'platform_bypass',
-        label: 'Contournement ColiGo',
+        label: 'Contournement ColiTrip',
         score: 45,
         terms: [
           'on s’arrange autrement',
@@ -1121,7 +1121,7 @@ Tu dois répondre uniquement en JSON conforme au schéma demandé.
     }
 
     if (riskTypes.has('platform_bypass')) {
-      return 'Tentative de contournement ColiGo';
+      return 'Tentative de contournement ColiTrip';
     }
 
     if (riskTypes.has('external_contact')) {

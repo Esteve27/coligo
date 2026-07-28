@@ -4,7 +4,7 @@ import GlobalLanguageTranslator from '../components/GlobalLanguageTranslator';
 import AiSupportFloatingMount from '../components/AiSupportFloatingMount';
 
 export const metadata: Metadata = {
-  title: 'ColiGo — Livraison collaborative',
+  title: 'ColiTrip — Livraison collaborative',
   description: 'Plateforme de livraison collaborative entre expéditeurs et voyageurs.',
 };
 

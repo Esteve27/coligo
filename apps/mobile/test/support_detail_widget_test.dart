@@ -103,7 +103,7 @@ void main() {
     ]))));
     await tester.pumpAndSettle();
 
-    expect(find.text('Support ColiGo'), findsOneWidget);
+    expect(find.text('Support ColiTrip'), findsOneWidget);
     expect(find.text('Vous'), findsOneWidget);
     expect(find.text('Question'), findsOneWidget);
     expect(find.text('Réponse'), findsOneWidget);

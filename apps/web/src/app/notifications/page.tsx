@@ -125,7 +125,7 @@ const notificationPairs: TranslationPair[] = [
   { fr: 'Message signalé', en: 'Message reported' },
   { fr: 'Message suspect détecté par IA', en: 'Suspicious message detected by AI' },
   { fr: 'Message modéré', en: 'Message moderated' },
-  { fr: 'Réponse du support ColiGo', en: 'ColiGo support reply' },
+  { fr: 'Réponse du support ColiTrip', en: 'ColiTrip support reply' },
   { fr: 'Ticket support mis à jour', en: 'Support ticket updated' },
   { fr: 'Réponse utilisateur au ticket', en: 'User reply to ticket' },
 
@@ -171,8 +171,8 @@ const notificationPairs: TranslationPair[] = [
     en: 'The delivery is completed and the traveler payment has been released.',
   },
   {
-    fr: 'Votre litige a été ouvert. L’équipe ColiGo analysera le dossier.',
-    en: 'Your dispute has been opened. The ColiGo team will review the case.',
+    fr: 'Votre litige a été ouvert. L’équipe ColiTrip analysera le dossier.',
+    en: 'Your dispute has been opened. The ColiTrip team will review the case.',
   },
   {
     fr: 'Un litige a été ouvert sur une réservation qui vous concerne.',
@@ -187,12 +187,12 @@ const notificationPairs: TranslationPair[] = [
     en: 'Your identity verification has been rejected.',
   },
   {
-    fr: 'L’analyse IA a signalé un message dans une conversation ColiGo.',
-    en: 'The AI analysis flagged a message in a ColiGo conversation.',
+    fr: 'L’analyse IA a signalé un message dans une conversation ColiTrip.',
+    en: 'The AI analysis flagged a message in a ColiTrip conversation.',
   },
   {
-    fr: 'Le support ColiGo a répondu à votre ticket.',
-    en: 'ColiGo support replied to your ticket.',
+    fr: 'Le support ColiTrip a répondu à votre ticket.',
+    en: 'ColiTrip support replied to your ticket.',
   },
 ];
 
@@ -406,23 +406,23 @@ function applyNotificationPatterns(value: string, language: Language) {
   }
 
   const supportReplyFr = normalized.match(
-    /^Le support ColiGo a répondu à votre ticket\s*:\s*(.+)\.$/i,
+    /^Le support ColiTrip a répondu à votre ticket\s*:\s*(.+)\.$/i,
   );
   if (supportReplyFr) {
     const [, subject] = supportReplyFr;
     return language === 'fr'
-      ? `Le support ColiGo a répondu à votre ticket : ${subject}.`
-      : `ColiGo support replied to your ticket: ${subject}.`;
+      ? `Le support ColiTrip a répondu à votre ticket : ${subject}.`
+      : `ColiTrip support replied to your ticket: ${subject}.`;
   }
 
   const supportReplyEn = normalized.match(
-    /^ColiGo support replied to your ticket\s*:?\s*(.+)\.$/i,
+    /^ColiTrip support replied to your ticket\s*:?\s*(.+)\.$/i,
   );
   if (supportReplyEn) {
     const [, subject] = supportReplyEn;
     return language === 'fr'
-      ? `Le support ColiGo a répondu à votre ticket : ${subject}.`
-      : `ColiGo support replied to your ticket: ${subject}.`;
+      ? `Le support ColiTrip a répondu à votre ticket : ${subject}.`
+      : `ColiTrip support replied to your ticket: ${subject}.`;
   }
 
   const paymentConfirmedFr = normalized.match(

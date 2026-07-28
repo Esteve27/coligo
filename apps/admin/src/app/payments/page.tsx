@@ -68,7 +68,7 @@ function normalizePaiementsResponse(response: unknown): Paiement[] {
 }
 
 /**
- * « paid » = payé par l'expéditeur, sous séquestre ColiGo.
+ * « paid » = payé par l'expéditeur, sous séquestre ColiTrip.
  * « released » = libérable : un payout PAYABLE existe, le versement au voyageur
  * reste à traiter. Jamais « voyageur payé ».
  */
@@ -377,17 +377,17 @@ export default function PaiementsPage() {
                     </div>
 
                     <div>
-                      <span>Frais fixes ColiGo</span>
+                      <span>Frais fixes ColiTrip</span>
                       <strong>{formatMoney(item.platformFixedFeeUsd)}</strong>
                     </div>
 
                     <div>
-                      <span>Commission ColiGo (15 %)</span>
+                      <span>Commission ColiTrip (15 %)</span>
                       <strong>{formatMoney(item.platformCommissionUsd)}</strong>
                     </div>
 
                     <div>
-                      <span>Total conservé par ColiGo</span>
+                      <span>Total conservé par ColiTrip</span>
                       <strong>{formatMoney(item.platformFeeUsd)}</strong>
                     </div>
 

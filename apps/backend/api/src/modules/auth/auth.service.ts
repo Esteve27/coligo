@@ -200,8 +200,8 @@ export class AuthService {
         type: EmailLogType.SYSTEM,
         to: user.email,
         toUserId: user.id,
-        subject: 'ColiGo — Réinitialisation de votre mot de passe',
-        text: `Bonjour,\n\nPour réinitialiser votre mot de passe ColiGo, ouvrez ce lien (valide 45 minutes) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.\n\nColiGo`,
+        subject: 'ColiTrip — Réinitialisation de votre mot de passe',
+        text: `Bonjour,\n\nPour réinitialiser votre mot de passe ColiTrip, ouvrez ce lien (valide 45 minutes) :\n${link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.\n\nColiTrip`,
       })
       .catch(() => undefined);
 
@@ -250,8 +250,8 @@ export class AuthService {
       type: EmailLogType.SYSTEM,
       to: user.email,
       toUserId: user.id,
-      subject: 'ColiGo — Vérifiez votre adresse email',
-      text: `Bonjour ${user.firstName},\n\nConfirmez votre adresse email ColiGo en ouvrant ce lien (valide 48 heures) :\n${link}\n\nColiGo`,
+      subject: 'ColiTrip — Vérifiez votre adresse email',
+      text: `Bonjour ${user.firstName},\n\nConfirmez votre adresse email ColiTrip en ouvrant ce lien (valide 48 heures) :\n${link}\n\nColiTrip`,
     });
   }
 

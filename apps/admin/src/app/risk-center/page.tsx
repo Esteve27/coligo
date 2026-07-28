@@ -185,7 +185,7 @@ function formatOuvertAiIntent(intent?: string) {
     none: 'No',
     external_contact: 'Contact externe',
     payment_bypass: 'Paiement hors plateforme',
-    platform_bypass: 'Contournement ColiGo',
+    platform_bypass: 'Contournement ColiTrip',
     prohibited_item: 'Objet interdit',
     fraud: 'Fraude',
     harassment: 'Langage agressif',

@@ -20,8 +20,8 @@ class LegalScreen extends StatelessWidget {
         LucideIcons.fileText,
         s.tr('Conditions d’utilisation', 'Terms of use'),
         s.tr(
-          'ColiGo met en relation des expéditeurs et des voyageurs pour le transport collaboratif de colis. En utilisant l’application, vous acceptez d’agir de bonne foi, de fournir des informations exactes et de respecter les lois applicables au transport et à l’import/export.',
-          'ColiGo connects senders and travelers for collaborative parcel transport. By using the app you agree to act in good faith, provide accurate information, and comply with laws applicable to transport and import/export.',
+          'ColiTrip met en relation des expéditeurs et des voyageurs pour le transport collaboratif de colis. En utilisant l’application, vous acceptez d’agir de bonne foi, de fournir des informations exactes et de respecter les lois applicables au transport et à l’import/export.',
+          'ColiTrip connects senders and travelers for collaborative parcel transport. By using the app you agree to act in good faith, provide accurate information, and comply with laws applicable to transport and import/export.',
         ),
       ),
       (
@@ -45,8 +45,8 @@ class LegalScreen extends StatelessWidget {
         LucideIcons.creditCard,
         s.tr('Paiement et litiges', 'Payment and disputes'),
         s.tr(
-          'Les paiements sont traités par un prestataire sécurisé. Les fonds sont conservés jusqu’à confirmation de livraison, puis versés au voyageur. En cas de problème, un litige peut être ouvert ; ColiGo examine les éléments avant toute décision de remboursement.',
-          'Payments are processed by a secure provider. Funds are held until delivery is confirmed, then paid to the traveler. In case of a problem, a dispute can be opened; ColiGo reviews the evidence before any refund decision.',
+          'Les paiements sont traités par un prestataire sécurisé. Les fonds sont conservés jusqu’à confirmation de livraison, puis versés au voyageur. En cas de problème, un litige peut être ouvert ; ColiTrip examine les éléments avant toute décision de remboursement.',
+          'Payments are processed by a secure provider. Funds are held until delivery is confirmed, then paid to the traveler. In case of a problem, a dispute can be opened; ColiTrip reviews the evidence before any refund decision.',
         ),
       ),
       (
@@ -72,7 +72,7 @@ class LegalScreen extends StatelessWidget {
         children: [
           ColigoPremiumHeader(
             title: s.legal,
-            subtitle: s.tr('Contenu indicatif ColiGo.', 'ColiGo indicative content.'),
+            subtitle: s.tr('Contenu indicatif ColiTrip.', 'ColiTrip indicative content.'),
           ),
           Expanded(
             child: ListView(
