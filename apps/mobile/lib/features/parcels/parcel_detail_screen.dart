@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../app/theme.dart';
+import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/parcel.dart';
-import '../../shared/ui/coligo_ui.dart';
+import '../../shared/status/status_tone.dart';
 
-/// Détail d'un colis — **lecture seule**. Le colis est fourni via
-/// `GoRouter.extra` (déjà chargé par « Mes colis » / marketplace) : **aucun
-/// endpoint `GET /parcels/:id` n'est appelé** (le backend n'en expose pas de
-/// dédié côté mobile). Si l'objet est absent (deep link direct), un message
-/// clair invite à revenir à la liste.
+/// Détail d'un colis (PHASE 91-D) — **lecture seule**, refonte « Ligne claire ».
+///
+/// Le colis est fourni via `GoRouter.extra` (déjà chargé par « Mes colis » /
+/// marketplace) : aucun endpoint `GET /parcels/:id` (le backend n'en expose pas
+/// côté mobile). Sans données (deep link direct), un message clair invite à
+/// revenir à la liste. **Aucune action métier inventée** : le mobile n'expose
+/// ni édition ni suppression de colis ; l'immuabilité une fois engagé est
+/// expliquée plutôt qu'un bouton inutilisable.
 class ParcelDetailScreen extends StatelessWidget {
   const ParcelDetailScreen({super.key, required this.parcelId, this.parcel});
 
@@ -22,26 +26,31 @@ class ParcelDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final p = parcel;
-    final title = (p?.title?.isNotEmpty == true) ? p!.title! : s.navParcels;
+    final title = (p?.title?.trim().isNotEmpty == true) ? p!.title!.trim() : s.navParcels;
 
     return Scaffold(
-      body: Column(
-        children: [
-          ColigoPremiumHeader(
-            title: title,
-            subtitle: s.tr('Détail du colis', 'Parcel detail'),
-          ),
-          Expanded(
-            child: p == null
-                ? _Unavailable(
-                    message: s.tr(
-                      'Détails indisponibles. Revenez à la liste de vos colis.',
-                      'Details unavailable. Go back to your parcels list.',
-                    ),
-                  )
-                : _ParcelBody(parcel: p),
-          ),
-        ],
+      backgroundColor: ColiTripColors.appBackground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ColiTripScreenHeader(
+              title: title,
+              subtitle: s.tr('Détail du colis', 'Parcel detail'),
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: p == null
+                  ? _Unavailable(
+                      message: s.tr(
+                        'Détails indisponibles. Revenez à la liste de vos colis.',
+                        'Details unavailable. Go back to your parcels list.',
+                      ),
+                    )
+                  : _ParcelBody(parcel: p),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -49,25 +58,14 @@ class ParcelDetailScreen extends StatelessWidget {
 
 class _ParcelBody extends StatelessWidget {
   const _ParcelBody({required this.parcel});
+
   final Parcel parcel;
 
-  String _categoryLabel(AppStrings s, String? key) {
-    switch (key) {
-      case 'documents':
-        return s.tr('Documents', 'Documents');
-      case 'clothes':
-        return s.tr('Vêtements', 'Clothes');
-      case 'electronics':
-        return s.tr('Électronique', 'Electronics');
-      case 'food':
-        return s.tr('Alimentaire', 'Food');
-      case 'gift':
-        return s.tr('Cadeau', 'Gift');
-      case 'other':
-        return s.tr('Autre', 'Other');
-      default:
-        return (key == null || key.isEmpty) ? '—' : key;
-    }
+  static const _engagedExcluded = {'published', 'draft'};
+
+  bool get _engaged {
+    final st = parcel.status;
+    return st != null && st.isNotEmpty && !_engagedExcluded.contains(st);
   }
 
   @override
@@ -76,139 +74,136 @@ class _ParcelBody extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final p = parcel;
     final value = Fmt.money(p.declaredValueLocal, p.declaredValueCurrency);
-    final hasDescription = p.description?.isNotEmpty == true;
+    final hasDescription = p.description?.trim().isNotEmpty == true;
+    final moving = statusTone(p.status) == ColiTripTone.progress;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+      padding: const EdgeInsets.fromLTRB(
+        ColiTripSpacing.screenHMargin,
+        ColiTripSpacing.s16,
+        ColiTripSpacing.screenHMargin,
+        ColiTripSpacing.s32,
+      ),
       children: [
-        ColigoSectionCard(
+        // A + B — identité de l'objet : catégorie, statut, route.
+        ColiTripObjectCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          ColiGoTheme.primary.withValues(alpha: 0.14),
-                          ColiGoTheme.secondary.withValues(alpha: 0.14),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(LucideIcons.package,
-                        color: ColiGoTheme.primary, size: 23),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      _categoryLabel(s, p.category),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: ColiGoTheme.textMuted,
-                      ),
+                      s.parcelCategoryLabel(p.category),
+                      style: ColiTripTypography.labelLarge,
                     ),
                   ),
-                  ColigoStatusBadge.fromStatus(
-                      p.status, s.statusLabel(p.status)),
+                  const SizedBox(width: ColiTripSpacing.s8),
+                  ColiTripStatusBadge(
+                    label: s.statusLabel(p.status),
+                    tone: statusTone(p.status),
+                  ),
                 ],
               ),
-              const SizedBox(height: 14),
-              ColigoRouteLine(
-                from: Fmt.place(p.departureCity, p.departureCountry),
-                to: Fmt.place(p.arrivalCity, p.arrivalCountry),
+              const SizedBox(height: ColiTripSpacing.s16),
+              ColiTripRouteLine(
+                orientation: Axis.vertical,
+                points: [
+                  ColiTripRoutePoint(
+                    label: p.departureCity ?? p.departureCountry ?? '—',
+                    sublabel: p.departureCity != null ? p.departureCountry : null,
+                    state: moving
+                        ? ColiTripNodeState.done
+                        : ColiTripNodeState.active,
+                  ),
+                  ColiTripRoutePoint(
+                    label: p.arrivalCity ?? p.arrivalCountry ?? '—',
+                    sublabel: p.arrivalCity != null ? p.arrivalCountry : null,
+                    state: moving
+                        ? ColiTripNodeState.active
+                        : ColiTripNodeState.future,
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        ColigoSectionCard(
+        const SizedBox(height: ColiTripSpacing.s24),
+
+        // C — caractéristiques (section, pas une carte).
+        ColiTripSection(
+          title: s.parcelCharacteristics,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ColigoFieldSectionLabel(
-                  s.tr('Caractéristiques', 'Characteristics')),
-              const SizedBox(height: 12),
-              _DetailRow(label: s.category, value: _categoryLabel(s, p.category)),
+              _DetailRow(label: s.category, value: s.parcelCategoryLabel(p.category)),
               _DetailRow(label: s.weightKgLabel, value: Fmt.weightKg(p.weightKg)),
               _DetailRow(
                 label: s.declaredValue,
                 value: value ?? s.tr('Non renseignée', 'Not provided'),
               ),
               _DetailRow(
-                label: s.tr('Créé le', 'Created on'),
+                label: s.parcelCreatedOn,
                 value: Fmt.date(p.createdAt, locale),
               ),
             ],
           ),
         ),
+
+        // D — description (si fournie).
         if (hasDescription) ...[
-          const SizedBox(height: 12),
-          ColigoSectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ColigoFieldSectionLabel(s.description),
-                const SizedBox(height: 10),
-                Text(
-                  p.description!,
-                  style: const TextStyle(
-                    color: ColiGoTheme.textStrong,
-                    fontSize: 13.5,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: ColiTripSpacing.s24),
+          ColiTripSection(
+            title: s.description,
+            child: Text(p.description!.trim(), style: ColiTripTypography.bodyLarge),
           ),
         ],
-        const SizedBox(height: 14),
-        ColigoInfoBanner(
-          text: s.tr(
-            'Le destinataire et son contact sont saisis à la création et gérés côté sécurité ; ils ne sont pas affichés ici.',
-            'The recipient and their contact are set at creation and handled by security; they are not shown here.',
+
+        // F/G — prochaines étapes + immuabilité, action contextuelle unique.
+        const SizedBox(height: ColiTripSpacing.s24),
+        if (_engaged) ...[
+          ColiTripBanner.info(s.parcelEngagedNote),
+          const SizedBox(height: ColiTripSpacing.s16),
+          ColiTripSecondaryButton(
+            label: s.viewMyBookings,
+            icon: LucideIcons.calendarCheck,
+            onPressed: () => context.push('/bookings'),
           ),
+        ] else
+          ColiTripBanner.info(s.parcelPublishedNote),
+
+        // E — confidentialité du destinataire (règle inchangée).
+        const SizedBox(height: ColiTripSpacing.s16),
+        ColiTripBanner(
+          message: s.parcelRecipientDetailNote,
+          tone: ColiTripTone.neutral,
+          icon: LucideIcons.shieldCheck,
+          title: s.recipientHiddenFromTravelers,
         ),
       ],
     );
   }
 }
 
-/// Ligne label / valeur alignée (réutilisée dans les cartes de détail).
+/// Ligne label / valeur (lecture seule), alignée et tolérante aux noms longs.
 class _DetailRow extends StatelessWidget {
   const _DetailRow({required this.label, required this.value});
+
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: ColiTripSpacing.s8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 128,
-            child: Text(
-              label,
-              style: const TextStyle(color: ColiGoTheme.textMuted, fontSize: 13),
-            ),
+            width: 132,
+            child: Text(label, style: ColiTripTypography.bodySmall),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: ColiGoTheme.textStrong,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: Text(value, style: ColiTripTypography.labelLarge),
           ),
         ],
       ),
@@ -219,40 +214,16 @@ class _DetailRow extends StatelessWidget {
 /// Message clair quand le détail est ouvert sans données (deep link direct).
 class _Unavailable extends StatelessWidget {
   const _Unavailable({required this.message});
+
   final String message;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: const Alignment(0, -0.4),
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: const BoxDecoration(
-                color: ColiGoTheme.tintBlue,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(LucideIcons.packageX,
-                  color: ColiGoTheme.primary, size: 34),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: ColiGoTheme.textMuted,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      ),
+    final s = AppStrings.of(context);
+    return ColiTripEmptyState(
+      icon: LucideIcons.packageX,
+      title: s.tr('Colis introuvable', 'Parcel not found'),
+      message: message,
     );
   }
 }

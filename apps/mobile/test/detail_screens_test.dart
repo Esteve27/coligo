@@ -72,7 +72,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('Cadeau anniversaire'), findsOneWidget);
-    expect(find.text('Publié'), findsWidgets);
+    // Le badge du design system « Ligne claire » affiche le statut en capitales.
+    expect(find.text('PUBLIÉ'), findsWidgets);
   });
 
   testWidgets('ParcelDetailScreen sans données affiche un message clair',

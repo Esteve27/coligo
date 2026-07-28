@@ -583,6 +583,102 @@ class AppStrings {
       );
   String get homeVerifyCta => tr('Vérifier', 'Verify');
 
+  // Parcours colis — liste & filtres (PHASE 91-D).
+  String get parcelsSubtitle => tr(
+        'Vos colis publiés et leur statut.',
+        'Your published parcels and their status.',
+      );
+  String get parcelFilterAll => tr('Tous', 'All');
+  String get parcelFilterActive => tr('Actifs', 'Active');
+  String get parcelFilterDone => tr('Terminés', 'Completed');
+  String get parcelFilterEmpty =>
+      tr('Aucun colis dans ce filtre.', 'No parcels in this filter.');
+  String get publishParcelCta => tr('Publier un colis', 'Publish a parcel');
+  String get publishFirstParcel =>
+      tr('Publier mon premier colis', 'Publish my first parcel');
+  String get parcelCharacteristics =>
+      tr('Caractéristiques', 'Characteristics');
+  String get parcelCreatedOn => tr('Créé le', 'Created on');
+
+  /// Libellé localisé d'une catégorie de colis (clé backend `category`).
+  String parcelCategoryLabel(String? key) {
+    switch (key) {
+      case 'documents':
+        return tr('Documents', 'Documents');
+      case 'clothes':
+        return tr('Vêtements', 'Clothes');
+      case 'electronics':
+        return tr('Électronique', 'Electronics');
+      case 'food':
+        return tr('Alimentaire', 'Food');
+      case 'gift':
+        return tr('Cadeau', 'Gift');
+      case 'other':
+        return tr('Autre', 'Other');
+      default:
+        return (key == null || key.isEmpty) ? '—' : key;
+    }
+  }
+
+  // Création multi-étapes.
+  String get parcelStepRouteTitle => tr('Trajet', 'Route');
+  String get parcelStepRouteSubtitle => tr(
+        'D’où part le colis, et où va-t-il ?',
+        'Where does the parcel start and end?',
+      );
+  String get parcelStepParcelTitle => tr('Colis', 'Parcel');
+  String get parcelStepParcelSubtitle =>
+      tr('Décrivez ce que vous envoyez.', 'Describe what you are sending.');
+  String get parcelStepRecipientTitle => tr('Destinataire', 'Recipient');
+  String get parcelStepRecipientSubtitle => tr(
+        'Qui réceptionne le colis à l’arrivée ?',
+        'Who receives the parcel on arrival?',
+      );
+  String get parcelStepSummaryTitle => tr('Récapitulatif', 'Summary');
+  String get parcelStepSummarySubtitle =>
+      tr('Vérifiez avant de publier.', 'Check before publishing.');
+
+  /// « Étape 2 / 4 ».
+  String parcelStepProgress(int current, int total) =>
+      tr('Étape $current / $total', 'Step $current / $total');
+  String get continueCta => tr('Continuer', 'Continue');
+  String get publishParcelFinal => tr('Publier le colis', 'Publish the parcel');
+  String get recipientPrivacyNote => tr(
+        'Ces informations servent à la remise. Elles ne sont jamais visibles par les voyageurs.',
+        'These details are used for delivery. They are never visible to travelers.',
+      );
+  String get recipientHiddenFromTravelers =>
+      tr('Non visible par les voyageurs', 'Not visible to travelers');
+  String get parcelSummaryVisibilityNote => tr(
+        'Les voyageurs verront le trajet, la catégorie, le poids et la description — jamais le destinataire.',
+        'Travelers will see the route, category, weight and description — never the recipient.',
+      );
+  String get editSection => tr('Modifier', 'Edit');
+
+  // Abandon du formulaire.
+  String get abandonTitle =>
+      tr('Abandonner la saisie ?', 'Discard this parcel?');
+  String get abandonMessage => tr(
+        'Les informations saisies seront perdues.',
+        'The information you entered will be lost.',
+      );
+  String get abandonConfirm => tr('Abandonner', 'Discard');
+  String get abandonCancel => tr('Continuer la saisie', 'Keep editing');
+
+  // Détail colis.
+  String get parcelPublishedNote => tr(
+        'Ce colis est visible par les voyageurs sur des trajets compatibles. Vous serez notifié dès qu’un voyageur le réserve.',
+        'This parcel is visible to travelers on matching trips. You will be notified as soon as a traveler books it.',
+      );
+  String get parcelEngagedNote => tr(
+        'Ce colis est engagé dans une réservation : il ne peut plus être modifié. Suivez son avancement depuis vos réservations.',
+        'This parcel is part of a booking: it can no longer be edited. Track its progress from your bookings.',
+      );
+  String get parcelRecipientDetailNote => tr(
+        'Le destinataire et son contact, saisis à la création, sont gérés côté sécurité et ne sont pas affichés ici.',
+        'The recipient and their contact, set at creation, are handled by security and not shown here.',
+      );
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
 }
