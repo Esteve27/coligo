@@ -72,6 +72,13 @@ class ColiGoTheme {
         ),
       ];
 
+  /// ThemeData historique aligné sur le web. **Déprécié (PHASE 91-B)** : le
+  /// thème global de l'app est désormais `ColiTripTheme.light`. Ne plus appliquer
+  /// ce ThemeData (aucun second ThemeData global concurrent). Les **constantes**
+  /// de cette classe restent disponibles comme couche de compatibilité tant que
+  /// les écrans ne sont pas migrés.
+  @Deprecated(
+      'Utiliser ColiTripTheme.light (design system). Constantes conservées pour compat.')
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,

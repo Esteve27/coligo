@@ -42,26 +42,36 @@ class ColiTripBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: ColiTripColors.surfacePrimary,
-        border: Border(top: ColiTripBorders.subtle),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: ColiTripControlSizes.navBarHeight,
-          child: Row(
-            children: [
-              for (var i = 0; i < destinations.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    destination: destinations[i],
-                    selected: i == currentIndex,
-                    onTap: () => onSelect(i),
+    // `Material` interne : le composant est autonome (les `InkResponse` des
+    // items ont toujours un ancêtre Material, y compris employé directement
+    // comme `bottomNavigationBar` d'un Scaffold).
+    return Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: ColiTripColors.surfacePrimary,
+          border: Border(top: ColiTripBorders.subtle),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: ColiTripControlSizes.navBarHeight,
+            child: Row(
+              // Les items s'étirent sur toute la hauteur de la barre (64 dp,
+              // ≥ cible tactile 48 dp) : la zone tactile couvre toute la bande
+              // et le contenu reste centré sans risque de débordement.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      destination: destinations[i],
+                      selected: i == currentIndex,
+                      onTap: () => onSelect(i),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -93,50 +103,51 @@ class _NavItem extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: 40,
-        child: SizedBox(
-          height: ColiTripControlSizes.touchMin,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                height: 3,
-                width: 20,
-                margin: const EdgeInsets.only(bottom: 4),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? ColiTripColors.brandPrimary
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+        // La `Row` parente étire l'item sur la hauteur de la barre (64 dp) ;
+        // la `Column` centre son contenu. Pas de hauteur fixe ici : le contenu
+        // (repère + icône + libellé) se centre sans risque de débordement.
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 3,
+              width: 20,
+              margin: const EdgeInsets.only(bottom: 4),
+              decoration: BoxDecoration(
+                color: selected
+                    ? ColiTripColors.brandPrimary
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
               ),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    selected ? destination.activeIcon : destination.icon,
-                    size: ColiTripIconSizes.nav,
-                    color: color,
-                  ),
-                  if (hasBadge)
-                    Positioned(
-                      right: -8,
-                      top: -6,
-                      child: ColiTripUnreadDot(count: destination.badgeCount),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                destination.label,
-                style: ColiTripTypography.caption.copyWith(
+            ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  selected ? destination.activeIcon : destination.icon,
+                  size: ColiTripIconSizes.nav,
                   color: color,
-                  fontWeight: FontWeight.w600,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                if (hasBadge)
+                  Positioned(
+                    right: -8,
+                    top: -6,
+                    child: ColiTripUnreadDot(count: destination.badgeCount),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              destination.label,
+              style: ColiTripTypography.caption.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
               ),
-            ],
-          ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );

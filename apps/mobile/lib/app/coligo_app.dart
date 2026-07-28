@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../shared/design_system/colitrip_design_system.dart';
 import '../shared/ui/coligo_ui.dart';
 import 'providers.dart';
 import 'router.dart';
-import 'theme.dart';
 
-/// Application ColiGo (Android + iOS). Compte unique, thème aligné sur le web.
+/// Application ColiTrip (Android + iOS). Compte unique.
+///
+/// PHASE 91-B : le thème clair global est désormais [ColiTripTheme] (« Ligne
+/// claire »), thème unique de l'app. Les écrans non encore migrés continuent de
+/// fonctionner via les constantes `ColiGoTheme.*` (couche de compatibilité
+/// temporaire, migration écran par écran en 91-C+).
 class ColiGoApp extends ConsumerWidget {
   const ColiGoApp({super.key});
 
@@ -19,7 +24,7 @@ class ColiGoApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'ColiTrip',
       debugShowCheckedModeBanner: false,
-      theme: ColiGoTheme.light,
+      theme: ColiTripTheme.light,
       locale: locale,
       supportedLocales: const [Locale('fr'), Locale('en')],
       localizationsDelegates: const [
@@ -29,9 +34,9 @@ class ColiGoApp extends ConsumerWidget {
       ],
       routerConfig: router,
       // Largeur de contenu bornée + centrée (desktop Chrome / grandes tablettes),
-      // plein écran sur mobile. Gouttières remplies par le fond ColiGo.
+      // plein écran sur mobile. Gouttières remplies par le fond d'application.
       builder: (context, child) => ColoredBox(
-        color: ColiGoTheme.scaffoldBg,
+        color: ColiTripColors.appBackground,
         child: ResponsiveCenter(child: child ?? const SizedBox.shrink()),
       ),
     );
