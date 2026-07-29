@@ -1,113 +1,111 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../app/theme.dart';
+import '../../../shared/design_system/colitrip_design_system.dart';
 import '../../../shared/format/formatters.dart';
 import '../../../shared/i18n/app_strings.dart';
 import '../../../shared/models/trip.dart';
-import '../../../shared/ui/coligo_ui.dart';
+import '../../../shared/status/status_tone.dart';
+import '../../../shared/trips/trip_capacity.dart';
 
-/// Carte trajet réutilisée par « Mes trajets » et la marketplace voyageurs.
+/// Carte trajet « Ligne claire » (PHASE 91-E) — objet métier tangible :
+/// `ColiTripObjectCard` + `ColiTripRouteLine` + `ColiTripStatusBadge` +
+/// capacité disponible. Carte entière cliquable, Semantics complète.
+///
+/// Réutilisée par « Mes trajets » et la marketplace voyageurs
+/// ([showTraveler] = affiche le nom du voyageur ; [trailing] = action éventuelle
+/// « Réserver »). Le cyan ne sert qu'à un mouvement réel (trajet en transit).
 class TripCard extends StatelessWidget {
-  const TripCard(
-      {super.key,
-      required this.trip,
-      this.showTraveler = false,
-      this.trailing,
-      this.onTap});
+  const TripCard({
+    super.key,
+    required this.trip,
+    this.showTraveler = false,
+    this.trailing,
+    this.onTap,
+  });
 
   final Trip trip;
   final bool showTraveler;
   final Widget? trailing;
   final VoidCallback? onTap;
 
+  static const _inTransit = {'picked_up', 'in_transit', 'in_progress'};
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final price = Fmt.money(trip.pricePerKgUsd, 'USD');
+    final dateText = Fmt.date(trip.departureDate, locale);
+    final moving = _inTransit.contains(trip.status);
+    final header =
+        (showTraveler && trip.travelerName != null) ? trip.travelerName! : dateText;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: ColigoSectionCard(
+      padding: const EdgeInsets.only(bottom: ColiTripSpacing.s12),
+      child: ColiTripObjectCard(
         onTap: onTap,
+        semanticLabel: '$header · '
+            '${trip.departureCity ?? trip.departureCountry ?? ''} → '
+            '${trip.arrivalCity ?? trip.arrivalCountry ?? ''} · '
+            '${s.statusLabel(trip.status)}',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        ColiGoTheme.primary.withValues(alpha: 0.14),
-                        ColiGoTheme.secondary.withValues(alpha: 0.14),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(LucideIcons.plane,
-                      color: ColiGoTheme.primary, size: 21),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (showTraveler && trip.travelerName != null)
-                        Text(
-                          trip.travelerName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: ColiGoTheme.textStrong,
-                          ),
-                        )
-                      else
-                        Text(
-                          s.navTrips,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: ColiGoTheme.textStrong,
-                          ),
-                        ),
-                      Text(
-                        Fmt.date(trip.departureDate, locale),
-                        style: const TextStyle(
-                            color: ColiGoTheme.textMuted, fontSize: 12),
-                      ),
-                    ],
+                  child: Text(
+                    header,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ColiTripTypography.cardTitle,
                   ),
                 ),
-                const SizedBox(width: 8),
-                ColigoStatusBadge.fromStatus(
-                    trip.status, s.statusLabel(trip.status)),
+                const SizedBox(width: ColiTripSpacing.s8),
+                ColiTripStatusBadge(
+                  label: s.statusLabel(trip.status),
+                  tone: statusTone(trip.status),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            ColigoRouteLine(
-              from: Fmt.place(trip.departureCity, trip.departureCountry),
-              to: Fmt.place(trip.arrivalCity, trip.arrivalCountry),
+            const SizedBox(height: ColiTripSpacing.s16),
+            ColiTripRouteLine(
+              points: [
+                ColiTripRoutePoint(
+                  label: trip.departureCity ?? trip.departureCountry ?? '—',
+                  sublabel:
+                      trip.departureCity != null ? trip.departureCountry : null,
+                  state: moving
+                      ? ColiTripNodeState.done
+                      : ColiTripNodeState.active,
+                ),
+                ColiTripRoutePoint(
+                  label: trip.arrivalCity ?? trip.arrivalCountry ?? '—',
+                  sublabel:
+                      trip.arrivalCity != null ? trip.arrivalCountry : null,
+                  state: moving
+                      ? ColiTripNodeState.active
+                      : ColiTripNodeState.future,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: ColiTripSpacing.s16),
             Row(
               children: [
-                _meta(LucideIcons.weight, Fmt.weightKg(trip.availableWeightKg)),
+                Flexible(child: TripCapacityMeta(availableKg: trip.availableWeightKg)),
+                const SizedBox(width: ColiTripSpacing.s8),
+                if (showTraveler) ...[
+                  Text(dateText, style: ColiTripTypography.caption),
+                  const SizedBox(width: ColiTripSpacing.s8),
+                ],
                 const Spacer(),
-                if (price != null) _pricePill('$price/kg'),
+                if (price != null) _PricePill(text: '$price${s.pricePerKgSuffix}'),
               ],
             ),
             if (trailing != null) ...[
-              const SizedBox(height: 14),
-              const Divider(height: 1, color: ColiGoTheme.border),
-              const SizedBox(height: 12),
+              const SizedBox(height: ColiTripSpacing.s16),
               SizedBox(width: double.infinity, child: trailing!),
             ],
           ],
@@ -115,30 +113,66 @@ class TripCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _meta(IconData icon, String text) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: ColiGoTheme.textMuted),
-          const SizedBox(width: 5),
-          Text(text,
-              style: const TextStyle(
-                  color: ColiGoTheme.textMuted,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600)),
-        ],
-      );
+/// Capacité disponible d'un trajet : icône + texte, teinté par l'état
+/// (neutre / ambre si faible / rouge si complet). Jamais la couleur seule.
+class TripCapacityMeta extends StatelessWidget {
+  const TripCapacityMeta({super.key, required this.availableKg});
 
-  Widget _pricePill(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: ColiGoTheme.tintBlue,
-          borderRadius: BorderRadius.circular(ColiGoTheme.radiusPill),
+  final double? availableKg;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final capacity = TripCapacity.of(availableKg);
+    final color = capacity.tone.strong;
+    final text = capacity.isFull
+        ? s.tripCapacityFull
+        : s.tripCapacityAvailable(Fmt.weightKg(availableKg));
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(LucideIcons.weight, size: ColiTripIconSizes.inline, color: color),
+        const SizedBox(width: ColiTripSpacing.s4),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ColiTripTypography.bodySmall.copyWith(color: color),
+          ),
         ),
-        child: Text(text,
-            style: const TextStyle(
-                color: ColiGoTheme.primary,
-                fontSize: 13,
-                fontWeight: FontWeight.w800)),
-      );
+      ],
+    );
+  }
+}
+
+/// Pastille prix/kg (marque, discrète).
+class _PricePill extends StatelessWidget {
+  const _PricePill({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: ColiTripColors.brandPrimarySoft,
+        borderRadius: ColiTripRadius.pillAll,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ColiTripSpacing.s8,
+          vertical: ColiTripSpacing.s4,
+        ),
+        child: Text(
+          text,
+          style: ColiTripTypography.labelMedium
+              .copyWith(color: ColiTripColors.brandPrimary),
+        ),
+      ),
+    );
+  }
 }

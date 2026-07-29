@@ -679,6 +679,86 @@ class AppStrings {
         'The recipient and their contact, set at creation, are handled by security and not shown here.',
       );
 
+  // Parcours voyageur — trajets (PHASE 91-E).
+  String get tripsSubtitle => tr(
+        'Vos trajets publiés et l’espace disponible.',
+        'Your published trips and available space.',
+      );
+  String get tripFilterAll => tr('Tous', 'All');
+  String get tripFilterUpcoming => tr('À venir', 'Upcoming');
+  String get tripFilterDone => tr('Terminés', 'Completed');
+  String get tripFilterEmpty =>
+      tr('Aucun trajet dans ce filtre.', 'No trips in this filter.');
+  String get publishTripCta => tr('Publier un trajet', 'Publish a trip');
+  String get publishFirstTrip =>
+      tr('Publier mon premier trajet', 'Publish my first trip');
+
+  // Capacité (présentation ; seul `availableWeightKg` existe côté modèle).
+  String get tripCapacitySection => tr('Capacité', 'Capacity');
+  String tripCapacityAvailable(String weight) =>
+      tr('$weight disponibles', '$weight available');
+  String get tripCapacityFull => tr('Complet', 'Full');
+  String get tripCapacityLow => tr('Capacité faible', 'Low capacity');
+  String get tripDatesSection => tr('Dates', 'Dates');
+  String get tripPriceDefault =>
+      tr('Tarif ColiTrip par défaut', 'Default ColiTrip rate');
+  String get pricePerKgSuffix => tr('/kg', '/kg');
+
+  // Création multi-étapes (trajet).
+  String get tripStepRouteTitle => tr('Itinéraire', 'Route');
+  String get tripStepRouteSubtitle => tr(
+        'D’où partez-vous, et où allez-vous ?',
+        'Where do you start, and where do you go?',
+      );
+  String get tripStepDatesTitle => tr('Dates', 'Dates');
+  String get tripStepDatesSubtitle =>
+      tr('Quand voyagez-vous ?', 'When are you traveling?');
+  String get tripStepCapacityTitle => tr('Capacité & tarif', 'Capacity & price');
+  String get tripStepCapacitySubtitle => tr(
+        'Combien de kilos proposez-vous ?',
+        'How many kilos do you offer?',
+      );
+  String get tripStepSummaryTitle => tr('Récapitulatif', 'Summary');
+  String get tripStepSummarySubtitle =>
+      tr('Vérifiez avant de publier.', 'Check before publishing.');
+  String get publishTripFinal => tr('Publier le trajet', 'Publish the trip');
+  String get tripSummaryVisibilityNote => tr(
+        'Les expéditeurs verront le trajet, les dates, la capacité et le tarif.',
+        'Senders will see the route, dates, capacity and price.',
+      );
+  String get tripEngagedNote => tr(
+        'Ce trajet est engagé dans une ou plusieurs réservations : il ne peut plus être modifié. Suivez-le depuis vos réservations.',
+        'This trip is part of one or more bookings: it can no longer be edited. Track it from your bookings.',
+      );
+
+  // KYC (publication de trajet — le backend exige une identité vérifiée).
+  String get tripKycRequiredTitle =>
+      tr('Vérifiez votre identité', 'Verify your identity');
+  String get tripKycRequiredMessage => tr(
+        'La publication d’un trajet nécessite une identité vérifiée.',
+        'Publishing a trip requires a verified identity.',
+      );
+  String get tripKycPendingTitle =>
+      tr('Vérification en cours', 'Verification in progress');
+  String get tripKycPendingMessage => tr(
+        'Votre identité est en cours de vérification. Vous pourrez publier une fois validée.',
+        'Your identity is being verified. You will be able to publish once approved.',
+      );
+  String get tripKycRejectedTitle =>
+      tr('Vérification à reprendre', 'Verification to redo');
+  String get tripKycRejectedMessage => tr(
+        'Votre vérification n’a pas abouti. Reprenez la démarche pour publier un trajet.',
+        'Your verification did not pass. Redo it to publish a trip.',
+      );
+
+  // Marketplace colis (côté voyageur).
+  String get sendersSubtitle =>
+      tr('Colis compatibles avec vos trajets.', 'Parcels matching your trips.');
+  String get filterByCountry => tr('Filtrer par pays', 'Filter by country');
+  String get filterFrom => tr('Départ', 'From');
+  String get filterTo => tr('Arrivée', 'To');
+  String get filterAll => tr('Tous', 'All');
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
 }
