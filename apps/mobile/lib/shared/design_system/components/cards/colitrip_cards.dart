@@ -114,18 +114,31 @@ class ColiTripFinancialSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Filet ambre à gauche + coins arrondis : un `Border` non uniforme ne peut
+    // pas porter de `borderRadius` (Flutter lève à la peinture). On rend donc
+    // l'accent comme une **barre gauche** dans un `ClipRRect`, avec une bordure
+    // uniforme discrète autour.
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: ColiTripColors.surfacePrimary,
         borderRadius: ColiTripRadius.cardAll,
-        border: Border(
-          left: BorderSide(color: ColiTripColors.accentAmber, width: 3),
-          top: ColiTripBorders.subtle,
-          right: ColiTripBorders.subtle,
-          bottom: ColiTripBorders.subtle,
+        border: Border.fromBorderSide(ColiTripBorders.subtle),
+      ),
+      child: ClipRRect(
+        borderRadius: ColiTripRadius.cardAll,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(
+                width: 3,
+                child: ColoredBox(color: ColiTripColors.accentAmber),
+              ),
+              Expanded(child: Padding(padding: padding, child: child)),
+            ],
+          ),
         ),
       ),
-      child: Padding(padding: padding, child: child),
     );
   }
 }

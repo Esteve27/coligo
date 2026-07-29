@@ -759,6 +759,64 @@ class AppStrings {
   String get filterTo => tr('Arrivée', 'To');
   String get filterAll => tr('Tous', 'All');
 
+  // Parcours réservations (PHASE 91-F).
+  String get bookingsSubtitle => tr(
+        'Suivez l’avancement de vos échanges.',
+        'Track the progress of your exchanges.',
+      );
+  String get bookingFilterAll => tr('Toutes', 'All');
+  String get bookingFilterTodo => tr('À traiter', 'To do');
+  String get bookingFilterOngoing => tr('En cours', 'Ongoing');
+  String get bookingFilterDone => tr('Terminées', 'Completed');
+  String get bookingFilterEmpty =>
+      tr('Aucune réservation dans ce filtre.', 'No bookings in this filter.');
+
+  // Indices d'action (carte & liste).
+  String get bookingHintToDo => tr('À traiter', 'Action needed');
+
+  // Timeline — jalons du parcours nominal.
+  String get bookingTlCreated => tr('Réservation créée', 'Booking created');
+  String get bookingTlPaid => tr('Paiement confirmé', 'Payment confirmed');
+  String get bookingTlPickedUp => tr('Colis remis', 'Parcel handed over');
+  String get bookingTlInTransit => tr('En transit', 'In transit');
+  String get bookingTlDelivered => tr('Livré', 'Delivered');
+  String get bookingTrackingBlockedCancelled => tr(
+        'Cette réservation a été annulée. Aucune autre étape n’est prévue.',
+        'This booking was cancelled. No further steps are expected.',
+      );
+  String get bookingTrackingBlockedDisputed => tr(
+        'Cette réservation fait l’objet d’un litige traité en dehors de l’application.',
+        'This booking is under a dispute handled outside the app.',
+      );
+
+  // Bloc paiement.
+  String get bookingPaymentSection => tr('Paiement', 'Payment');
+  String get bookingPaymentSecurityNote => tr(
+        'Paiement sécurisé par Stripe. Le montant est conservé jusqu’à la livraison confirmée.',
+        'Secure payment by Stripe. The amount is held until delivery is confirmed.',
+      );
+  String get bookingPaymentConfirming =>
+      tr('Paiement en cours de confirmation…', 'Payment is being confirmed…');
+  String get bookingPaymentDone => tr('Paiement confirmé', 'Payment confirmed');
+  String get bookingPaymentTotal => tr('Montant total', 'Total amount');
+
+  // Participants & support.
+  String get bookingParticipants => tr('Participants', 'Participants');
+  String get bookingRoleSender => tr('Expéditeur', 'Sender');
+  String get bookingRoleTraveler => tr('Voyageur', 'Traveler');
+  String get bookingRoleYou => tr('Vous', 'You');
+  String get bookingSendMessage => tr('Envoyer un message', 'Send a message');
+  String get bookingContactSupport => tr('Contacter le support', 'Contact support');
+  String get bookingViewParcel => tr('Voir le colis', 'View parcel');
+  String get bookingViewTrip => tr('Voir le trajet', 'View trip');
+
+  // Codes.
+  String get bookingCodeCopy => tr('Copier', 'Copy');
+  String get bookingCodeCopied => tr('Code copié', 'Code copied');
+
+  // Prochaine étape.
+  String get bookingNextStep => tr('Prochaine étape', 'Next step');
+
   // Divers.
   String get retry => tr('Réessayer', 'Retry');
 }

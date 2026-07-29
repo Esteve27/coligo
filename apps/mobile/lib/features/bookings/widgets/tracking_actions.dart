@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/providers.dart';
-import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../shared/design_system/colitrip_design_system.dart';
 import '../../../shared/i18n/app_strings.dart';
 import '../../../shared/models/booking.dart';
 
@@ -135,8 +135,8 @@ class _TrackingActionsState extends ConsumerState<TrackingActions> {
       onPressed: _busy ? null : onPressed,
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
-        foregroundColor: ColiGoTheme.danger,
-        side: const BorderSide(color: ColiGoTheme.danger),
+        foregroundColor: ColiTripColors.error,
+        side: const BorderSide(color: ColiTripColors.error),
       ),
       child: Text(label),
     );
@@ -197,29 +197,19 @@ class _TrackingActionsState extends ConsumerState<TrackingActions> {
     required String successMessage,
   }) async {
     setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
       ref.invalidate(bookingDetailProvider(_b.id));
       ref.invalidate(myBookingsProvider);
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text(successMessage),
-          backgroundColor: ColiGoTheme.success,
-        ));
+      showColiTripSnack(context, successMessage, tone: ColiTripTone.success);
     } on ApiException catch (e) {
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
+      showColiTripSnack(context, e.message, tone: ColiTripTone.danger);
     } catch (_) {
       if (!mounted) return;
-      final s = AppStrings.of(context);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(s.actionFailed)));
+      showColiTripSnack(context, AppStrings.of(context).actionFailed,
+          tone: ColiTripTone.danger);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -319,10 +309,7 @@ class _OtpDialogState extends State<_OtpDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.hint,
-            style: const TextStyle(color: ColiGoTheme.textMuted, fontSize: 13),
-          ),
+          Text(widget.hint, style: ColiTripTypography.bodySmall),
           const SizedBox(height: 14),
           TextField(
             controller: _controller,
