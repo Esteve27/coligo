@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../app/theme.dart';
+import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/ui/coligo_ui.dart';
 
-/// Cadre légal & confidentialité — **contenu statique indicatif (MVP)**, aligné
-/// sur l'esprit du web. Non contractuel : à valider juridiquement avant
-/// lancement. Réf. web `/legal`.
+/// Cadre légal & confidentialité (PHASE 91-G) — refonte visuelle uniquement.
+/// **Contenu juridique inchangé** (indicatif MVP, non contractuel). Réf. web `/legal`.
 class LegalScreen extends StatelessWidget {
   const LegalScreen({super.key});
 
@@ -68,41 +67,48 @@ class LegalScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      body: Column(
-        children: [
-          ColigoPremiumHeader(
-            title: s.legal,
-            subtitle: s.tr('Contenu indicatif ColiTrip.', 'ColiTrip indicative content.'),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                ColigoInfoBanner(
-                  text: s.legalMvpDisclaimer,
-                  tone: ColigoBannerTone.warning,
-                ),
-                const SizedBox(height: 16),
-                ...sections.map((sec) => _LegalSection(
-                      icon: sec.$1,
-                      title: sec.$2,
-                      body: sec.$3,
-                    )),
-              ],
+      backgroundColor: ColiTripColors.appBackground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ColiTripScreenHeader(
+              title: s.legal,
+              subtitle: s.tr('Contenu indicatif ColiTrip.', 'ColiTrip indicative content.'),
+              onBack: () => context.pop(),
             ),
-          ),
-        ],
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  ColiTripSpacing.screenHMargin,
+                  ColiTripSpacing.s16,
+                  ColiTripSpacing.screenHMargin,
+                  ColiTripSpacing.s32,
+                ),
+                children: [
+                  ColiTripBanner.warning(s.legalMvpDisclaimer),
+                  const SizedBox(height: ColiTripSpacing.s24),
+                  for (var i = 0; i < sections.length; i++) ...[
+                    if (i > 0) const SizedBox(height: ColiTripSpacing.s24),
+                    _LegalSection(
+                      icon: sections[i].$1,
+                      title: sections[i].$2,
+                      body: sections[i].$3,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _LegalSection extends StatelessWidget {
-  const _LegalSection({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const _LegalSection(
+      {required this.icon, required this.title, required this.body});
 
   final IconData icon;
   final String title;
@@ -110,45 +116,21 @@ class _LegalSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ColiGoTheme.surface,
-        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
-        border: Border.all(color: ColiGoTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: ColiGoTheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: ColiGoTheme.textStrong,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            body,
-            style: const TextStyle(
-              color: ColiGoTheme.textMuted,
-              fontSize: 13.5,
-              height: 1.55,
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon,
+                size: ColiTripIconSizes.inline, color: ColiTripColors.brandPrimary),
+            const SizedBox(width: ColiTripSpacing.s8),
+            Expanded(
+                child: Text(title, style: ColiTripTypography.sectionTitle)),
+          ],
+        ),
+        const SizedBox(height: ColiTripSpacing.s8),
+        Text(body, style: ColiTripTypography.bodyMedium),
+      ],
     );
   }
 }

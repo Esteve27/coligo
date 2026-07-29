@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
+import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
-import '../../shared/ui/coligo_ui.dart';
-import '../../shared/widgets/state_views.dart';
+import '../../shared/status/status_tone.dart';
 import 'support_models.dart';
 import 'support_providers.dart';
 
-/// Détail d'un ticket support + **fil de discussion** (`GET /support-tickets/:id`)
-/// et **réponse utilisateur** (`POST /support-tickets/:id/messages`).
+/// Détail d'un ticket + fil de discussion (PHASE 91-G).
+/// `GET /support-tickets/:id` + réponse `POST /support-tickets/:id/messages`.
 ///
-/// **Aucune action admin** (statut/priorité/note interne) n'est exposée ici :
-/// l'utilisateur ne peut que lire le fil et répondre. Un ticket **fermé** masque
-/// le champ de réponse (le backend refuserait de toute façon).
+/// **Aucune action admin** (statut/priorité/note interne) exposée. Un ticket
+/// **fermé** masque le champ de réponse. Logique et contrat **inchangés**.
 class TicketDetailScreen extends ConsumerStatefulWidget {
   const TicketDetailScreen({super.key, required this.ticketId});
 
@@ -40,41 +39,26 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   Future<void> _send() async {
     if (_sending) return;
     final s = AppStrings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final text = _replyController.text.trim();
-
     if (text.isEmpty) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(s.replyEmpty)));
+      showColiTripSnack(context, s.replyEmpty);
       return;
     }
 
     setState(() => _sending = true);
     try {
-      await ref
-          .read(supportServiceProvider)
-          .replyToTicket(widget.ticketId, text);
+      await ref.read(supportServiceProvider).replyToTicket(widget.ticketId, text);
       _replyController.clear();
       ref.invalidate(supportTicketProvider(widget.ticketId));
-      ref.invalidate(myTicketsProvider); // statut/lastMessage peuvent changer
+      ref.invalidate(myTicketsProvider);
       if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text(s.replySent),
-          backgroundColor: ColiGoTheme.success,
-        ));
+      showColiTripSnack(context, s.replySent, tone: ColiTripTone.success);
     } on ApiException catch (e) {
-      if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) showColiTripSnack(context, e.message, tone: ColiTripTone.danger);
     } catch (_) {
-      if (!mounted) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(s.replyError)));
+      if (mounted) {
+        showColiTripSnack(context, s.replyError, tone: ColiTripTone.danger);
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -86,14 +70,29 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     final async = ref.watch(supportTicketProvider(widget.ticketId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.ticketDetail)),
-      body: async.when(
-        loading: () => const LoadingView(),
-        error: (_, __) => ErrorStateView(
-          message: s.ticketLoadError,
-          onRetry: () => ref.invalidate(supportTicketProvider(widget.ticketId)),
+      backgroundColor: ColiTripColors.appBackground,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ColiTripScreenHeader(
+              title: s.ticketDetail,
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: async.when(
+                loading: () => const ColiTripLoader(),
+                error: (_, __) => ColiTripErrorState(
+                  title: s.ticketLoadError,
+                  onRetry: () =>
+                      ref.invalidate(supportTicketProvider(widget.ticketId)),
+                  retryLabel: s.retry,
+                ),
+                data: (ticket) => _content(context, s, ticket),
+              ),
+            ),
+          ],
         ),
-        data: (ticket) => _content(context, s, ticket),
       ),
     );
   }
@@ -107,19 +106,23 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
             onRefresh: () =>
                 ref.refresh(supportTicketProvider(widget.ticketId).future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              padding: const EdgeInsets.fromLTRB(
+                ColiTripSpacing.screenHMargin,
+                ColiTripSpacing.s16,
+                ColiTripSpacing.screenHMargin,
+                ColiTripSpacing.s20,
+              ),
               children: [
                 _headerCard(s, t, locale),
-                const SizedBox(height: 16),
-                ColigoSectionTitle(s.conversation),
-                const SizedBox(height: 4),
+                const SizedBox(height: ColiTripSpacing.s24),
+                Text(s.conversation, style: ColiTripTypography.sectionTitle),
+                const SizedBox(height: ColiTripSpacing.s12),
                 if (t.messages.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Text(
-                      s.noMessagesYet,
-                      style: const TextStyle(color: ColiGoTheme.textMuted),
-                    ),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: ColiTripSpacing.s16),
+                    child: Text(s.noMessagesYet,
+                        style: ColiTripTypography.bodyMedium),
                   )
                 else
                   ...t.messages.map((m) => _MessageBubble(
@@ -138,31 +141,27 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   }
 
   Widget _headerCard(AppStrings s, SupportTicketDetail t, String locale) {
-    return ColigoSectionCard(
+    return ColiTripObjectCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  t.subject ?? '—',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: ColiGoTheme.textStrong,
-                  ),
-                ),
+                child: Text(t.subject ?? '—', style: ColiTripTypography.cardTitle),
               ),
-              const SizedBox(width: 8),
-              ColigoStatusBadge.fromStatus(
-                  t.status, s.supportStatusLabel(t.status)),
+              const SizedBox(width: ColiTripSpacing.s8),
+              ColiTripStatusBadge(
+                label: s.supportStatusLabel(t.status),
+                tone: statusTone(t.status),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: ColiTripSpacing.s12),
           Wrap(
-            spacing: 14,
-            runSpacing: 4,
+            spacing: ColiTripSpacing.s16,
+            runSpacing: ColiTripSpacing.s4,
             children: [
               if (t.category != null)
                 _meta(LucideIcons.tag, s.supportCategoryLabel(t.category!)),
@@ -172,12 +171,8 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
             ],
           ),
           if (t.description?.isNotEmpty == true) ...[
-            const SizedBox(height: 12),
-            Text(
-              t.description!,
-              style: const TextStyle(
-                  color: ColiGoTheme.textStrong, fontSize: 13.5, height: 1.4),
-            ),
+            const SizedBox(height: ColiTripSpacing.s12),
+            Text(t.description!, style: ColiTripTypography.bodyLarge),
           ],
         ],
       ),
@@ -188,11 +183,9 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: ColiGoTheme.textMuted),
-        const SizedBox(width: 5),
-        Text(label,
-            style:
-                const TextStyle(color: ColiGoTheme.textMuted, fontSize: 12.5)),
+        Icon(icon, size: ColiTripIconSizes.inline, color: ColiTripColors.inkTertiary),
+        const SizedBox(width: ColiTripSpacing.s4),
+        Text(label, style: ColiTripTypography.bodySmall),
       ],
     );
   }
@@ -200,84 +193,85 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   Widget _replyBar(AppStrings s, SupportTicketDetail t) {
     // Ticket fermé → pas de champ de réponse (le backend refuse). Message clair.
     if (t.isClosed) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+      return DecoratedBox(
         decoration: const BoxDecoration(
-          color: ColiGoTheme.surface,
-          border: Border(top: BorderSide(color: ColiGoTheme.border)),
+          color: ColiTripColors.surfacePrimary,
+          border: Border(top: ColiTripBorders.subtle),
         ),
-        child: Row(
-          children: [
-            const Icon(LucideIcons.lock, size: 16, color: ColiGoTheme.textMuted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                s.ticketClosedNotice,
-                style:
-                    const TextStyle(color: ColiGoTheme.textMuted, fontSize: 12.5),
-              ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(ColiTripSpacing.s16,
+                ColiTripSpacing.s16, ColiTripSpacing.s16, ColiTripSpacing.s20),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.lock,
+                    size: ColiTripIconSizes.inline,
+                    color: ColiTripColors.inkTertiary),
+                const SizedBox(width: ColiTripSpacing.s8),
+                Expanded(
+                  child: Text(s.ticketClosedNotice,
+                      style: ColiTripTypography.bodySmall),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     }
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: const BoxDecoration(
-          color: ColiGoTheme.surface,
-          border: Border(top: BorderSide(color: ColiGoTheme.border)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _replyController,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: 4000,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: s.replyHint,
-                  counterText: '',
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: ColiTripColors.surfacePrimary,
+        border: Border(top: ColiTripBorders.subtle),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ColiTripSpacing.s12,
+              ColiTripSpacing.s8, ColiTripSpacing.s12, ColiTripSpacing.s8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _replyController,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 4000,
+                  textInputAction: TextInputAction.newline,
+                  style: ColiTripTypography.bodyLarge,
+                  decoration: InputDecoration(
+                      hintText: s.replyHint, counterText: '', isDense: true),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              height: 44,
-              child: FilledButton(
-                onPressed: _sending ? null : _send,
-                child: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
-                    : Text(s.sendReply),
+              const SizedBox(width: ColiTripSpacing.s8),
+              SizedBox(
+                height: 44,
+                child: FilledButton(
+                  onPressed: _sending ? null : _send,
+                  child: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : Text(s.sendReply),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Bulle de message : à **gauche** (support/admin) ou à **droite** (utilisateur),
-/// avec un libellé d'auteur clair.
+/// Bulle : support (gauche) ou utilisateur (droite), avec libellé d'auteur clair.
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
@@ -296,45 +290,38 @@ class _MessageBubble extends StatelessWidget {
     final isAdmin = message.isAdmin;
     final label = isAdmin ? adminLabel : youLabel;
     final align = isAdmin ? CrossAxisAlignment.start : CrossAxisAlignment.end;
-    final bubbleColor =
-        isAdmin ? ColiGoTheme.surfaceSoft : ColiGoTheme.tintBlue;
+    final bubbleColor = isAdmin
+        ? ColiTripColors.surfaceSecondary
+        : ColiTripColors.brandPrimarySoft;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: ColiTripSpacing.s12),
       child: Column(
         crossAxisAlignment: align,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: isAdmin ? ColiGoTheme.primary : ColiGoTheme.textMuted,
-            ),
-          ),
+          Text(label,
+              style: ColiTripTypography.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isAdmin
+                    ? ColiTripColors.brandPrimary
+                    : ColiTripColors.inkSecondary,
+              )),
           const SizedBox(height: 3),
           Container(
-            constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.82),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            constraints:
+                BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
+            padding: const EdgeInsets.symmetric(
+                horizontal: ColiTripSpacing.s16, vertical: ColiTripSpacing.s12),
             decoration: BoxDecoration(
               color: bubbleColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ColiGoTheme.border),
+              borderRadius: ColiTripRadius.lgAll,
             ),
-            child: Text(
-              message.text ?? '',
-              style: const TextStyle(
-                  color: ColiGoTheme.textStrong, fontSize: 13.5, height: 1.35),
-            ),
+            child: Text(message.text ?? '', style: ColiTripTypography.bodyLarge),
           ),
           if (message.createdAt != null) ...[
             const SizedBox(height: 3),
-            Text(
-              Fmt.date(message.createdAt, locale),
-              style:
-                  const TextStyle(color: ColiGoTheme.textMuted, fontSize: 11),
-            ),
+            Text(Fmt.date(message.createdAt, locale),
+                style: ColiTripTypography.caption),
           ],
         ],
       ),
