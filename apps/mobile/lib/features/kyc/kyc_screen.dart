@@ -5,57 +5,53 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
+import '../../app/theme.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/kyc_status.dart';
+import '../../shared/ui/coligo_ui.dart';
+import '../../shared/widgets/state_views.dart';
 import 'kyc_submit_screen.dart';
 
-/// Vérification d'identité (PHASE 91-G) — refonte « Ligne claire ». Lit le statut
-/// (`GET /kyc/me`) et permet la soumission native ([KycSubmitScreen]) ou le repli
-/// web. **Workflow KYC inchangé.** Répond à : statut ? pourquoi ? prochaine étape ?
+/// Vérification d'identité (KYC). Lit le statut (`GET /kyc/me`) et permet la
+/// **soumission native** (upload multipart `/kyc/uploads` + `/kyc/submit`) via
+/// [KycSubmitScreen]. Le web reste disponible en repli. Séparé de l'édition de
+/// profil. Réf. web `/kyc`.
 class KycScreen extends ConsumerWidget {
   const KycScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
-    final verifiedProfile =
-        ref.watch(sessionProvider).user?.isKycVerified ?? false;
+    final verifiedProfile = ref.watch(sessionProvider).user?.isKycVerified ?? false;
     final kyc = ref.watch(kycStatusProvider);
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ColiTripScreenHeader(
-              title: s.verifyIdentity,
-              subtitle: s.tr('Vérification requise pour publier des trajets.',
-                  'Verification required to publish trips.'),
-              onBack: () => context.pop(),
-            ),
-            Expanded(
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            title: s.verifyIdentity,
+            subtitle: s.tr('Vérification requise pour publier des trajets.',
+                'Verification required to publish trips.'),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(kycStatusProvider.future),
               child: kyc.when(
-                loading: () => const ColiTripLoader(),
-                error: (_, __) => ColiTripErrorState(
-                  title: s.loadError,
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
                   onRetry: () => ref.invalidate(kycStatusProvider),
-                  retryLabel: s.retry,
                 ),
-                data: (model) => RefreshIndicator(
-                  onRefresh: () => ref.refresh(kycStatusProvider.future),
-                  child: _KycBody(
-                    model: model,
-                    verifiedProfile: verifiedProfile,
-                    kycUri: ref.watch(appConfigProvider).kycUri,
-                  ),
+                data: (model) => _KycBody(
+                  model: model,
+                  verifiedProfile: verifiedProfile,
+                  kycUri: ref.watch(appConfigProvider).kycUri,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -70,20 +66,22 @@ class _KycBody extends StatelessWidget {
 
   final KycStatusModel model;
   final bool verifiedProfile;
+
+  /// URL de la page de vérification web ColiTrip (upload de document web-only).
   final Uri kycUri;
 
-  ({ColiTripTone tone, IconData icon}) _visual() {
+  ({Color color, IconData icon}) _visual() {
     if (verifiedProfile || model.status == 'approved') {
-      return (tone: ColiTripTone.success, icon: LucideIcons.shieldCheck);
+      return (color: ColiGoTheme.success, icon: LucideIcons.shieldCheck);
     }
     switch (model.status) {
       case 'pending':
       case 'under_review':
-        return (tone: ColiTripTone.brand, icon: LucideIcons.clock);
+        return (color: ColiGoTheme.primary, icon: LucideIcons.clock);
       case 'rejected':
-        return (tone: ColiTripTone.danger, icon: LucideIcons.shieldX);
+        return (color: ColiGoTheme.danger, icon: LucideIcons.shieldX);
       default:
-        return (tone: ColiTripTone.neutral, icon: LucideIcons.shieldAlert);
+        return (color: ColiGoTheme.textMuted, icon: LucideIcons.shieldAlert);
     }
   }
 
@@ -95,87 +93,94 @@ class _KycBody extends StatelessWidget {
     final verified = verifiedProfile || model.status == 'approved';
     final pendingReview =
         model.status == 'pending' || model.status == 'under_review';
+    final showSubmitHint = !verified;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s16,
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s32,
-      ),
+      padding: const EdgeInsets.all(20),
       children: [
-        // Statut clair + explication.
-        ColiTripObjectCard(
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: ColiGoTheme.surface,
+            borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+            border: Border.all(color: ColiGoTheme.border),
+            boxShadow: ColiGoTheme.softShadow,
+          ),
           child: Column(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: v.tone.soft, shape: BoxShape.circle),
-                child: Icon(v.icon, color: v.tone.strong, size: 30),
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: v.color.withValues(alpha: 0.12),
+                child: Icon(v.icon, color: v.color, size: 30),
               ),
-              const SizedBox(height: ColiTripSpacing.s12),
+              const SizedBox(height: 14),
               Text(
                 s.kycStatusLabel(model.status, verifiedProfile: verifiedProfile),
                 textAlign: TextAlign.center,
-                style: ColiTripTypography.sectionTitle,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: ColiGoTheme.textStrong,
+                ),
               ),
-              const SizedBox(height: ColiTripSpacing.s8),
+              const SizedBox(height: 8),
               Text(
                 s.kycExplanation(model.status, verifiedProfile: verifiedProfile),
                 textAlign: TextAlign.center,
-                style: ColiTripTypography.bodyMedium,
+                style: const TextStyle(
+                  color: ColiGoTheme.textMuted,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
               ),
             ],
           ),
         ),
-
         if (model.hasSubmission) ...[
-          const SizedBox(height: ColiTripSpacing.s24),
-          ColiTripSection(
-            title: s.tr('Votre dossier', 'Your submission'),
-            child: Column(
-              children: [
-                if (model.createdAt != null)
-                  _Row(label: s.kycSubmittedOn, value: Fmt.date(model.createdAt, locale)),
-                if (model.reviewedAt != null)
-                  _Row(label: s.kycReviewedOn, value: Fmt.date(model.reviewedAt, locale)),
-                if (model.status == 'rejected' &&
-                    model.rejectionReason?.isNotEmpty == true)
-                  _Row(label: s.kycRejectionReason, value: model.rejectionReason!),
-              ],
+          const SizedBox(height: 12),
+          _InfoCard(
+            children: [
+              if (model.createdAt != null)
+                _row(s.kycSubmittedOn, Fmt.date(model.createdAt, locale)),
+              if (model.reviewedAt != null)
+                _row(s.kycReviewedOn, Fmt.date(model.reviewedAt, locale)),
+              if (model.status == 'rejected' &&
+                  model.rejectionReason?.isNotEmpty == true)
+                _row(s.kycRejectionReason, model.rejectionReason!),
+            ],
+          ),
+        ],
+        if (!verified) ...[
+          const SizedBox(height: 16),
+          const _StepsCard(),
+        ],
+        if (showSubmitHint) ...[
+          const SizedBox(height: 12),
+          ColigoInfoBanner(
+            text: s.tr(
+              'Ajoutez vos documents depuis l’app : ils seront examinés par l’équipe ColiTrip avant validation.',
+              'Add your documents in the app: they will be reviewed by the ColiTrip team before approval.',
             ),
           ),
         ],
-
-        if (!verified) ...[
-          const SizedBox(height: ColiTripSpacing.s24),
-          const _StepsSection(),
-          const SizedBox(height: ColiTripSpacing.s16),
-          ColiTripBanner.info(s.tr(
-            'Ajoutez vos documents depuis l’app : ils seront examinés par l’équipe ColiTrip avant validation.',
-            'Add your documents in the app: they will be reviewed by the ColiTrip team before approval.',
-          )),
-        ],
-
-        const SizedBox(height: ColiTripSpacing.s24),
-        // CTA contextuel unique (aucun si validé ; aucun si examen en cours).
+        const SizedBox(height: 20),
         if (!verified && !pendingReview) ...[
-          ColiTripPrimaryButton(
+          ColigoPrimaryButton(
             label: s.tr('Commencer la vérification', 'Start verification'),
             icon: LucideIcons.shieldCheck,
             onPressed: () => _startNativeVerification(context),
           ),
-          const SizedBox(height: ColiTripSpacing.s8),
-          ColiTripTertiaryButton(
-            label: s.tr('Ou effectuer la vérification sur le web', 'Or verify on the web'),
-            onPressed: () => _verifyOnWeb(context),
-            expanded: true,
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => _verifyOnWeb(context),
+              child: Text(s.tr(
+                  'Ou effectuer la vérification sur le web', 'Or verify on the web')),
+            ),
           ),
-          const SizedBox(height: ColiTripSpacing.s8),
+          const SizedBox(height: 4),
         ],
-        ColiTripSecondaryButton(
+        ColigoSecondaryButton(
           label: s.tr('Contacter l’assistance', 'Contact support'),
           icon: LucideIcons.lifeBuoy,
           onPressed: () => context.push('/support'),
@@ -184,12 +189,16 @@ class _KycBody extends StatelessWidget {
     );
   }
 
+  /// Ouvre l'écran de **soumission KYC native** (upload multipart + submit).
   void _startNativeVerification(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const KycSubmitScreen()),
     );
   }
 
+  /// Repli : ouvre la page de vérification web ColiTrip dans le navigateur.
+  /// On ne simule aucune validation et on ne stocke aucun document. Si
+  /// l'ouverture échoue, un dialogue clair renvoie vers le site web.
   Future<void> _verifyOnWeb(BuildContext context) async {
     var opened = false;
     try {
@@ -197,9 +206,13 @@ class _KycBody extends StatelessWidget {
     } catch (_) {
       opened = false;
     }
-    if (!opened && context.mounted) _showVerifyInfo(context);
+    if (!opened && context.mounted) {
+      _showVerifyInfo(context);
+    }
   }
 
+  /// Dialogue de repli : explique que la vérification se fait sur le web ColiTrip
+  /// et affiche l'URL attendue (copiable) si l'ouverture automatique a échoué.
   void _showVerifyInfo(BuildContext context) {
     final s = AppStrings.of(context);
     showDialog<void>(
@@ -211,82 +224,108 @@ class _KycBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(s.kycSubmitOnWeb),
-            const SizedBox(height: ColiTripSpacing.s12),
+            const SizedBox(height: 14),
             Text(
               s.tr('Ouvrez cette adresse dans votre navigateur :',
                   'Open this address in your browser:'),
-              style: ColiTripTypography.bodySmall,
+              style: const TextStyle(
+                  fontSize: 12.5, color: ColiGoTheme.textMuted),
             ),
-            const SizedBox(height: ColiTripSpacing.s4),
-            SelectableText(kycUri.toString(),
-                style: ColiTripTypography.labelMedium
-                    .copyWith(color: ColiTripColors.brandPrimary)),
+            const SizedBox(height: 6),
+            SelectableText(
+              kycUri.toString(),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: ColiGoTheme.primary,
+              ),
+            ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(s.tr('Compris', 'Got it'))),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.tr('Compris', 'Got it')),
+          ),
         ],
       ),
     );
   }
-}
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ColiTripSpacing.s8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
               width: 120,
-              child: Text(label, style: ColiTripTypography.bodySmall)),
-          Expanded(child: Text(value, style: ColiTripTypography.labelLarge)),
-        ],
-      ),
-    );
-  }
+              child: Text(label,
+                  style: const TextStyle(
+                      color: ColiGoTheme.textMuted, fontSize: 13)),
+            ),
+            Expanded(
+              child: Text(value,
+                  style: const TextStyle(
+                      color: ColiGoTheme.textStrong,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      );
 }
 
-/// Étapes de vérification (informatif).
-class _StepsSection extends StatelessWidget {
-  const _StepsSection();
+/// Explication des étapes de vérification (UI informative).
+class _StepsCard extends StatelessWidget {
+  const _StepsCard();
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final steps = <(String, String)>[
+    final steps = <(IconData, String, String)>[
       (
+        LucideIcons.idCard,
         s.tr('Préparez une pièce d’identité', 'Prepare an ID document'),
         s.tr('Carte d’identité, passeport ou permis en cours de validité.',
             'A valid ID card, passport or driver’s license.'),
       ),
       (
+        LucideIcons.upload,
         s.tr('Ajoutez vos documents', 'Add your documents'),
         s.tr('Recto (et verso si besoin) + une photo de vous avec la pièce.',
             'Front (and back if needed) + a photo of you holding the ID.'),
       ),
       (
+        LucideIcons.shieldCheck,
         s.tr('Vérification et validation', 'Review and approval'),
         s.tr('Votre statut se met à jour ici après examen de votre dossier.',
             'Your status updates here once your submission is reviewed.'),
       ),
     ];
 
-    return ColiTripSection(
-      title: s.tr('Comment vérifier votre identité', 'How to verify your identity'),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+        border: Border.all(color: ColiGoTheme.border),
+        boxShadow: ColiGoTheme.cardShadow,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            s.tr('Comment vérifier votre identité', 'How to verify your identity'),
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14.5,
+              color: ColiGoTheme.textStrong,
+            ),
+          ),
+          const SizedBox(height: 14),
           for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) const SizedBox(height: ColiTripSpacing.s16),
+            if (i > 0) const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -294,22 +333,40 @@ class _StepsSection extends StatelessWidget {
                   width: 32,
                   height: 32,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: ColiTripColors.brandPrimarySoft,
-                    shape: BoxShape.circle,
+                  decoration: BoxDecoration(
+                    color: ColiGoTheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text('${i + 1}',
-                      style: ColiTripTypography.labelMedium
-                          .copyWith(color: ColiTripColors.brandPrimary)),
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(
+                      color: ColiGoTheme.primary,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: ColiTripSpacing.s12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(steps[i].$1, style: ColiTripTypography.labelLarge),
+                      Text(
+                        steps[i].$2,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: ColiGoTheme.textStrong,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text(steps[i].$2, style: ColiTripTypography.bodySmall),
+                      Text(
+                        steps[i].$3,
+                        style: const TextStyle(
+                            color: ColiGoTheme.textMuted,
+                            fontSize: 12.5,
+                            height: 1.4),
+                      ),
                     ],
                   ),
                 ),
@@ -318,6 +375,25 @@ class _StepsSection extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ColiGoTheme.surface,
+        borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+        border: Border.all(color: ColiGoTheme.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 }

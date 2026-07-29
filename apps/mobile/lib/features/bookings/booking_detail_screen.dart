@@ -1,62 +1,82 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/booking.dart';
-import '../../shared/status/booking_presentation.dart';
-import '../../shared/status/status_tone.dart';
+import '../../shared/widgets/state_views.dart';
+import '../../shared/widgets/status_chip.dart';
 import '../payments/payment_service.dart';
 import 'widgets/tracking_actions.dart';
 
-/// Détail réservation + suivi (PHASE 91-F) — refonte « Ligne claire ».
-///
-/// Hiérarchie : état → route → **prochaine action** → timeline → paiement →
-/// colis/trajet → participants → codes sécurisés → support. Les **règles métier
-/// sont inchangées** : `_PayNowButton` et [TrackingActions] portent les
-/// autorisations (mêmes conditions que le web) ; les codes ne sont visibles que
-/// par l'expéditeur ; aucun payout n'est présenté comme versé prématurément.
+/// Détail d'une réservation + suivi. **Lecture seule** : aucune action de
+/// paiement, aucun changement de statut (réservé aux phases ultérieures).
 class BookingDetailScreen extends ConsumerWidget {
   const BookingDetailScreen({super.key, required this.bookingId});
 
   final String bookingId;
 
+  /// Étapes du parcours nominal (hors annulation / litige).
+  static const _steps = [
+    'pending',
+    'accepted',
+    'picked_up',
+    'in_transit',
+    'delivered',
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
     final async = ref.watch(bookingDetailProvider(bookingId));
+    final myId = ref.watch(sessionProvider).user?.id;
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+      appBar: AppBar(title: Text('${s.bookings} · ${_shortRef(bookingId)}')),
+      body: async.when(
+        loading: () => const LoadingView(),
+        error: (_, __) => ErrorStateView(
+          message: s.loadError,
+          onRetry: () => ref.invalidate(bookingDetailProvider(bookingId)),
+        ),
+        data: (b) => ListView(
+          padding: const EdgeInsets.all(20),
           children: [
-            ColiTripScreenHeader(
-              title: '${s.bookings} · ${_shortRef(bookingId)}',
-              subtitle: s.tr('Détail & suivi', 'Detail & tracking'),
-              onBack: () => context.pop(),
-            ),
-            Expanded(
-              child: async.when(
-                loading: () => const _DetailSkeleton(),
-                error: (_, __) => ColiTripErrorState(
-                  title: s.loadError,
-                  onRetry: () =>
-                      ref.invalidate(bookingDetailProvider(bookingId)),
-                  retryLabel: s.retry,
-                ),
-                data: (b) => _BookingBody(booking: b),
-              ),
+            _header(context, s, b),
+            const SizedBox(height: 16),
+            _card(child: _tracking(context, s, b)),
+            const SizedBox(height: 12),
+            _card(child: _summary(context, s, b)),
+            if (b.parcel != null) ...[
+              const SizedBox(height: 12),
+              _card(child: _parcel(context, s, b)),
+            ],
+            if (b.trip != null) ...[
+              const SizedBox(height: 12),
+              _card(child: _trip(context, s, b)),
+            ],
+            // Codes de suivi : visibles **uniquement pour l'expéditeur**, qui les
+            // communique au voyageur au bon moment. Le voyageur les saisit (il ne
+            // les voit pas sur son écran).
+            if (myId != null &&
+                b.senderId == myId &&
+                (b.pickupCode ?? b.deliveryCode) != null) ...[
+              const SizedBox(height: 12),
+              _card(child: _codes(context, s, b)),
+            ],
+            const SizedBox(height: 20),
+            _PayNowButton(booking: b),
+            TrackingActions(booking: b),
+            FilledButton.icon(
+              onPressed: () => context.push('/messages/${b.id}'),
+              icon: const Icon(LucideIcons.messageSquare, size: 18),
+              label: Text(s.openConversation),
             ),
           ],
         ),
@@ -64,542 +84,195 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  static String _shortRef(String id) =>
+  String _shortRef(String id) =>
       id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
-}
 
-class _BookingBody extends ConsumerWidget {
-  const _BookingBody({required this.booking});
-
-  final Booking booking;
-
-  static const _inTransit = {'picked_up', 'in_transit', 'in_progress'};
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = AppStrings.of(context);
-    final b = booking;
-    final myId = ref.watch(sessionProvider).user?.id;
-    final isSender = myId != null && b.senderId == myId;
-    final hasCodes = isSender && (b.pickupCode ?? b.deliveryCode) != null;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s16,
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s32,
-      ),
-      children: [
-        // A — état principal.
-        _StatusHero(booking: b),
-        const SizedBox(height: ColiTripSpacing.s24),
-
-        // B — route.
-        ColiTripObjectCard(child: _routeLine(b)),
-        const SizedBox(height: ColiTripSpacing.s24),
-
-        // C — prochaine action (un seul bloc : paiement puis suivi).
-        _PayNowButton(booking: b),
-        TrackingActions(booking: b),
-
-        // D — timeline.
-        ColiTripSection(
-          title: s.tracking,
-          child: _Tracking(booking: b),
-        ),
-        const SizedBox(height: ColiTripSpacing.s24),
-
-        // E — paiement.
-        _PaymentSection(booking: b),
-
-        // F — colis & trajet.
-        if (b.parcel != null) ...[
-          const SizedBox(height: ColiTripSpacing.s24),
-          _ParcelPreview(booking: b),
-        ],
-        if (b.trip != null) ...[
-          const SizedBox(height: ColiTripSpacing.s24),
-          _TripPreview(booking: b),
-        ],
-
-        // G — participants & messagerie.
-        const SizedBox(height: ColiTripSpacing.s24),
-        _Participants(booking: b, myId: myId),
-
-        // H — codes sécurisés (expéditeur uniquement).
-        if (hasCodes) ...[
-          const SizedBox(height: ColiTripSpacing.s24),
-          _CodesSection(booking: b),
-        ],
-
-        // J — support.
-        const SizedBox(height: ColiTripSpacing.s24),
-        ColiTripTertiaryButton(
-          label: s.bookingContactSupport,
-          icon: LucideIcons.headset,
-          onPressed: () => context.push('/support'),
-        ),
-      ],
-    );
-  }
-
-  Widget _routeLine(Booking b) {
-    final p = b.parcel;
-    final t = b.trip;
-    final moving = _inTransit.contains(b.status);
-    return ColiTripRouteLine(
-      orientation: Axis.vertical,
-      points: [
-        ColiTripRoutePoint(
-          label: p?.departureCity ?? t?.departureCity ?? '—',
-          sublabel: p?.departureCountry ?? t?.departureCountry,
-          state: moving ? ColiTripNodeState.done : ColiTripNodeState.active,
-        ),
-        ColiTripRoutePoint(
-          label: p?.arrivalCity ?? t?.arrivalCity ?? '—',
-          sublabel: p?.arrivalCountry ?? t?.arrivalCountry,
-          state: moving ? ColiTripNodeState.active : ColiTripNodeState.future,
-        ),
-      ],
-    );
-  }
-}
-
-/// A — bandeau d'état : référence, statut, statut de paiement (texte).
-class _StatusHero extends StatelessWidget {
-  const _StatusHero({required this.booking});
-
-  final Booking booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
+  Widget _header(BuildContext context, AppStrings s, Booking b) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${s.bookingRef} ${booking.shortRef}',
-                  style: ColiTripTypography.sectionTitle),
-              const SizedBox(height: ColiTripSpacing.s4),
-              Text(s.paymentStatusLabel(booking.paymentStatus),
-                  style: ColiTripTypography.bodySmall),
+              Text('${s.bookingRef} ${b.shortRef}',
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: ColiGoTheme.textStrong)),
+              const SizedBox(height: 4),
+              Text(s.paymentStatusLabel(b.paymentStatus),
+                  style: const TextStyle(
+                      color: ColiGoTheme.textMuted, fontSize: 13)),
             ],
           ),
         ),
-        const SizedBox(width: ColiTripSpacing.s8),
-        ColiTripStatusBadge(
-          label: s.statusLabel(booking.status),
-          tone: statusTone(booking.status),
-        ),
+        StatusChip(status: b.status, label: s.statusLabel(b.status)),
       ],
     );
   }
-}
 
-/// D — timeline : jalons réels, ou bandeau dédié si annulée / en litige.
-class _Tracking extends StatelessWidget {
-  const _Tracking({required this.booking});
-
-  final Booking booking;
-
-  String _title(AppStrings s, BookingMilestone m) => switch (m) {
-        BookingMilestone.created => s.bookingTlCreated,
-        BookingMilestone.paid => s.bookingTlPaid,
-        BookingMilestone.pickedUp => s.bookingTlPickedUp,
-        BookingMilestone.inTransit => s.bookingTlInTransit,
-        BookingMilestone.delivered => s.bookingTlDelivered,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    if (bookingIsBlocked(booking.status)) {
-      final cancelled = booking.status == 'cancelled';
-      return cancelled
-          ? ColiTripBanner.error(s.bookingTrackingBlockedCancelled,
-              title: s.statusLabel(booking.status))
-          : ColiTripBanner.warning(s.bookingTrackingBlockedDisputed,
-              title: s.statusLabel(booking.status));
+  Widget _tracking(BuildContext context, AppStrings s, Booking b) {
+    final status = b.status ?? '';
+    if (status == 'cancelled' || status == 'disputed') {
+      return Row(
+        children: [
+          Icon(
+            status == 'cancelled'
+                ? LucideIcons.circleX
+                : LucideIcons.triangleAlert,
+            color: ColiGoTheme.danger,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              s.statusLabel(status),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w800, color: ColiGoTheme.textStrong),
+            ),
+          ),
+        ],
+      );
     }
-    final steps = bookingTimeline(booking.status, booking.paymentStatus);
-    return ColiTripTimeline(
-      steps: [
-        for (final step in steps)
-          ColiTripTimelineStep(
-            title: _title(s, step.milestone),
-            state: step.state,
+
+    final currentIndex = _steps.indexOf(status);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(s.tracking),
+        const SizedBox(height: 12),
+        for (var i = 0; i < _steps.length; i++)
+          _TimelineRow(
+            label: s.statusLabel(_steps[i]),
+            reached: currentIndex >= 0 && i <= currentIndex,
+            isLast: i == _steps.length - 1,
           ),
       ],
     );
   }
-}
 
-/// E — bloc paiement : montant en vedette + statut + note de sécurité. Aucun
-/// bouton ici (le CTA « Payer » est dans la zone d'action). Ne présente jamais
-/// un versement comme effectué : seul le statut backend est reflété.
-class _PaymentSection extends StatelessWidget {
-  const _PaymentSection({required this.booking});
+  Widget _summary(BuildContext context, AppStrings s, Booking b) {
+    final locale = Localizations.localeOf(context).languageCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(s.bookingSummary),
+        const SizedBox(height: 10),
+        _row(s.amount, Fmt.money(b.priceUsd, b.currency ?? 'USD') ?? '—'),
+        _row(s.paymentStatus, s.paymentStatusLabel(b.paymentStatus)),
+        if (b.travelerPayoutUsd != null)
+          _row(s.travelerPayout,
+              Fmt.money(b.travelerPayoutUsd, b.currency ?? 'USD') ?? '—'),
+        _row(s.tr('Date', 'Date'), Fmt.date(b.createdAt, locale)),
+      ],
+    );
+  }
 
-  final Booking booking;
+  Widget _parcel(BuildContext context, AppStrings s, Booking b) {
+    final p = b.parcel!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(s.parcelSection),
+        const SizedBox(height: 10),
+        if (p.title?.isNotEmpty == true) _row(s.parcelTitle, p.title!),
+        _row(
+          s.tr('Itinéraire', 'Route'),
+          Fmt.route(p.departureCity, p.departureCountry, p.arrivalCity,
+              p.arrivalCountry),
+        ),
+        _row(s.weightKgLabel, Fmt.weightKg(p.weightKg)),
+      ],
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    final b = booking;
-    final currency = b.currency ?? 'USD';
-    final total = _fmt(b.priceUsd);
+  Widget _trip(BuildContext context, AppStrings s, Booking b) {
+    final t = b.trip!;
+    final locale = Localizations.localeOf(context).languageCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(s.tripSection),
+        const SizedBox(height: 10),
+        _row(
+          s.tr('Itinéraire', 'Route'),
+          Fmt.route(t.departureCity, t.departureCountry, t.arrivalCity,
+              t.arrivalCountry),
+        ),
+        _row(s.departureDate, Fmt.date(t.departureDate, locale)),
+        _row(s.availableWeight, Fmt.weightKg(t.availableWeightKg)),
+      ],
+    );
+  }
 
-    return ColiTripSection(
-      title: s.bookingPaymentSection,
-      child: ColiTripFinancialSurface(
-        child: Column(
+  Widget _codes(BuildContext context, AppStrings s, Booking b) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(s.senderCodesTitle),
+        const SizedBox(height: 6),
+        Text(
+          s.senderCodesHint,
+          style: const TextStyle(color: ColiGoTheme.textMuted, fontSize: 12.5),
+        ),
+        const SizedBox(height: 10),
+        if (b.pickupCode != null) _row(s.pickupCode, b.pickupCode!),
+        if (b.deliveryCode != null) _row(s.deliveryCode, b.deliveryCode!),
+      ],
+    );
+  }
+
+  Widget _card({required Widget child}) => Builder(
+        builder: (context) => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: ColiGoTheme.surface,
+            borderRadius: BorderRadius.circular(ColiGoTheme.radiusCard),
+            border: Border.all(color: ColiGoTheme.border),
+          ),
+          child: child,
+        ),
+      );
+
+  Widget _sectionTitle(String text) => Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          color: ColiGoTheme.textStrong,
+          letterSpacing: 0.2,
+        ),
+      );
+
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.bookingPaymentTotal,
-                          style: ColiTripTypography.bodySmall),
-                      const SizedBox(height: ColiTripSpacing.s4),
-                      if (total != null)
-                        ColiTripAmount(
-                          value: total,
-                          currency: currency,
-                          variant: ColiTripAmountVariant.hero,
-                        )
-                      else
-                        const Text('—', style: ColiTripTypography.financialHero),
-                    ],
-                  ),
-                ),
-                ColiTripStatusBadge(
-                  label: s.paymentStatusLabel(b.paymentStatus),
-                  tone: statusTone(b.paymentStatus),
-                ),
-              ],
+            SizedBox(
+              width: 130,
+              child: Text(label,
+                  style: const TextStyle(
+                      color: ColiGoTheme.textMuted, fontSize: 13)),
             ),
-            if (b.travelerPayoutUsd != null) ...[
-              const SizedBox(height: ColiTripSpacing.s12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(s.travelerPayout,
-                        style: ColiTripTypography.bodySmall),
-                  ),
-                  Text(
-                    Fmt.money(b.travelerPayoutUsd, currency) ?? '—',
-                    style: ColiTripTypography.financialInline,
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: ColiTripSpacing.s12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(LucideIcons.shieldCheck,
-                    size: ColiTripIconSizes.inline,
-                    color: ColiTripColors.inkTertiary),
-                const SizedBox(width: ColiTripSpacing.s8),
-                Expanded(
-                  child: Text(s.bookingPaymentSecurityNote,
-                      style: ColiTripTypography.caption),
-                ),
-              ],
+            Expanded(
+              child: Text(value,
+                  style: const TextStyle(
+                      color: ColiGoTheme.textStrong,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  static String? _fmt(double? v) {
-    if (v == null) return null;
-    return v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-  }
-}
-
-/// F — aperçu colis (léger). Ouvre le détail colis si des données existent.
-class _ParcelPreview extends StatelessWidget {
-  const _ParcelPreview({required this.booking});
-
-  final Booking booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    final p = booking.parcel!;
-    return ColiTripSection(
-      title: s.parcelSection,
-      child: Column(
-        children: [
-          _InfoRow(
-            label: s.tr('Itinéraire', 'Route'),
-            value: Fmt.route(p.departureCity, p.departureCountry,
-                p.arrivalCity, p.arrivalCountry),
-          ),
-          _InfoRow(label: s.weightKgLabel, value: Fmt.weightKg(p.weightKg)),
-          const SizedBox(height: ColiTripSpacing.s8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ColiTripTertiaryButton(
-              label: s.bookingViewParcel,
-              icon: LucideIcons.package,
-              onPressed: () => context.push('/parcels/${p.id}', extra: p),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// F — aperçu trajet (léger). Ouvre le détail trajet si des données existent.
-class _TripPreview extends StatelessWidget {
-  const _TripPreview({required this.booking});
-
-  final Booking booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
-    final t = booking.trip!;
-    return ColiTripSection(
-      title: s.tripSection,
-      child: Column(
-        children: [
-          _InfoRow(
-            label: s.tr('Itinéraire', 'Route'),
-            value: Fmt.route(t.departureCity, t.departureCountry,
-                t.arrivalCity, t.arrivalCountry),
-          ),
-          _InfoRow(
-              label: s.departureDate, value: Fmt.date(t.departureDate, locale)),
-          const SizedBox(height: ColiTripSpacing.s8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ColiTripTertiaryButton(
-              label: s.bookingViewTrip,
-              icon: LucideIcons.plane,
-              onPressed: () => context.push('/trips/${t.id}', extra: t),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// G — participants (données déjà autorisées) + accès à la conversation.
-class _Participants extends StatelessWidget {
-  const _Participants({required this.booking, required this.myId});
-
-  final Booking booking;
-  final String? myId;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    final b = booking;
-    final iAmSender = myId != null && b.senderId == myId;
-    final iAmTraveler = myId != null && b.travelerId == myId;
-
-    return ColiTripSection(
-      title: s.bookingParticipants,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _ParticipantRow(
-            role: s.bookingRoleSender,
-            name: b.senderName,
-            you: iAmSender,
-            youLabel: s.bookingRoleYou,
-          ),
-          _ParticipantRow(
-            role: s.bookingRoleTraveler,
-            name: b.travelerName,
-            you: iAmTraveler,
-            youLabel: s.bookingRoleYou,
-          ),
-          const SizedBox(height: ColiTripSpacing.s12),
-          ColiTripSecondaryButton(
-            label: s.bookingSendMessage,
-            icon: LucideIcons.messageSquare,
-            onPressed: () => context.push('/messages/${b.id}'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ParticipantRow extends StatelessWidget {
-  const _ParticipantRow({
-    required this.role,
-    required this.name,
-    required this.you,
-    required this.youLabel,
-  });
-
-  final String role;
-  final String? name;
-  final bool you;
-  final String youLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final display = (name != null && name!.trim().isNotEmpty)
-        ? name!.trim()
-        : '—';
-    final initials = display == '—'
-        ? '?'
-        : display.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0]).join().toUpperCase();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ColiTripSpacing.s8),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: ColiTripColors.surfaceSecondary,
-              shape: BoxShape.circle,
-            ),
-            child: Text(initials,
-                style: ColiTripTypography.labelMedium
-                    .copyWith(color: ColiTripColors.inkSecondary)),
-          ),
-          const SizedBox(width: ColiTripSpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(role, style: ColiTripTypography.caption),
-                Text(
-                  you ? '$display · $youLabel' : display,
-                  style: ColiTripTypography.labelLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// H — codes de suivi (**expéditeur uniquement**). Affichés en clair (règle de
-/// visibilité inchangée) avec copie. Le voyageur ne voit jamais ce bloc.
-class _CodesSection extends StatelessWidget {
-  const _CodesSection({required this.booking});
-
-  final Booking booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    final b = booking;
-    return ColiTripSection(
-      title: s.senderCodesTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s.senderCodesHint, style: ColiTripTypography.bodySmall),
-          const SizedBox(height: ColiTripSpacing.s12),
-          if (b.pickupCode != null)
-            _CodeRow(label: s.pickupCode, code: b.pickupCode!),
-          if (b.deliveryCode != null)
-            _CodeRow(label: s.deliveryCode, code: b.deliveryCode!),
-        ],
-      ),
-    );
-  }
-}
-
-class _CodeRow extends StatelessWidget {
-  const _CodeRow({required this.label, required this.code});
-
-  final String label;
-  final String code;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ColiTripSpacing.s8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: ColiTripTypography.caption),
-                const SizedBox(height: 2),
-                Text(
-                  code,
-                  style: ColiTripTypography.financialInline
-                      .copyWith(letterSpacing: 3),
-                ),
-              ],
-            ),
-          ),
-          ColiTripIconButton(
-            icon: LucideIcons.copy,
-            semanticLabel: s.bookingCodeCopy,
-            onPressed: () {
-              // Copie best-effort ; la confirmation s'affiche immédiatement.
-              unawaited(Clipboard.setData(ClipboardData(text: code)));
-              showColiTripSnack(context, s.bookingCodeCopied);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Ligne label / valeur (aperçus colis / trajet).
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ColiTripSpacing.s8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(label, style: ColiTripTypography.bodySmall),
-          ),
-          Expanded(child: Text(value, style: ColiTripTypography.labelLarge)),
-        ],
-      ),
-    );
-  }
+      );
 }
 
 /// Bouton « Payer maintenant » — visible **uniquement** pour l'expéditeur d'une
 /// réservation **acceptée et non encore payée**. Ouvre Stripe Checkout hébergé
-/// (URL backend) via le navigateur ; aucune donnée de carte dans l'app. Le
-/// retour est traité par le deep link `coligo://payment/success`.
-/// **Logique inchangée** ; seul le rendu est passé au design system.
+/// (URL renvoyée par le backend) via le navigateur ; aucune donnée de carte
+/// n'est saisie dans l'app. Le retour est traité par le deep link
+/// `coligo://payment/success` (voir PaymentDeepLinkListener).
 class _PayNowButton extends ConsumerStatefulWidget {
   const _PayNowButton({required this.booking});
 
@@ -630,45 +303,44 @@ class _PayNowButtonState extends ConsumerState<_PayNowButton> {
       if (session.paid) {
         ref.invalidate(bookingDetailProvider(widget.booking.id));
         ref.invalidate(myBookingsProvider);
-        showColiTripSnack(
-          context,
+        _snack(
           s.tr('Cette réservation est déjà payée.',
               'This booking is already paid.'),
-          tone: ColiTripTone.success,
+          success: true,
         );
         return;
       }
 
       final url = session.url;
       if (url == null || url.isEmpty) {
-        showColiTripSnack(
-            context,
-            s.tr('Impossible d’ouvrir le paiement pour le moment.',
-                'Could not open payment right now.'),
-            tone: ColiTripTone.danger);
+        _snack(s.tr('Impossible d’ouvrir le paiement pour le moment.',
+            'Could not open payment right now.'));
         return;
       }
 
       final opened =
           await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        showColiTripSnack(
-            context,
-            s.tr('Impossible d’ouvrir le paiement pour le moment.',
-                'Could not open payment right now.'),
-            tone: ColiTripTone.danger);
+        _snack(s.tr('Impossible d’ouvrir le paiement pour le moment.',
+            'Could not open payment right now.'));
       }
     } on ApiException catch (e) {
-      if (mounted) showColiTripSnack(context, e.message, tone: ColiTripTone.danger);
+      _snack(e.message);
     } catch (_) {
-      if (mounted) {
-        showColiTripSnack(
-            context, s.tr('Une erreur est survenue.', 'Something went wrong.'),
-            tone: ColiTripTone.danger);
-      }
+      _snack(s.tr('Une erreur est survenue.', 'Something went wrong.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _snack(String message, {bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: success ? ColiGoTheme.success : null,
+      ));
   }
 
   @override
@@ -679,55 +351,89 @@ class _PayNowButtonState extends ConsumerState<_PayNowButton> {
     final isSender = myId != null && b.senderId == myId;
     final payable = b.status == 'accepted' && _isPayable(b.paymentStatus);
 
+    // Jamais pour le voyageur, ni pour une réservation non acceptée ou payée.
     if (!isSender || !payable) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: ColiTripSpacing.s12),
-      child: ColiTripPrimaryButton(
-        label: s.tr('Payer maintenant', 'Pay now'),
-        icon: LucideIcons.creditCard,
-        loading: _loading,
-        onPressed: _pay,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: FilledButton.icon(
+        onPressed: _loading ? null : _pay,
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+        icon: _loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Icon(LucideIcons.creditCard, size: 18),
+        label: Text(
+          _loading
+              ? s.tr('Ouverture du paiement…', 'Opening payment…')
+              : s.tr('Payer maintenant', 'Pay now'),
+        ),
       ),
     );
   }
 }
 
-/// Squelette structuré du détail pendant le chargement.
-class _DetailSkeleton extends StatelessWidget {
-  const _DetailSkeleton();
+/// Ligne de timeline : pastille + trait vertical, colorée si l'étape est atteinte.
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({
+    required this.label,
+    required this.reached,
+    required this.isLast,
+  });
+
+  final String label;
+  final bool reached;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s16,
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s24,
-      ),
-      children: const [
-        ColiTripSkeleton(width: 180, height: 22),
-        SizedBox(height: ColiTripSpacing.s24),
-        ColiTripObjectCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final color = reached ? ColiGoTheme.primary : ColiGoTheme.border;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
             children: [
-              ColiTripSkeleton(height: 12),
-              SizedBox(height: ColiTripSpacing.s8),
-              ColiTripSkeleton(width: 200, height: 12),
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: reached ? ColiGoTheme.primary : ColiGoTheme.surface,
+                  border: Border.all(color: color, width: 2),
+                  shape: BoxShape.circle,
+                ),
+                child: reached
+                    ? const Icon(LucideIcons.check,
+                        size: 10, color: Colors.white)
+                    : null,
+              ),
+              if (!isLast)
+                Expanded(
+                  child: Container(width: 2, color: color),
+                ),
             ],
           ),
-        ),
-        SizedBox(height: ColiTripSpacing.s24),
-        ColiTripSkeleton(height: 44, radius: ColiTripRadius.pill),
-        SizedBox(height: ColiTripSpacing.s24),
-        ColiTripSkeleton(width: 120, height: 14),
-        SizedBox(height: ColiTripSpacing.s16),
-        ColiTripSkeleton(height: 12),
-        SizedBox(height: ColiTripSpacing.s8),
-        ColiTripSkeleton(height: 12),
-      ],
+          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: reached ? FontWeight.w700 : FontWeight.w500,
+                color:
+                    reached ? ColiGoTheme.textStrong : ColiGoTheme.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

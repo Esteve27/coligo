@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/parcel.dart';
@@ -238,185 +237,75 @@ class _SendersScreenState extends ConsumerState<SendersScreen> {
     final parcels = ref.watch(marketplaceParcelsProvider);
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          ColiTripScreenHeader(
-            title: s.findSenders,
-            subtitle: s.sendersSubtitle,
-          ),
-          Expanded(
+      body: Column(children: [
+        ColigoPremiumHeader(
+          kind: ColigoHeaderKind.marketplace,
+          title: s.findSenders,
+          subtitle: s.tr('Colis compatibles avec vos trajets.',
+              'Parcels matching your trips.'),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(marketplaceParcelsProvider.future),
             child: parcels.when(
-              loading: () => const _MarketplaceParcelSkeleton(),
-              error: (_, __) => ColiTripErrorState(
-                title: s.loadError,
-                onRetry: () => ref.invalidate(marketplaceParcelsProvider),
-                retryLabel: s.retry,
-              ),
-              data: (all) {
-                // Filtrage **client** inchangé (données déjà chargées ;
-                // aucun appel réseau supplémentaire).
-                final filtered = all
-                    .where((p) => _matches(p.departureCountry, _departure))
-                    .where((p) => _matches(p.arrivalCountry, _arrival))
-                    .toList();
-                return Column(
-                  children: [
-                    _MarketplaceCountryFilter(
-                      departures: _distinct(all.map((p) => p.departureCountry)),
-                      arrivals: _distinct(all.map((p) => p.arrivalCountry)),
-                      departure: _departure,
-                      arrival: _arrival,
-                      onDeparture: (v) => setState(() => _departure = v),
-                      onArrival: (v) => setState(() => _arrival = v),
-                    ),
-                    Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: () =>
-                            ref.refresh(marketplaceParcelsProvider.future),
-                        child: filtered.isEmpty
-                            ? ListView(
-                                children: [
-                                  SizedBox(
-                                    height:
-                                        MediaQuery.sizeOf(context).height * 0.5,
-                                    child: ColiTripEmptyState(
-                                      icon: LucideIcons.package,
-                                      title: s.noSendersTitle,
-                                      message: s.noSendersSubtitle,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : ListView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  ColiTripSpacing.screenHMargin,
-                                  ColiTripSpacing.s8,
-                                  ColiTripSpacing.screenHMargin,
-                                  ColiTripSpacing.s24,
-                                ),
-                                children: [
-                                  // Côté voyageur : la réservation est initiée
-                                  // par l'expéditeur (comportement inchangé).
-                                  ColiTripBanner.info(
-                                      s.bookingUnavailableForTraveler),
-                                  const SizedBox(height: ColiTripSpacing.s16),
-                                  ...filtered.map((p) => ParcelCard(
-                                        parcel: p,
-                                        onTap: () => context.push(
-                                          '/parcels/${p.id}',
-                                          extra: p,
-                                        ),
-                                      )),
-                                ],
-                              ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+          loading: () => const LoadingView(),
+          error: (_, __) => ErrorStateView(
+            message: s.loadError,
+            onRetry: () => ref.invalidate(marketplaceParcelsProvider),
           ),
-        ]),
-      ),
-    );
-  }
-}
-
-/// Filtre pays « Ligne claire » (marketplace colis) — deux listes déroulantes
-/// stylées par le thème global. Filtrage **client** ; « Tous » = sans filtre.
-class _MarketplaceCountryFilter extends StatelessWidget {
-  const _MarketplaceCountryFilter({
-    required this.departures,
-    required this.arrivals,
-    required this.departure,
-    required this.arrival,
-    required this.onDeparture,
-    required this.onArrival,
-  });
-
-  final List<String> departures;
-  final List<String> arrivals;
-  final String? departure;
-  final String? arrival;
-  final ValueChanged<String?> onDeparture;
-  final ValueChanged<String?> onArrival;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s4,
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s8,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _Dropdown(
-              label: s.filterFrom,
-              value: departure,
-              options: departures,
-              allLabel: s.filterAll,
-              onChanged: onDeparture,
-            ),
-          ),
-          const SizedBox(width: ColiTripSpacing.s12),
-          Expanded(
-            child: _Dropdown(
-              label: s.filterTo,
-              value: arrival,
-              options: arrivals,
-              allLabel: s.filterAll,
-              onChanged: onArrival,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Squelette de la marketplace colis pendant le chargement.
-class _MarketplaceParcelSkeleton extends StatelessWidget {
-  const _MarketplaceParcelSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s16,
-        ColiTripSpacing.screenHMargin,
-        ColiTripSpacing.s24,
-      ),
-      children: List.generate(
-        4,
-        (_) => const Padding(
-          padding: EdgeInsets.only(bottom: ColiTripSpacing.s12),
-          child: ColiTripObjectCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          data: (all) {
+            final filtered = all
+                .where((p) => _matches(p.departureCountry, _departure))
+                .where((p) => _matches(p.arrivalCountry, _arrival))
+                .toList();
+            return Column(
               children: [
-                Row(
-                  children: [
-                    Expanded(child: ColiTripSkeleton(height: 14)),
-                    SizedBox(width: ColiTripSpacing.s12),
-                    ColiTripSkeleton(width: 64, height: 20),
-                  ],
+                _CountryFilterBar(
+                  departures: _distinct(all.map((p) => p.departureCountry)),
+                  arrivals: _distinct(all.map((p) => p.arrivalCountry)),
+                  departure: _departure,
+                  arrival: _arrival,
+                  onDeparture: (v) => setState(() => _departure = v),
+                  onArrival: (v) => setState(() => _arrival = v),
                 ),
-                SizedBox(height: ColiTripSpacing.s16),
-                ColiTripSkeleton(height: 12),
-                SizedBox(height: ColiTripSpacing.s8),
-                ColiTripSkeleton(width: 160, height: 12),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? RefreshableCenter(
+                          child: EmptyStateView(
+                            icon: LucideIcons.package,
+                            title: s.noSendersTitle,
+                            subtitle: s.noSendersSubtitle,
+                            hint: s.tr(
+                                'Ajustez les filtres pays, ou publiez un trajet pour recevoir des demandes.',
+                                'Adjust the country filters, or publish a trip to receive requests.'),
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: ColigoInfoBanner(
+                                text: s.bookingUnavailableForTraveler,
+                              ),
+                            ),
+                            ...filtered.map((p) => ParcelCard(
+                                  parcel: p,
+                                  onTap: () => context.push(
+                                    '/parcels/${p.id}',
+                                    extra: p,
+                                  ),
+                                )),
+                          ],
+                        ),
+                ),
               ],
+            );
+          },
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
 }

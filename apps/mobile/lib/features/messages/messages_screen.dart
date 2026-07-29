@@ -4,13 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
+import '../../app/theme.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/conversation.dart';
+import '../../shared/ui/coligo_ui.dart';
+import '../../shared/widgets/state_views.dart';
 
-/// Messages (PHASE 91-G) — liste légère des conversations (une par réservation).
-/// `GET /messaging/conversations`. Aucune recherche/filtre ajoutés.
+/// Messages — liste des conversations (une par réservation).
+/// `GET /messaging/conversations`. Réf. web `/messages`.
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
 
@@ -20,65 +22,54 @@ class MessagesScreen extends ConsumerWidget {
     final conversations = ref.watch(conversationsProvider);
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ColiTripScreenHeader(
-              title: s.navMessages,
-              subtitle: s.tr('Vos échanges liés aux réservations.',
-                  'Your booking-related conversations.'),
-            ),
-            Expanded(
+      body: Column(
+        children: [
+          ColigoPremiumHeader(
+            kind: ColigoHeaderKind.list,
+            title: s.navMessages,
+            subtitle: s.tr('Vos échanges liés aux réservations.',
+                'Your booking-related conversations.'),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(conversationsProvider.future),
               child: conversations.when(
-                loading: () => const _MsgSkeleton(),
-                error: (_, __) => ColiTripErrorState(
-                  title: s.loadError,
+                loading: () => const LoadingView(),
+                error: (_, __) => ErrorStateView(
+                  message: s.loadError,
                   onRetry: () => ref.invalidate(conversationsProvider),
-                  retryLabel: s.retry,
                 ),
                 data: (items) {
                   if (items.isEmpty) {
-                    return RefreshIndicator(
-                      onRefresh: () => ref.refresh(conversationsProvider.future),
-                      child: ListView(
-                        children: [
-                          SizedBox(
-                            height: MediaQuery.sizeOf(context).height * 0.6,
-                            child: ColiTripEmptyState(
-                              icon: LucideIcons.messagesSquare,
-                              title: s.noConversationsTitle,
-                              message: s.noConversationsSubtitle,
-                            ),
-                          ),
-                        ],
+                    return RefreshableCenter(
+                      child: EmptyStateView(
+                        icon: LucideIcons.messagesSquare,
+                        title: s.noConversationsTitle,
+                        subtitle: s.noConversationsSubtitle,
+                        hint: s.tr(
+                            'Une conversation s’ouvre automatiquement dès qu’une réservation lie un expéditeur et un voyageur.',
+                            'A conversation opens automatically once a booking links a sender and a traveler.'),
                       ),
                     );
                   }
-                  return RefreshIndicator(
-                    onRefresh: () => ref.refresh(conversationsProvider.future),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: ColiTripSpacing.s8),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const Divider(
-                          height: 1, color: ColiTripColors.borderSubtle),
-                      itemBuilder: (_, i) => _ConversationRow(conversation: items[i]),
-                    ),
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) =>
+                        _ConversationCard(conversation: items[i]),
                   );
                 },
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ConversationRow extends StatelessWidget {
-  const _ConversationRow({required this.conversation});
+class _ConversationCard extends StatelessWidget {
+  const _ConversationCard({required this.conversation});
 
   final Conversation conversation;
 
@@ -90,112 +81,96 @@ class _ConversationRow extends StatelessWidget {
         '${s.bookingRef} ${_shortRef(conversation.bookingId)}';
     final preview = conversation.lastMessage ?? s.noMessagesYet;
     final unread = conversation.unreadCount;
-    final initials = _initials(title);
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => context.push('/messages/${conversation.bookingId}',
-            extra: conversation),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ColiTripSpacing.screenHMargin,
-            vertical: ColiTripSpacing.s12,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: ColiTripColors.brandPrimarySoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(initials,
-                    style: ColiTripTypography.labelMedium
-                        .copyWith(color: ColiTripColors.brandPrimary)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ColigoSectionCard(
+        padding: const EdgeInsets.all(14),
+        onTap: () => context.push(
+          '/messages/${conversation.bookingId}',
+          extra: conversation,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: ColiGoTheme.tintBlue,
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(width: ColiTripSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: unread > 0
-                            ? ColiTripTypography.cardTitle
-                            : ColiTripTypography.cardTitle
-                                .copyWith(fontWeight: FontWeight.w500)),
-                    const SizedBox(height: 2),
-                    Text(preview,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ColiTripTypography.bodySmall.copyWith(
-                          color: unread > 0
-                              ? ColiTripColors.inkPrimary
-                              : ColiTripColors.inkSecondary,
-                        )),
-                  ],
-                ),
-              ),
-              const SizedBox(width: ColiTripSpacing.s8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: const Icon(LucideIcons.user, color: ColiGoTheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(Fmt.date(conversation.lastMessageAt, locale),
-                      style: ColiTripTypography.caption),
-                  const SizedBox(height: 6),
-                  if (unread > 0) ColiTripUnreadDot(count: unread),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight:
+                          unread > 0 ? FontWeight.w900 : FontWeight.w800,
+                      color: ColiGoTheme.textStrong,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    preview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: unread > 0
+                          ? ColiGoTheme.textStrong
+                          : ColiGoTheme.textMuted,
+                      fontSize: 13,
+                      fontWeight:
+                          unread > 0 ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
                 ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  static String _shortRef(String id) =>
-      id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
-
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => p[0]).join().toUpperCase();
-  }
-}
-
-class _MsgSkeleton extends StatelessWidget {
-  const _MsgSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(ColiTripSpacing.screenHMargin),
-      children: List.generate(
-        6,
-        (_) => const Padding(
-          padding: EdgeInsets.symmetric(vertical: ColiTripSpacing.s12),
-          child: Row(
-            children: [
-              ColiTripSkeleton(width: 44, height: 44, radius: 22),
-              SizedBox(width: ColiTripSpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ColiTripSkeleton(height: 12),
-                    SizedBox(height: ColiTripSpacing.s8),
-                    ColiTripSkeleton(width: 180, height: 10),
-                  ],
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  Fmt.date(conversation.lastMessageAt, locale),
+                  style: const TextStyle(
+                      color: ColiGoTheme.textMuted, fontSize: 11),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 6),
+                if (unread > 0)
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    constraints:
+                        const BoxConstraints(minWidth: 22, minHeight: 22),
+                    decoration: const BoxDecoration(
+                      color: ColiGoTheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$unread',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
+
+  String _shortRef(String id) =>
+      id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
 }

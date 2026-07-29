@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
+import '../../app/theme.dart';
 import '../../shared/i18n/app_strings.dart';
+import '../../shared/ui/coligo_ui.dart';
 
-/// Compte (PHASE 91-G) — refonte « Ligne claire ». **Un seul espace** (jamais
-/// « espace voyageur/expéditeur »). En-tête profil sobre (aucun dégradé) puis
-/// listes légères groupées par section ; déconnexion isolée et destructive.
+/// Compte — **un seul espace** (jamais « espace voyageur/expéditeur »).
+/// En-tête profil dégradé + sections groupées (Compte · Activité · Aide).
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
@@ -18,179 +18,213 @@ class AccountScreen extends ConsumerWidget {
     final s = AppStrings.of(context);
     final user = ref.watch(sessionProvider).user;
     final verified = user?.isKycVerified ?? false;
-    final name = (user?.displayName.trim().isNotEmpty == true)
-        ? user!.displayName.trim()
-        : s.coligoMember;
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            ColiTripSpacing.screenHMargin,
-            ColiTripSpacing.s16,
-            ColiTripSpacing.screenHMargin,
-            ColiTripSpacing.s32,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _ProfileHeader(
+            name: user?.displayName.isNotEmpty == true
+                ? user!.displayName
+                : s.coligoMember,
+            email: user?.email ?? '',
+            phone: user?.phone,
+            verified: verified,
           ),
-          children: [
-            // A — profil.
-            _ProfileHeader(name: name, email: user?.email ?? '', verified: verified),
-            const SizedBox(height: ColiTripSpacing.s24),
-
-            // B — compte & identité.
-            ColiTripSection(
-              title: s.tr('Compte', 'Account'),
-              child: _Group([
-                _navItem(LucideIcons.userPen, s.editInfo,
-                    () => context.push('/account/edit')),
-                _navItem(LucideIcons.shieldCheck, s.verifyIdentity,
-                    () => context.push('/kyc')),
-              ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ColigoSectionTitle(s.tr('Compte', 'Account')),
+                _Group([
+                  _Item(LucideIcons.userPen, s.editInfo, () => context.push('/account/edit')),
+                  _Item(LucideIcons.shieldCheck, s.verifyIdentity, () => context.push('/kyc')),
+                ]),
+                const SizedBox(height: 22),
+                ColigoSectionTitle(s.tr('Activité', 'Activity')),
+                _Group([
+                  _Item(LucideIcons.calendarCheck, s.bookings, () => context.push('/bookings')),
+                  _Item(LucideIcons.wallet, s.wallet, () => context.push('/wallet')),
+                  _Item(LucideIcons.bell, s.notifications, () => context.push('/notifications')),
+                ]),
+                const SizedBox(height: 22),
+                ColigoSectionTitle(s.tr('Aide & infos', 'Help & info')),
+                _Group([
+                  _Item(LucideIcons.lifeBuoy, s.support, () => context.push('/support')),
+                  _Item(LucideIcons.scale, s.legal, () => context.push('/legal')),
+                ]),
+                const SizedBox(height: 24),
+                ColigoSecondaryButton(
+                  label: s.logout,
+                  icon: LucideIcons.logOut,
+                  danger: true,
+                  onPressed: () async {
+                    await ref.read(sessionProvider.notifier).logout();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: ColiTripSpacing.s24),
-
-            // C/D — activité & communication.
-            ColiTripSection(
-              title: s.tr('Activité', 'Activity'),
-              child: _Group([
-                _navItem(LucideIcons.calendarCheck, s.bookings,
-                    () => context.push('/bookings')),
-                _navItem(LucideIcons.wallet, s.wallet,
-                    () => context.push('/wallet')),
-                _navItem(LucideIcons.bell, s.notifications,
-                    () => context.push('/notifications')),
-              ]),
-            ),
-            const SizedBox(height: ColiTripSpacing.s24),
-
-            // E/F — aide & légal.
-            ColiTripSection(
-              title: s.tr('Aide & infos', 'Help & info'),
-              child: _Group([
-                _navItem(LucideIcons.lifeBuoy, s.support,
-                    () => context.push('/support')),
-                _navItem(LucideIcons.scale, s.legal, () => context.push('/legal')),
-              ]),
-            ),
-            const SizedBox(height: ColiTripSpacing.s32),
-
-            // G — déconnexion (isolée, destructive).
-            ColiTripDangerButton(
-              label: s.logout,
-              icon: LucideIcons.logOut,
-              onPressed: () async {
-                await ref.read(sessionProvider.notifier).logout();
-                if (context.mounted) context.go('/login');
-              },
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
-
-  _NavItem _navItem(IconData icon, String label, VoidCallback onTap) =>
-      _NavItem(icon: icon, label: label, onTap: onTap);
 }
 
-/// En-tête profil : avatar (initiales), nom, email, statut KYC, accès Modifier.
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.name,
     required this.email,
     required this.verified,
+    this.phone,
   });
 
   final String name;
   final String email;
+  final String? phone;
   final bool verified;
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final initials = _initials(name);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: ColiGoTheme.headerGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+        child: Stack(
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: ColiTripColors.brandPrimarySoft,
-                shape: BoxShape.circle,
+            Positioned(right: -36, top: -30, child: _bubble(136)),
+            Positioned(left: -30, bottom: -44, child: _bubble(110)),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                22,
+                MediaQuery.of(context).padding.top + 26,
+                22,
+                26,
               ),
-              child: Text(initials,
-                  style: ColiTripTypography.sectionTitle
-                      .copyWith(color: ColiTripColors.brandPrimary)),
-            ),
-            const SizedBox(width: ColiTripSpacing.s16),
-            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(name,
-                      style: ColiTripTypography.sectionTitle,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 62,
+                height: 62,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.20),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
+                ),
+                child: const Icon(LucideIcons.user, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  if (email.isNotEmpty)
-                    Text(email,
-                        style: ColiTripTypography.bodySmall,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (email.isNotEmpty)
+                      Text(
+                        email,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 13,
+                        ),
+                      ),
+                    if (phone?.isNotEmpty == true)
+                      Text(
+                        phone!,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 13,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  verified ? LucideIcons.shieldCheck : LucideIcons.shieldAlert,
+                  color: Colors.white,
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  verified ? s.identityVerified : s.identityNotVerified,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: ColiTripSpacing.s12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: ColiTripStatusBadge(
-              label: verified ? s.identityVerified : s.identityNotVerified,
-              tone: verified ? ColiTripTone.success : ColiTripTone.neutral,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => p[0]).join().toUpperCase();
-  }
+  Widget _bubble(double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      );
 }
 
-/// Groupe de lignes de navigation, séparées par des filets discrets (surface
-/// blanche unique — pas une carte par ligne).
+/// Carte-groupe : plusieurs tuiles séparées par des filets.
 class _Group extends StatelessWidget {
   const _Group(this.items);
-
-  final List<_NavItem> items;
+  final List<_Item> items;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: ColiTripColors.surfacePrimary,
-        borderRadius: ColiTripRadius.cardAll,
-        border: ColiTripBorders.allSubtle,
-      ),
+    return ColigoSectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                  height: 1, indent: 56, color: ColiTripColors.borderSubtle),
-            items[i],
+            ColigoListTileCard(
+              icon: items[i].icon,
+              label: items[i].label,
+              onTap: items[i].onTap,
+            ),
+            if (i != items.length - 1)
+              const Divider(height: 1, indent: 54, color: ColiGoTheme.border),
           ],
         ],
       ),
@@ -198,32 +232,9 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem(
-      {required this.icon, required this.label, required this.onTap});
-
+class _Item {
+  const _Item(this.icon, this.label, this.onTap);
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColiTripListItem(
-      title: label,
-      onTap: onTap,
-      leading: Container(
-        width: 36,
-        height: 36,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: ColiTripColors.surfaceSecondary,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon,
-            size: ColiTripIconSizes.inline, color: ColiTripColors.inkSecondary),
-      ),
-      trailing: const Icon(LucideIcons.chevronRight,
-          size: ColiTripIconSizes.inline, color: ColiTripColors.inkTertiary),
-    );
-  }
 }

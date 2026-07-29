@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../core/network/api_exception.dart';
-import '../../shared/design_system/colitrip_design_system.dart';
 import '../../shared/format/formatters.dart';
 import '../../shared/i18n/app_strings.dart';
 import '../../shared/models/message.dart';
+import '../../shared/widgets/state_views.dart';
 
-/// Conversation d'une réservation (PHASE 91-G) — lecture **et** écriture.
-/// `GET /messaging/bookings/:id/messages` + `POST .../messages`. Logique,
-/// provider, ordre chronologique et anti double-envoi **inchangés**.
+/// Conversation d'une réservation — lecture **et** écriture.
+/// `GET /messaging/bookings/:id/messages` (marque lu serveur) +
+/// `POST /messaging/bookings/:id/messages`.
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.bookingId, this.title});
 
@@ -48,16 +47,22 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       ref.invalidate(conversationMessagesProvider(widget.bookingId));
       ref.invalidate(conversationsProvider);
     } on ApiException catch (e) {
-      if (mounted) showColiTripSnack(context, e.message, tone: ColiTripTone.danger);
+      _showError(e.message);
     } catch (_) {
-      if (mounted) {
-        showColiTripSnack(context,
-            s.tr('Une erreur est survenue.', 'Something went wrong.'),
-            tone: ColiTripTone.danger);
-      }
+      _showError(s.tr('Une erreur est survenue.', 'Something went wrong.'));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        backgroundColor: ColiGoTheme.danger,
+      ));
   }
 
   void _scrollToBottom() {
@@ -76,55 +81,49 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final async = ref.watch(conversationMessagesProvider(widget.bookingId));
 
     return Scaffold(
-      backgroundColor: ColiTripColors.appBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ColiTripScreenHeader(
-              title: widget.title ?? s.conversation,
-              subtitle: s.tr('Échange lié à la réservation', 'Booking conversation'),
-              onBack: () => context.pop(),
-            ),
-            Expanded(
-              child: async.when(
-                loading: () => const ColiTripLoader(),
-                error: (_, __) => ColiTripErrorState(
-                  title: s.loadError,
-                  onRetry: () => ref
-                      .invalidate(conversationMessagesProvider(widget.bookingId)),
-                  retryLabel: s.retry,
-                ),
-                data: (messages) {
-                  if (messages.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(ColiTripSpacing.s32),
-                        child: Text(s.noMessagesYet,
-                            textAlign: TextAlign.center,
-                            style: ColiTripTypography.bodyMedium),
-                      ),
-                    );
-                  }
-                  _scrollToBottom();
-                  return ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.all(ColiTripSpacing.s16),
-                    itemCount: messages.length,
-                    itemBuilder: (_, i) => _Bubble(
-                        message: messages[i], mine: messages[i].isMine(myId)),
-                  );
-                },
+      appBar: AppBar(title: Text(widget.title ?? s.conversation)),
+      body: Column(
+        children: [
+          Expanded(
+            child: async.when(
+              loading: () => const LoadingView(),
+              error: (_, __) => ErrorStateView(
+                message: s.loadError,
+                onRetry: () => ref
+                    .invalidate(conversationMessagesProvider(widget.bookingId)),
               ),
+              data: (messages) {
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Text(
+                        s.noMessagesYet,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: ColiGoTheme.textMuted, fontSize: 14),
+                      ),
+                    ),
+                  );
+                }
+                _scrollToBottom();
+                return ListView.builder(
+                  controller: _scroll,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: messages.length,
+                  itemBuilder: (_, i) =>
+                      _Bubble(message: messages[i], mine: messages[i].isMine(myId)),
+                );
+              },
             ),
-            _Composer(
-              controller: _input,
-              sending: _sending,
-              hint: s.messageHint,
-              onSend: _send,
-            ),
-          ],
-        ),
+          ),
+          _Composer(
+            controller: _input,
+            sending: _sending,
+            hint: s.messageHint,
+            onSend: _send,
+          ),
+        ],
       ),
     );
   }
@@ -139,37 +138,38 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).languageCode;
-    final bg = mine ? ColiTripColors.brandPrimary : ColiTripColors.surfacePrimary;
-    final fg = mine ? ColiTripColors.inkInverse : ColiTripColors.inkPrimary;
-    final timeColor =
-        mine ? ColiTripColors.inkInverse : ColiTripColors.inkTertiary;
+    final bg = mine ? ColiGoTheme.primary : ColiGoTheme.surface;
+    final fg = mine ? Colors.white : ColiGoTheme.textStrong;
 
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: ColiTripSpacing.s12),
-        padding: const EdgeInsets.symmetric(
-            horizontal: ColiTripSpacing.s16, vertical: ColiTripSpacing.s12),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: ColiTripRadius.lgAll,
-          border:
-              mine ? null : const Border.fromBorderSide(ColiTripBorders.subtle),
+          borderRadius: BorderRadius.circular(16),
+          border: mine ? null : Border.all(color: ColiGoTheme.border),
         ),
         child: Column(
           crossAxisAlignment:
               mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            Text(message.content ?? '',
-                style: ColiTripTypography.bodyLarge.copyWith(color: fg)),
+            Text(
+              message.content ?? '',
+              style: TextStyle(color: fg, fontSize: 14, height: 1.3),
+            ),
             const SizedBox(height: 4),
-            Text(Fmt.date(message.createdAt, locale),
-                style: ColiTripTypography.caption.copyWith(
-                    color: mine
-                        ? timeColor.withValues(alpha: 0.8)
-                        : timeColor)),
+            Text(
+              Fmt.date(message.createdAt, locale),
+              style: TextStyle(
+                color: mine ? Colors.white70 : ColiGoTheme.textMuted,
+                fontSize: 10,
+              ),
+            ),
           ],
         ),
       ),
@@ -177,7 +177,6 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// Champ d'envoi fixe (SafeArea, filet supérieur).
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
@@ -193,50 +192,46 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: ColiTripColors.surfacePrimary,
-        border: Border(top: ColiTripBorders.subtle),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ColiTripSpacing.s12,
-              ColiTripSpacing.s8, ColiTripSpacing.s12, ColiTripSpacing.s8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => onSend(),
-                  style: ColiTripTypography.bodyLarge,
-                  decoration: InputDecoration(hintText: hint, isDense: true),
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        decoration: const BoxDecoration(
+          color: ColiGoTheme.surface,
+          border: Border(top: BorderSide(color: ColiGoTheme.border)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controller,
+                minLines: 1,
+                maxLines: 4,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                decoration: InputDecoration(
+                  hintText: hint,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
               ),
-              const SizedBox(width: ColiTripSpacing.s8),
-              SizedBox(
-                width: ColiTripControlSizes.touchMin,
-                height: ColiTripControlSizes.touchMin,
-                child: sending
-                    ? const Padding(
-                        padding: EdgeInsets.all(ColiTripSpacing.s12),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        ),
-                      )
-                    : IconButton.filled(
-                        onPressed: onSend,
-                        icon: const Icon(LucideIcons.send, size: 18),
-                      ),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            sending
+                ? const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : IconButton.filled(
+                    onPressed: onSend,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+          ],
         ),
       ),
     );

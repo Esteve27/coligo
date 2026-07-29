@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +25,6 @@ import '../features/wallet/wallet_screen.dart';
 import '../shared/models/conversation.dart';
 import '../shared/models/parcel.dart';
 import '../shared/models/trip.dart';
-import '../shared/design_system/gallery/colitrip_gallery.dart';
 import 'main_shell.dart';
 import 'providers.dart';
 import 'theme.dart';
@@ -45,9 +43,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
       final location = state.matchedLocation;
-      // Galerie interne du design system : accessible sans session, en debug
-      // uniquement (la route n'existe pas en release — voir plus bas).
-      if (kDebugMode && location == '/__ds') return null;
       final atAuth = location == '/login' || location == '/register';
 
       if (session.status == SessionStatus.unknown) {
@@ -128,13 +123,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           trip: state.extra is Trip ? state.extra as Trip : null,
         ),
       ),
-      // Galerie interne du design system ColiTrip — **debug uniquement**.
-      // Absente du build release ; non liée à la navigation de production.
-      if (kDebugMode)
-        GoRoute(
-          path: '/__ds',
-          builder: (_, __) => const ColiTripGalleryScreen(),
-        ),
     ],
   );
 });

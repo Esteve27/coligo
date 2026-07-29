@@ -10,25 +10,27 @@ import 'package:flutter/material.dart';
 class ColiGoTheme {
   ColiGoTheme._();
 
-  // --- Couleurs (alignées sur les tokens web) ---
-  static const Color primary = Color(0xFF0B63D6); // bleu principal
-  static const Color primaryDark = Color(0xFF0A4FB0);
-  static const Color secondary = Color(0xFF06B6D4); // cyan
-  static const Color accent = Color(0xFFFF8F00); // ambre (web --accent)
-  static const Color scaffoldBg = Color(0xFFEFF5FD);
+  // --- Couleurs (marque recolorée violet/corail — PHASE 91-ROLLBACK) ---
+  // Structure, dimensions et rôles inchangés vs aa6bd25 ; seules les valeurs
+  // de marque (bleu → violet, cyan → corail) et leurs teintes claires changent.
+  static const Color primary = Color(0xFF7A37E6); // violet principal
+  static const Color primaryDark = Color(0xFF5E24C0);
+  static const Color secondary = Color(0xFFFF5D73); // corail (ex-cyan)
+  static const Color accent = Color(0xFFFF8F00); // ambre (web --accent) — conservé
+  static const Color scaffoldBg = Color(0xFFF6F4FD);
   static const Color surface = Colors.white;
-  static const Color surfaceSoft = Color(0xFFF5F9FF);
-  static const Color border = Color(0xFFDCE9F8);
-  static const Color textStrong = Color(0xFF0C2340);
+  static const Color surfaceSoft = Color(0xFFFAF8FE);
+  static const Color border = Color(0xFFE7E1F5);
+  static const Color textStrong = Color(0xFF0C2340); // encre historique (contraste)
   static const Color textMuted = Color(0xFF667085);
-  static const Color success = Color(0xFF16A34A);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color success = Color(0xFF16A34A); // sémantique — conservé
+  static const Color danger = Color(0xFFDC2626); // sémantique — conservé
 
-  /// Voile bleu très clair pour icônes / puces (fond des avatars ronds).
-  static const Color tintBlue = Color(0xFFE8F1FF);
+  /// Voile violet très clair pour icônes / puces (fond des avatars ronds).
+  static const Color tintBlue = Color(0xFFEEE8FB);
 
-  // --- Dégradé signature bleu → cyan (headers, CTA principales) ---
-  static const List<Color> brandGradient = [Color(0xFF0869D3), Color(0xFF05B8CA)];
+  // --- Dégradé signature violet → corail (headers, CTA principales) ---
+  static const List<Color> brandGradient = [Color(0xFF7A37E6), Color(0xFFFF5D73)];
 
   static const LinearGradient headerGradient = LinearGradient(
     colors: brandGradient,
@@ -72,13 +74,6 @@ class ColiGoTheme {
         ),
       ];
 
-  /// ThemeData historique aligné sur le web. **Déprécié (PHASE 91-B)** : le
-  /// thème global de l'app est désormais `ColiTripTheme.light`. Ne plus appliquer
-  /// ce ThemeData (aucun second ThemeData global concurrent). Les **constantes**
-  /// de cette classe restent disponibles comme couche de compatibilité tant que
-  /// les écrans ne sont pas migrés.
-  @Deprecated(
-      'Utiliser ColiTripTheme.light (design system). Constantes conservées pour compat.')
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
       seedColor: primary,
